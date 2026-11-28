@@ -63,7 +63,7 @@ REMOTE = {"calls": 0, "left": -1, "skew": False, "gone": 503}
 SPEECH_PORT = 18778
 SPEECH = {"languages": [], "parts": 0, "fail": False, "delay": 0}
 REMOTE_SPEECH = {"calls": 0, "busy": 0, "refuse": False}
-REMOTE_OCR = {"calls": 0, "busy": 0, "pictures": [], "cut": False}
+REMOTE_OCR = {"calls": 0, "busy": 0, "pictures": [], "cut": False, "loop": 0, "max_tokens": None}
 PAGE_PORT = 18779
 PANEL_TOKEN = "p" * 48
 PAGE_ENV = {"DOCS_PAGE_PORT": str(PAGE_PORT), "DOCS_PANEL_TOKEN": PANEL_TOKEN}
@@ -274,6 +274,16 @@ class FakeRemote(FakeEmbedder):
                 REMOTE_OCR["busy"] -= 1
                 self.send_response(503)
                 self.end_headers()
+                return
+            REMOTE_OCR["max_tokens"] = body.get("max_tokens")
+            if REMOTE_OCR["loop"] > 0:
+                # What LiteLLM passes on when Ollama stops a model repeating itself.
+                REMOTE_OCR["loop"] -= 1
+                data = b'{"error": {"message": "Ollama_chatException - prediction aborted, token repeat limit reached"}}'
+                self.send_response(500)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
                 return
             REMOTE_OCR["pictures"].append(body["messages"][0]["content"][1]["image_url"]["url"][:23])
             data = json.dumps({"choices": [{"finish_reason": "length" if REMOTE_OCR["cut"] else "stop",
@@ -1281,13 +1291,13 @@ def ocr_checks(base, env):
         f.write(PNG)
     write_folders(f"{base}/scans.json", {"alice": {"Scans": (scans, "local")}})
 
-    def run(name, ask=True, key=REMOTE_KEY, model="ollama/vision", busy=0, cut=False):
+    def run(name, ask=True, key=REMOTE_KEY, model="ollama/vision", busy=0, cut=False, loop=0):
         index = f"{base}/ocr-{name}"
         os.makedirs(f"{index}/requests", exist_ok=True)
         if ask:
             with open(f"{index}/requests/ocr-alice.json", "w") as f:
                 json.dump({"user": "alice", "ocr": True}, f)
-        REMOTE_OCR.update(calls=0, busy=busy, pictures=[], cut=cut)
+        REMOTE_OCR.update(calls=0, busy=busy, pictures=[], cut=cut, loop=loop)
         out = run_indexer({**env, "DOCS_INDEX_DIR": index, "DOCS_FOLDERS_FILE": f"{base}/scans.json",
                            "DOCS_SETTINGS_FILE": f"{base}/open-settings.json",
                            "DOCS_REMOTE_URL": f"http://127.0.0.1:{REMOTE_PORT}",
@@ -1329,6 +1339,10 @@ def ocr_checks(base, env):
         status["ocr"]["failed"] == 4 and status["ocr"]["read"] == 0 and files["Scans/image.png"][0] == "needs_ocr"
     _, status, _, _, calls = run("cut")
     yield "a page failed is not sent again to the same model", (status.get("ocr"), calls), calls == 0
+    _, status, _, read, calls = run("loop", loop=1)
+    yield "a page the model loops on fails alone, at once, and the pass goes on", (status.get("ocr"), calls), \
+        status["ocr"]["failed"] == 1 and status["ocr"]["read"] == 3 and calls == 4 and status["ocr"]["note"] is None \
+        and REMOTE_OCR["max_tokens"] == 4096
     _, status, _, _, calls = run("none", key="")
     yield "without a key the desktop is never asked", status.get("ocr"), \
         calls == 0 and "No OCR model" in (status["ocr"]["note"] or "")

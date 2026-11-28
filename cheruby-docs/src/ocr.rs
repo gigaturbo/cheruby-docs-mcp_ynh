@@ -29,6 +29,9 @@ pub const MAX_FILE_PAGES: i64 = 100;
 const RETRY_EVERY: Duration = Duration::from_secs(10);
 const RETRY_FOR: Duration = Duration::from_secs(180);
 const TIMEOUT: Duration = Duration::from_secs(300);
+/// About twice a dense page: a model repeating itself stops there, its page
+/// failed, instead of running into TIMEOUT.
+const MAX_TOKENS: u32 = 4096;
 /// Refused before decoding: far above a page or a phone's photo.
 const MAX_IMAGE_SIDE: u32 = 20_000;
 const MAX_DECODE_BYTES: u64 = 256 << 20;
@@ -190,6 +193,7 @@ impl Reader {
         let body = json!({
             "model": self.model,
             "temperature": 0,
+            "max_tokens": MAX_TOKENS,
             "messages": [{"role": "user", "content": [
                 {"type": "text", "text": PROMPT},
                 {"type": "image_url", "image_url": {"url": format!("data:image/jpeg;base64,{picture}")}},
@@ -228,6 +232,13 @@ impl Reader {
                     };
                 }
                 Ok(resp) => match resp.status().as_u16() {
+                    // Ollama stops a model repeating itself with a 500: this page's
+                    // fault, not a desktop waking. Only the body says which.
+                    500 if resp.text().is_ok_and(|t| t.contains("repeat limit")) => {
+                        return Err(Failure::Page(
+                            "the model kept repeating itself on this page.".into(),
+                        ));
+                    }
                     code @ (401 | 403) => {
                         return Err(Failure::Stop(format!(
                             "the remote server answered {code}: it refused the key, or the key \
