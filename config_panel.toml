@@ -179,7 +179,7 @@ name = "Cheruby Docs"
 
     [main.remote]
     name = "Desktop embedding"
-    help = "Run now on the desktop reads the files on this server as usual but has the desktop's GPU, through an OpenAI-compatible server on this server, such as an AI gateway, turn the passages into vectors: a first index of many files takes minutes instead of hours. Search still does it here for each question, so the run first compares about 20 passages done both ways and keeps to this server unless they agree. On that server, make a key allowed only the model below."
+    help = "Run now on the desktop reads the files on this server as usual but has the desktop's GPU, through an OpenAI-compatible server on this server, such as an AI gateway, turn the passages into vectors: a first index of many files takes minutes instead of hours. The app's page can also send every run there (Embed on the desktop), or none. Search still does it here for each question, so the run first compares about 20 passages done both ways and keeps to this server unless they agree. On that server, make a key allowed only the model below."
 
         [main.remote.remote_model]
         ask = "Model there"
@@ -230,7 +230,7 @@ name = "Cheruby Docs"
     # Its own section: a section holding a button runs actions and saves nothing.
     [main.index_runs]
     name = "Index runs"
-    help = "Run now starts a run without waiting for the schedule set on the app's page, even in the quiet hours, and does nothing while one runs. Run now on the desktop does the same with the desktop's GPU (Desktop embedding above); when the remote server cannot be reached or the vectors do not agree, the run goes on here. The index schedule never embeds on the desktop; reading scans, above, does send pages there. Rebuild stops a run and drops the index: the next run reads every file again, which takes hours on many, and search answers from the old index only for its first ten minutes."
+    help = "Run now starts a run without waiting for the schedule set on the app's page, even in the quiet hours, and does nothing while one runs. Run now on the desktop does the same with the desktop's GPU (Desktop embedding above); when the remote server cannot be reached or the vectors do not agree, the run goes on here. Other runs embed on the desktop only when the app's page says Every run; reading scans, above, does send pages there. Rebuild stops a run and drops the index: the next run reads every file again, which takes hours on many, and search answers from the old index only for its first ten minutes."
 
         # Filled when the panel opens, from the status file the indexer writes.
         [main.index_runs.index_status]

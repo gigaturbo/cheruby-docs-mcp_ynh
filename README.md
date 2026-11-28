@@ -85,6 +85,9 @@ not confine the app, applied at once with no restart:
 - **Filters**: per source, "Only these files" and "Leave out" patterns, such
   as `*.pdf`, `Archives` or `Documents/Old`. What they leave out cannot be
   listed, found, read or searched.
+- **Embed on the desktop**: never, with "Run now on the desktop" only (the
+  default), or every run, the server taking over when the desktop fails.
+  See below.
 
 They are kept in `/var/lib/cheruby-docs-mcp/settings.json`, backed up with
 the app.
@@ -103,7 +106,10 @@ on this one (an AI gateway, for example), turn the passages into vectors. Under
 allowed that model only. Search still
 turns each question into a vector on the server, so the run first does about
 20 passages both ways and keeps to the server unless they agree. When that
-server stops answering, the run carries on on the server. The schedule never uses it.
+server stops answering, the run carries on on the server. "Embed on the
+desktop" on the app's page can send every run there too: a run with nothing
+new never wakes the desktop, one with new files does, and a `run_index` of a
+few files stays on the server.
 
 "Reading scans" makes scanned PDFs, the pages without text of other PDFs,
 and images searchable. Every day at the time set on the app's page (22:00

@@ -232,6 +232,22 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       only when a page waits. The model and its key are set in the config
       panel. Empty for never.</p>
       <p><strong>Next reading of scans</strong>: <span id="next-ocr">…</span></p>
+      <div class="row">
+        <label for="embed">Embed on the desktop</label>
+        <select id="embed" name="embed">
+          <option value="pi">Never: always on this server</option>
+          <option value="demand">With Run now on the desktop only</option>
+          <option value="always">Every run, this server when the desktop fails</option>
+        </select>
+      </div>
+      <p class="help">Where the passages of an index run turn into the
+      vectors search compares. The desktop's GPU does a first index of many
+      files in minutes instead of hours, through the remote server set under
+      "Desktop embedding" in the config panel, with its model and key. Each
+      run first checks that the desktop's vectors agree with this server's,
+      and keeps to this server when they do not. A run with nothing new never
+      wakes the desktop; with Every run, a run with new files does, which
+      takes up to two minutes. A run_index of a few files stays here.</p>
       <button class="main" type="submit">Save</button>
       <p class="saved" id="schedule-saved" aria-live="polite"></p>
     </form>
@@ -476,6 +492,7 @@ function showSettings(d) {
   $("next").textContent = d.next;
   $("ocr").value = saved.ocr;
   $("next-ocr").textContent = d.next_ocr;
+  $("embed").value = saved.embed;
   showCron();
   const sources = [...new Set([...d.sources, ...Object.keys(saved.filters)])];
   $("filters").innerHTML = sources.map(src => {
@@ -521,7 +538,8 @@ async function save(ev, out) {
     if (!f.only.length && !f.skip.length) delete filters[src];
   }
   const body = {schedule: $("schedule").value, cron: $("cron").value.trim(),
-                quiet: $("quiet").value.trim(), ocr: $("ocr").value.trim(), filters};
+                quiet: $("quiet").value.trim(), ocr: $("ocr").value.trim(),
+                embed: $("embed").value, filters};
   button.disabled = true;
   out.className = "saved";
   out.textContent = "Saving…";

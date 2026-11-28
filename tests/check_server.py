@@ -502,12 +502,16 @@ def write_folders(path, folders):
         json.dump({user: {label: entry(*e) for label, e in entries.items()} for user, entries in folders.items()}, f)
 
 
-def write_settings(path, filters=None, schedule="never", quiet="", cron="", ocr=""):
+def write_settings(path, filters=None, schedule="never", quiet="", cron="", ocr="", embed=None):
     """The page's settings: {source: (only, skip)}. Never by default, so no
-    scheduled request lands in the middle of a check."""
+    scheduled request lands in the middle of a check. No embed, as a file
+    saved before the choice existed."""
+    settings = {"schedule": schedule, "cron": cron, "quiet": quiet, "ocr": ocr,
+                "filters": {src: {"only": o, "skip": k} for src, (o, k) in (filters or {}).items()}}
+    if embed is not None:
+        settings["embed"] = embed
     with open(path, "w") as f:
-        json.dump({"schedule": schedule, "cron": cron, "quiet": quiet, "ocr": ocr,
-                   "filters": {src: {"only": o, "skip": k} for src, (o, k) in (filters or {}).items()}}, f)
+        json.dump(settings, f)
 
 
 # Documents is a Syncthing folder, Notes and Papiers local ones, Cloud in Nextcloud.
@@ -986,7 +990,7 @@ def speech_checks(base):
 
 
 def settings_body(filters=FILTERS, **fields):
-    return {"schedule": "never", "cron": "", "quiet": "", "ocr": "",
+    return {"schedule": "never", "cron": "", "quiet": "", "ocr": "", "embed": "demand",
             "filters": {src: {"only": o, "skip": k} for src, (o, k) in filters.items()}, **fields}
 
 
@@ -1008,6 +1012,9 @@ def settings_checks(base, env):
     yield "settings: an unknown source is refused", r.text[:200], r.status_code == 400
     r = page("api/settings", body={**settings_body(), "remote_url": "http://example.org"})
     yield "settings: unknown fields refused", r.status_code, r.status_code >= 400
+    r = page("api/settings", body=settings_body(embed="desktop"))
+    yield "settings: an unknown embedding choice is refused", r.text[:200], \
+        r.status_code == 400 and "Embedding is pi, demand or always" in r.text
     r = page("api/settings", body=settings_body(ocr="22h"))
     yield "settings: a bad time for reading scans is refused", r.text[:200], \
         r.status_code == 400 and "Reading scans" in r.text
@@ -1231,15 +1238,19 @@ def index_checks(base, env, first):
 
 def remote_checks(base, env):
     """Run now on the desktop, each run on a fresh index against the stand-in remote server."""
-    def run(name, run_now, key=REMOTE_KEY, left=-1, skew=False, gone=503):
+    def run(name, run_now, key=REMOTE_KEY, left=-1, skew=False, gone=503, embed=None):
         index = f"{base}/remote-{name}"
-        os.makedirs(index)
+        os.makedirs(index, exist_ok=True)
+        settings = env["DOCS_SETTINGS_FILE"]
+        if embed is not None:
+            settings = f"{base}/embed-{embed}.json"
+            write_settings(settings, FILTERS, embed=embed)
         if run_now is not None:
             with open(f"{index}/run-now", "w") as f:
                 f.write(run_now)
         REMOTE.update(calls=0, left=left, skew=skew, gone=gone)
         out = run_indexer({**env, "DOCS_INDEX_DIR": index, "DOCS_REMOTE_URL": f"http://127.0.0.1:{REMOTE_PORT}",
-                           "DOCS_REMOTE_MODEL": "ollama/fake", "DOCS_REMOTE_KEY": key})
+                           "DOCS_REMOTE_MODEL": "ollama/fake", "DOCS_REMOTE_KEY": key, "DOCS_SETTINGS_FILE": settings})
         with open(f"{index}/alice.status.json") as f:
             status = json.load(f)
         db = sqlite3.connect(f"{index}/alice.sqlite")
@@ -1268,6 +1279,16 @@ def remote_checks(base, env):
     _, status, remote, calls = run("asleep", "remote", left=3, gone=500)
     yield "a desktop out of reach midway (500): the same, without halving texts", (status, calls), \
         status["embedded_on"] == ["desktop", "pi"] and status["result"] == "done" and remote == rows and calls == 4
+    _, status, remote, calls = run("always", None, embed="always")
+    yield "Every run on the page: the timer embeds on the desktop", (status, calls), \
+        status["embedded_on"] == ["desktop"] and calls > 1 and remote == rows
+    _, status, _, calls = run("always", None, embed="always")
+    yield "Every run on the page: a run with nothing new never wakes the desktop", (status, calls), \
+        calls == 0 and status["result"] == "done"
+    _, status, remote, calls = run("never", "remote", embed="pi")
+    yield "Never on the page: Run now on the desktop stays here", (status, calls), \
+        calls == 0 and status["embedded_on"] == ["pi"] and "keeps embedding" in status["remote_note"] \
+        and remote == rows
     os.makedirs(f"{base}/remote-early")
     with open(f"{base}/remote-early/run-now", "w") as f:
         f.write("remote")

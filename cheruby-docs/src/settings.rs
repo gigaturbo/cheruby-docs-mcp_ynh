@@ -1,5 +1,5 @@
-//! The settings the page changes: the index schedule, its quiet hours and
-//! each source's filters. Kept in a JSON file the app owns
+//! The settings the page changes: the index schedule, its quiet hours,
+//! each source's filters, when scans are read and where passages are embedded. Kept in a JSON file the app owns
 //! (DOCS_SETTINGS_FILE, /var/lib/cheruby-docs-mcp/settings.json), backed up.
 //!
 //! Nothing here confines the app: the user, the folders, writable, the MCP token's
@@ -29,6 +29,8 @@ const PRESETS: [(&str, &str); 3] = [
     ("6h", "20 */6 * * *"),
     ("nightly", "20 23 * * *"),
 ];
+/// Where index runs embed, as `embed` names them.
+const EMBED_ENGINES: [&str; 3] = ["pi", "demand", "always"];
 const MAX_CRON_CHARS: usize = 100;
 const MAX_PATTERN_CHARS: usize = 200;
 const MAX_PATTERNS: usize = 100;
@@ -48,6 +50,9 @@ pub struct Settings {
     /// A cron line: when scans and images waiting are read on the desktop.
     /// Empty for never.
     pub ocr: String,
+    /// Where index runs embed: pi, demand (Run now on the desktop only) or
+    /// always (every full run, the Pi when the desktop fails).
+    pub embed: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -66,6 +71,7 @@ impl Default for Settings {
             quiet: "01-06".into(),
             filters: BTreeMap::new(),
             ocr: "0 22 * * *".into(),
+            embed: "demand".into(),
         }
     }
 }
@@ -118,6 +124,9 @@ impl Settings {
             return Err(
                 "Reading scans: not a cron schedule, such as 0 22 * * *. Empty for never.".into(),
             );
+        }
+        if !EMBED_ENGINES.contains(&self.embed.as_str()) {
+            return Err("Embedding is pi, demand or always.".into());
         }
         for (source, filter) in &self.filters {
             if !SOURCES.contains(&source.as_str()) {
@@ -298,6 +307,21 @@ mod tests {
             .check()
             .is_ok()
         );
+        assert!(refused(Settings {
+            embed: "desktop".into(),
+            ..Settings::default()
+        }));
+        assert!(
+            Settings {
+                embed: "always".into(),
+                ..Settings::default()
+            }
+            .check()
+            .is_ok()
+        );
+        // A file saved before the choice existed embeds as before.
+        let old: Settings = serde_json::from_str(r#"{"schedule": "6h"}"#).unwrap();
+        assert_eq!(old.embed, "demand");
         assert!(refused(filtered(&["/"], &[])));
         assert!(refused(filtered(&[], &["a\nb"])));
         let mut other = filtered(&[], &[]);

@@ -1,6 +1,7 @@
 //! The page: Status, Search and Config for the docs user, behind the YunoHost
 //! portal. Config changes the settings that do not confine the app
-//! (settings::Settings): the schedule, the quiet hours and the filters.
+//! (settings::Settings): the schedule, the quiet hours, the filters, when
+//! scans are read and where the index embeds.
 //! Served by the tool server's process on its own loopback port, apart from
 //! /mcp. Settings, from docs.env:
 //!

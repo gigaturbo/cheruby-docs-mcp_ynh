@@ -85,10 +85,6 @@ impl Embedder {
         }
     }
 
-    pub fn is_remote(&self) -> bool {
-        self.model.is_some()
-    }
-
     /// The embedding server loads its model at start; wait up to two minutes.
     pub fn wait_ready(&self) -> bool {
         for _ in 0..60 {
