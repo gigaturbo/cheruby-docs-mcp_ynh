@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.19.0~ynh1
 
+- [x] **FEAT** the app's page chooses where index runs embed: never on the desktop, with Run now on the desktop only, or every run; a run with nothing new never wakes the desktop
 - [x] **DOC** the help, the docs and the token messages name no gateway: give a new token to the apps that use it, and a model as the remote server names it, best a job alias
 
 ## 0.18.1~ynh1
