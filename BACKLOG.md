@@ -36,29 +36,6 @@ more), then a `write_file` of `INDEX.md`'s own text passed. The 423 message
 was seen on it before. A manual lock of 2026-09-22 on a file since deleted
 (id 1718) is kept: not Text's.
 
-### B-M-8 · voice detection once took minutes per part
-
-`open` `medium` `filed 2026-11-27`
-
-whisper-server's Silero voice detection takes about 5 s per ten-minute
-part, but took 150 to 275 s per part for one evening, with the same binary,
-models and unit. A 10-minute recording then took about 14 minutes on
-whisper small, three times what T-M-6 measured, and an agent's calls gave
-up long before.
-
-2026-11-27, on 0.17.0~ynh1: back to normal without a cause found. A
-synthetic ten-minute part took 8 s of voice detection on the same process,
-an hour after the slow runs and before any restart; after the upgrade, the
-same 10-minute recording took 2.7 s of detection and 2.6 minutes in all.
-No throttling since boot, nothing else busy on the CPU; swap was in use.
-The slowness lasted about 20 minutes, from the first request to the speech
-server after seven hours idle.
-
-**Check:** when a transcription on the Pi is slow, compare successive
-`vad time` lines in the speech unit's journal (a running total per process)
-with `free -m`, swap activity and `top` at that moment. Close after a few
-weeks without a part taking more than its own length.
-
 ### B-P-10 · an upgrade from the repository copies 7.6 GB of build output
 
 `open` `small` `filed 2026-11-28`
@@ -239,6 +216,7 @@ binary did.
 
 ## Closed
 
+- `B-M-8` wontfix 2026-11-28 · voice detection took minutes per part for one evening, then recovered on its own with no cause found and has not come back
 - `T-M-8` done `playtest` 2026-11-28 at `84bdf65` · on 0.18.1~ynh1 with `ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each time; 116 pages read, clean French with its layout, files waiting for OCR 89 to 2; a looping page fails alone (B-M-9); four questions aimed at scans found one first or second, from the vision model's text only; a second pass read nothing; Rebuild then the scheduled run (no Run now) brought back 427 indexed and 2 waiting from the cache, its 119 pages unchanged, nothing sent to the desktop; the key in no log. qwen3.5-9B read alike but cut 4 of 12 pages and took 110 s a page against 25: qwen3-vl kept
 - `B-M-9` closed 2026-11-28 · a page qwen3-vl repeats itself on no longer stops the reading of scans: Ollama's "token repeat limit" 500 fails that page alone instead of being retried as a desktop waking, and `max_tokens` 4096 ends a loop before the 300 s timeout (0.18.1~ynh1)
 - `F-M-6` done `medium` 2026-11-28 · scans, the pages without text of PDFs, and images read by a vision model on the desktop through Whoopy at the time the page sets ("Read scans", 22:00 by default), after an index run, and indexed on the Pi; what is read is kept by file sha256 and page in `<user>.ocr.sqlite`, so Rebuild and a new embedding model keep it; the desktop is asked nothing when nothing waits (0.18.0~ynh1)
