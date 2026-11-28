@@ -90,6 +90,15 @@ set__remote_key() {
     fi
     set -o xtrace
 }
+# The same for the vision model's key, which only index.env holds.
+set__ocr_key() {
+    set +o xtrace
+    if [[ "${ocr_key:-}" != "" && "${ocr_key:-}" != "None" ]]; then
+        ynh_app_setting_set --key=ocr_key --value="$ocr_key"
+        ocr_key_set=1
+    fi
+    set -o xtrace
+}
 # The same for the speech key, which docs.env holds for the tool server.
 set__speech_remote_key() {
     set +o xtrace
@@ -296,7 +305,8 @@ ynh_app_config_apply() {
     fi
     # The indexer reads index.env at each run: nothing to restart.
     if [ "${remote_key_set:-0}" = 1 ] || [ "${changed[remote_model]:-}" = "true" ] \
-        || [ "${changed[remote_url]:-}" = "true" ]; then
+        || [ "${changed[remote_url]:-}" = "true" ] || [ "${ocr_key_set:-0}" = 1 ] \
+        || [ "${changed[ocr_model]:-}" = "true" ]; then
         docs_configure
     fi
     if [ "${changed[speech_model]:-}" = "true" ]; then

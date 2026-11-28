@@ -21,6 +21,7 @@ docs_default_settings() {
     ynh_app_setting_set_default --key=embed_model --value=embeddinggemma-300m-q8
     ynh_app_setting_set_default --key=remote_url --value="http://127.0.0.1:4000"
     ynh_app_setting_set_default --key=remote_model --value=""
+    ynh_app_setting_set_default --key=ocr_model --value=""
     ynh_app_setting_set_default --key=speech_model --value=whisper-small-q8
     ynh_app_setting_set_default --key=speech_engine --value=pi
     ynh_app_setting_set_default --key=speech_remote_model --value=""
@@ -531,6 +532,9 @@ docs_configure() {
         echo "DOCS_REMOTE_URL=${remote_url:-}"
         echo "DOCS_REMOTE_MODEL=${remote_model:-}"
         echo "DOCS_REMOTE_KEY=$(ynh_app_setting_get --key=remote_key)"
+        # Used by the reading of scans the page schedules.
+        echo "DOCS_OCR_MODEL=${ocr_model:-}"
+        echo "DOCS_OCR_KEY=$(ynh_app_setting_get --key=ocr_key)"
         [ -z "$nextcloud_env" ] || echo "$nextcloud_env"
     } > "$install_dir/index.env"
     {

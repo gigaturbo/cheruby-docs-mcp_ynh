@@ -207,10 +207,30 @@ name = "Cheruby Docs"
         pattern.error = "An address on this server, such as http://127.0.0.1:4000"
         bind = "settings"
 
+    [main.ocr]
+    name = "Reading scans"
+    help = "Scanned PDFs, the pages without text of other PDFs, and images cannot be found by meaning until a vision model reads them. At the time set on the app's page (every day at 22:00 by default), after an index run, the pages waiting are sent to that model on the desktop through the server under Desktop embedding, and what it reads is indexed here. The desktop is woken only when a page waits; what is read is kept, so a Rebuild or a new embedding model never sends a page again. On that server, make a key allowed only the model below."
+
+        [main.ocr.ocr_model]
+        ask = "Vision model"
+        type = "string"
+        optional = true
+        example = "ollama/qwen3-vl:8b"
+        help = "As that server names it on the desktop. In Whoopy: ollama/ then its name in Ollama. A page this model failed is tried again with another model only."
+        bind = "settings"
+
+        # Never shown and never traced: stored by set__ocr_key with the trace off.
+        [main.ocr.ocr_key]
+        ask = "API key for scans"
+        type = "password"
+        optional = true
+        help = "A key allowed the vision model above only. Only the index holds it. Empty keeps the one saved."
+        bind = "null"
+
     # Its own section: a section holding a button runs actions and saves nothing.
     [main.index_runs]
     name = "Index runs"
-    help = "Run now starts a run without waiting for the schedule set on the app's page, even in the quiet hours, and does nothing while one runs. Run now on the desktop does the same with the desktop's GPU (Desktop embedding above); when the remote server cannot be reached or the vectors do not agree, the run goes on here. The schedule never uses the desktop. Rebuild stops a run and drops the index: the next run reads every file again, which takes hours on many, and search answers from the old index only for its first ten minutes."
+    help = "Run now starts a run without waiting for the schedule set on the app's page, even in the quiet hours, and does nothing while one runs. Run now on the desktop does the same with the desktop's GPU (Desktop embedding above); when the remote server cannot be reached or the vectors do not agree, the run goes on here. The index schedule never embeds on the desktop; reading scans, above, does send pages there. Rebuild stops a run and drops the index: the next run reads every file again, which takes hours on many, and search answers from the old index only for its first ten minutes."
 
         # Filled when the panel opens, from the status file the indexer writes.
         [main.index_runs.index_status]
