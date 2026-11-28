@@ -222,6 +222,16 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       ignores them. 01-06 keeps clear of the nightly backups, 01:30 to about
       05:45. Empty for none.</p>
       <p><strong>Next run</strong>: <span id="next">…</span></p>
+      <div class="row">
+        <label for="ocr">Read scans</label>
+        <input id="ocr" name="ocr" type="text" maxlength="100" placeholder="0 22 * * *" class="mono">
+      </div>
+      <p class="help">When the scans and images waiting for OCR go to the
+      vision model on the desktop, as a cron line: <code>0 22 * * *</code> is
+      every day at 22:00. An index run comes first, and the desktop is woken
+      only when a page waits. The model and its key are set in the config
+      panel. Empty for never.</p>
+      <p><strong>Next reading of scans</strong>: <span id="next-ocr">…</span></p>
       <button class="main" type="submit">Save</button>
       <p class="saved" id="schedule-saved" aria-live="polite"></p>
     </form>
@@ -464,6 +474,8 @@ function showSettings(d) {
   $("cron").value = saved.cron;
   $("quiet").value = saved.quiet;
   $("next").textContent = d.next;
+  $("ocr").value = saved.ocr;
+  $("next-ocr").textContent = d.next_ocr;
   showCron();
   const sources = [...new Set([...d.sources, ...Object.keys(saved.filters)])];
   $("filters").innerHTML = sources.map(src => {
@@ -509,7 +521,7 @@ async function save(ev, out) {
     if (!f.only.length && !f.skip.length) delete filters[src];
   }
   const body = {schedule: $("schedule").value, cron: $("cron").value.trim(),
-                quiet: $("quiet").value.trim(), filters};
+                quiet: $("quiet").value.trim(), ocr: $("ocr").value.trim(), filters};
   button.disabled = true;
   out.className = "saved";
   out.textContent = "Saving…";

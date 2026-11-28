@@ -263,6 +263,7 @@ async fn settings_json(State(page): State<Page>) -> Json<Value> {
         "settings": ctx.live.settings,
         "sources": sources,
         "next": status::next_run(&ctx.live.settings, running),
+        "next_ocr": status::next_ocr(&ctx.live.settings),
     }))
 }
 
