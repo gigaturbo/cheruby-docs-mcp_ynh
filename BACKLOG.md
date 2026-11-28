@@ -38,19 +38,6 @@ was seen on it before. A manual lock of 2026-09-22 on a file since deleted
 
 ## Features
 
-### F-P-12 · the embedding model chosen on the page
-
-`todo` `medium` `filed 2026-11-25`
-
-After F-P-10. The panel still chooses the embedding model, and the change
-needs root: a download, the embedding unit's model and memory, the model id
-in both env files.
-
-**Do:** the page asks, a root oneshot started by a path unit fetches the
-model from a pinned table (the manifest's sources), checks its sha256,
-stops the index, renders the embedding unit and restarts it. The request
-names a model only; root never follows a link of the app's.
-
 ### F-P-13 · embed on a remote OpenAI-compatible endpoint, always or on demand
 
 `todo` `medium` `filed 2026-11-25`
@@ -199,6 +186,7 @@ binary did.
 
 ## Closed
 
+- `F-P-12` wontfix 2026-11-28 · the embedding model stays chosen in the panel: a change needs root (a download, the embedding unit, both env files), which the page cannot have
 - `B-P-10` closed 2026-11-28 · cargo builds into `../cheruby-docs-mcp-target` (set in `cheruby-docs/.cargo/config.toml`); the upgrade copied a 132 MB folder instead of 7.9 GB, in about a second, and took 43 s in all
 - `B-M-8` wontfix 2026-11-28 · voice detection took minutes per part for one evening, then recovered on its own with no cause found and has not come back
 - `T-M-8` done `playtest` 2026-11-28 at `84bdf65` · on 0.18.1~ynh1 with `ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each time; 116 pages read, clean French with its layout, files waiting for OCR 89 to 2; a looping page fails alone (B-M-9); four questions aimed at scans found one first or second, from the vision model's text only; a second pass read nothing; Rebuild then the scheduled run (no Run now) brought back 427 indexed and 2 waiting from the cache, its 119 pages unchanged, nothing sent to the desktop; the key in no log. qwen3.5-9B read alike but cut 4 of 12 pages and took 110 s a page against 25: qwen3-vl kept
