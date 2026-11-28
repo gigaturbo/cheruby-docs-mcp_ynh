@@ -38,18 +38,6 @@ was seen on it before. A manual lock of 2026-09-22 on a file since deleted
 
 ## Features
 
-### F-P-13 · embed on a remote OpenAI-compatible endpoint, always or on demand
-
-`todo` `medium` `filed 2026-11-25`
-
-After F-P-10. "Run now on the desktop" is the only remote embedding, Whoopy
-on loopback the only endpoint.
-
-**Do:** on the page, the engine: local, or a remote endpoint always or on
-demand, its key never shown back. Its URL resolves to loopback unless the
-panel's "Allowed remote host" opens another, which configure adds to the
-units' `IPAddressAllow` and the nftables table. The cosine check stays.
-
 ### F-M-22 · speaker labels in transcripts
 
 `todo` `medium` `filed 2026-11-25`
@@ -62,6 +50,22 @@ run on the 1080 Ti.
 transcript's segments.
 
 ## Tests
+
+### T-M-4 · a first index embedded on the desktop agrees with the Pi
+
+`todo` `playtest` `filed 2026-11-19`
+
+**Last:** 2026-11-21 at `ed08fb3`: 340 files indexed on the desktop in 2 min, the same search as the Pi's index; Whoopy stopped 30 s into a run: the run went on on the Pi and ended done in 36 min, no file failed for it; the key in no log. The Whoopy key first allowed only `ollama/...` and got 403, the run then on the Pi as it should.
+
+Reopened by F-P-13: the page chooses where runs embed, and the desktop is
+checked at a run's first passage, not at its start.
+
+**Check:** upgrade to 0.19.0~ynh1. On the page, Config, "Embed on the
+desktop" to Every run; write a test note, then Run now with the desktop
+asleep: the Status says embedded on the desktop. Run now again with nothing
+new: Whoopy's log shows no request. Set it to Never: "Run now on the
+desktop" embeds here with "The page keeps embedding on this server". Back
+to "With Run now on the desktop only". The key in no log.
 
 ### T-M-6 · a recording is transcribed on the Pi
 
@@ -187,6 +191,7 @@ binary did.
 ## Closed
 
 - `F-P-12` wontfix 2026-11-28 · the embedding model stays chosen in the panel: a change needs root (a download, the embedding unit, both env files), which the page cannot have
+- `F-P-13` done `medium` 2026-11-28 · the page's "Embed on the desktop" sends no run, Run now on the desktop only, or every full run to the remote server; the check passages wait for a run's first passage, so a run with nothing new never wakes the desktop, and a `run_index` of a few files stays on the Pi. The "Allowed remote host" for another machine was dropped: Whoopy on loopback already reaches the desktop (0.19.0~ynh1)
 - `B-P-10` closed 2026-11-28 · cargo builds into `../cheruby-docs-mcp-target` (set in `cheruby-docs/.cargo/config.toml`); the upgrade copied a 132 MB folder instead of 7.9 GB, in about a second, and took 43 s in all
 - `B-M-8` wontfix 2026-11-28 · voice detection took minutes per part for one evening, then recovered on its own with no cause found and has not come back
 - `T-M-8` done `playtest` 2026-11-28 at `84bdf65` · on 0.18.1~ynh1 with `ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each time; 116 pages read, clean French with its layout, files waiting for OCR 89 to 2; a looping page fails alone (B-M-9); four questions aimed at scans found one first or second, from the vision model's text only; a second pass read nothing; Rebuild then the scheduled run (no Run now) brought back 427 indexed and 2 waiting from the cache, its 119 pages unchanged, nothing sent to the desktop; the key in no log. qwen3.5-9B read alike but cut 4 of 12 pages and took 110 s a page against 25: qwen3-vl kept
@@ -223,7 +228,6 @@ binary did.
 - `F-M-18` done `small` 2026-11-22 · each tool, its arguments and its limits in `doc/mcp.md`, in the layout the other MCP apps share; the README keeps a short list and the commands name the tool each mirrors; `search_documents`' `before` documented as inclusive
 - `T-M-2` done `playtest` 2026-11-21 at `ed08fb3` · on 0.11.0: 16 of 17 in the top 5, mean reciprocal rank 0.88, 4.1 s at most, 3.5 s a search, as on 2026-11-18; the publications list still missed; the same on an index embedded on the desktop
 - `T-P-5` done `playtest` 2026-11-21 at `ed08fb3` · no `nextcloud` group; a wrong app password refused at save, with no failed login counted; a PDF in Notes read, found and searched; an unchanged run sent one PROPFIND; a revoked password refused once each by the server, the indexer and the panel, then nothing sent, the panel naming it; a new one brought Notes back; no password in the logs. No share from another account to try
-- `T-M-4` done `playtest` 2026-11-21 at `ed08fb3` · 340 files indexed on the desktop in 2 min, the same search as the Pi's index; Whoopy stopped 30 s into a run: the run went on on the Pi and ended done in 36 min, no file failed for it; the key in no log. The Whoopy key first allowed only `ollama/...` and got 403, the run then on the Pi as it should
 - `F-M-17` done `medium` 2026-11-21 · `run_index` asks the index unit through a request in `requests/` and a path unit, for some files or everything; each request answered in the status file; refused in the quiet hours, past 50 files or 20 waiting requests, for one waiting 5 minutes, and for everything within 15 minutes of the last full run (0.11.0)
 - `F-P-6` done `large` 2026-11-21 · the tool server, the indexer and their commands one Rust binary, release `cheruby-docs-0.11.0`, with PDFium chromium/8076, the build pypdfium2 shipped; the same passages as the Python on 401 files; the upgrade kept the index (model, 4,833 passages, 428 files unchanged) and search answered by meaning in 3 s (0.11.0)
 - `F-P-5` done `medium` 2026-11-19 · the redrawn icon set from ynh-app-icons 0ca6205: `conf/logo.png` and `doc/logo.svg` replaced, `logo_update/` deleted (0.10.1)
