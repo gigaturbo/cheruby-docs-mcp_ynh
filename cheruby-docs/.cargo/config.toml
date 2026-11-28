@@ -1,0 +1,4 @@
+# The build output lives beside the repository, not in it: an upgrade from
+# the repository copies all of it into /var/cache/yunohost (B-P-10).
+[build]
+target-dir = "../../cheruby-docs-mcp-target"

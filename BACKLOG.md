@@ -53,6 +53,9 @@ happens before the operation log starts, so its size here is unmeasured.
 `.gitignore`. Move the existing `target/` there rather than rebuild it.
 Close once an upgrade copies under 1 GB.
 
+2026-11-28: the fix is committed and the build moved. Waiting for the
+next upgrade to measure the copy.
+
 ## Features
 
 ### F-P-12 · the embedding model chosen on the page

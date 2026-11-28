@@ -18,6 +18,10 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
   the indexer and the index format, `folders.rs` and `nextcloud.rs` the
   folders and their filters, `text.rs` and `passages.rs` the text inside a
   file and how it is cut, `embed.rs` the embedding and reranking servers.
+- `cheruby-docs/.cargo/config.toml`: cargo builds into
+  `../cheruby-docs-mcp-target`, beside the repository, so an upgrade from it
+  does not copy the build. Run cargo from `cheruby-docs/`, where this file is
+  read.
 - `cheruby-docs/src/web.rs`, `cheruby-docs/assets/`: the page (Status,
   Search), a static `index.html` and a JSON API, served by the tool server
   on its own port; `conf/nginx.conf` puts it behind the portal.
@@ -90,13 +94,13 @@ uv venv .venv --python /usr/bin/python3 && uv pip install --python .venv/bin/pyt
 for f in scripts/*; do bash -n "$f"; done
 ```
 
-The offline check loads PDFium from `cheruby-docs/target/pdfium/`: unpack
+The offline check loads PDFium from `../cheruby-docs-mcp-target/pdfium/`: unpack
 the manifest's `pdfium` source there once.
 
 A new binary: bump `version` in `cheruby-docs/Cargo.toml`, build it with
 `RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --release` (otherwise
 the source paths in panic messages name the home folder), check that
-`strings` finds no `/home/` in it, publish `target/release/cheruby-docs` as the asset
+`strings` finds no `/home/` in it, publish `../cheruby-docs-mcp-target/release/cheruby-docs` as the asset
 `cheruby-docs-aarch64-linux` of a release `cheruby-docs-<version>`, then put
 its url and `sha256sum` in the manifest. The toolchain is rustup's, pinned
 by `cheruby-docs/rust-toolchain.toml`.
@@ -104,8 +108,8 @@ by `cheruby-docs/rust-toolchain.toml`.
 ## Packaging
 
 The version is the `cheruby-docs/` crate's, then `~ynhN` for packaging
-changes. The whole repository ships except `CLAUDE.md`, `BACKLOG.md`,
-`TODO.md` and `cheruby-docs/target/`.
+changes. The whole repository ships except `CLAUDE.md`, `BACKLOG.md`
+and `TODO.md`.
 Backup holds the unit; the folders and tokens travel in the app settings.
 Restore fetches the binary, PDFium, llama-server and the models again, so it
 needs the network; the timer rebuilds the index.

@@ -4,7 +4,7 @@ after cargo build --release in cheruby-docs/:
     .venv/bin/python tests/check_server.py
 
 DOCS_BIN names another build of the binary, DOCS_PDFIUM another PDFium library
-than the copy unpacked in cheruby-docs/target/pdfium/.
+than the copy unpacked in ../cheruby-docs-mcp-target/pdfium/.
 
 Builds two users' folders in a temporary directory, one of alice's served by
 a stand-in Nextcloud, indexes them without filters against a stand-in
@@ -54,8 +54,8 @@ DAV_PORT = 18773
 DAV_PASSWORD = "n" * 72
 DAV_LOG = []
 DAV = {"root": "", "down": False, "fail": None, "locked": set(), "bob": ""}
-BIN = os.environ.get("DOCS_BIN", "cheruby-docs/target/release/cheruby-docs")
-PDFIUM = os.environ.get("DOCS_PDFIUM", "cheruby-docs/target/pdfium/lib/libpdfium.so")
+BIN = os.environ.get("DOCS_BIN", "../cheruby-docs-mcp-target/release/cheruby-docs")
+PDFIUM = os.environ.get("DOCS_PDFIUM", "../cheruby-docs-mcp-target/pdfium/lib/libpdfium.so")
 EMBEDDED = []
 REMOTE_PORT = 18776
 REMOTE_KEY = "w" * 40
