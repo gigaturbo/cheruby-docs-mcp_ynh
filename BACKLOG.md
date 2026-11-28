@@ -120,16 +120,19 @@ transcript's segments.
 
 `todo` `playtest` `filed 2026-11-28`
 
-**Last:** 2026-11-28 at `b51e233`, on 0.18.0~ynh1 with
-`ollama/qwen3-vl-8b-48k:latest`: the page's time left the request at
-18:12; 104 pages read in 70 min, clean French with its layout, files
-waiting for OCR 89 to 14, 13 images with no text; 6 pages failed on the
-300 s timeout, then a page the model looped on (Ollama's "token repeat
-limit", a 500) was retried for 3 minutes and stopped the pass. Found
-B-M-9. The same image read alone in 21 s. Not done yet: search on a
-scan, the second pass, Rebuild, the logs, the model comparison.
+**Last:** 2026-11-28 at `7c5c4fe`, on 0.18.1~ynh1 with
+`ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each
+time; 116 pages read in all, clean French with its layout, files waiting
+for OCR 89 to 2; a looping page now fails in 1 to 2.5 min and the pass
+goes on (B-M-9, found on 0.18.0); four questions aimed at scans found one
+first or second, their text from the vision model only; a second pass
+read and failed nothing; the key in neither `yunohost-cli.log`, today's 12
+operation logs nor the journal. qwen3.5-9B on 5 scans (12 pages): 0.93 to
+1.00 alike where both read, accents and tables a little better, but 4 pages
+cut at 4096 tokens and 110 s a page against about 25: qwen3-vl kept. Not
+done: Rebuild then Run now from the cache.
 
-**Check:** upgrade to 0.18.0~ynh1, with a Whoopy key allowed only the
+**Check (first run):** upgrade to 0.18.0~ynh1, with a Whoopy key allowed only the
 vision model, pasted under "Reading scans". Set "Read scans" a few minutes
 ahead with the desktop asleep: it wakes, the pass reads the scans waiting,
 and `search_documents` finds one by words only its picture holds. The next
