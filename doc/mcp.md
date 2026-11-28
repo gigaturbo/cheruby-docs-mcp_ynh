@@ -19,10 +19,8 @@ sudo cheruby-docs-mcp token --new
 at once, so give the new one to every client.
 
 A client on the server connects straight to the address. One elsewhere goes
-through a gateway on the server that publishes the tools, such as Whoopy
-(the address and the token as an MCP server, on its status page, MCP
-Servers tab) or LiteLLM (an MCP server with that URL, HTTP transport and the
-token as Bearer).
+through a gateway on the server that publishes the tools: an MCP server
+with that URL, HTTP transport and the token as Bearer.
 
 Paths start with a folder's label, such as `Documents/Factures`.
 

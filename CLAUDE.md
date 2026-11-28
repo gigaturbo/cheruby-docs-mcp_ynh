@@ -3,7 +3,7 @@
 A YunoHost package for an MCP tool server that lets one user's AI agents
 list, find, read and search by meaning that user's homelab folders, and
 write text files in those marked writable. Any MCP client on the server
-connects with one token, directly or through a gateway (Whoopy, LiteLLM).
+connects with one token, directly or through an MCP gateway.
 The folders come from sources (Syncthing, local storage, Nextcloud) chosen
 in the config panel.
 
@@ -70,7 +70,7 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
   `index_schedule`, `index_calendar`, `index_quiet`, `embed_model`, `remote_*`, `mcp_token`, `panel_token`, `mcp_folders`, `domain` and `path`; configure renders `folders.json`, the
   env files and the units from them.
 - **"Run now on the desktop"** has an OpenAI-compatible server on loopback
-  (Whoopy's Ollama) embed one run's
+  (an AI gateway to the desktop) embed one run's
   passages, after checking its vectors agree with the Pi's; the timer
   never does. The key is pasted in the panel and goes to `index.env` only.
 - **The token opens the user's folders**, and the unit joins each folder's group to

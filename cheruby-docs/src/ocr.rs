@@ -1,6 +1,6 @@
 //! Reading scans and images on the desktop (F-M-6). Pages are drawn on the
 //! Pi, sent as JPEG to a vision model behind an OpenAI-compatible server on
-//! loopback (Whoopy), and what it reads is kept in <user>.ocr.sqlite by the
+//! loopback (an AI gateway), and what it reads is kept in <user>.ocr.sqlite by the
 //! file's sha256 and page. That file is not the index: a Rebuild or a new
 //! embedding model never sends a page again.
 //!

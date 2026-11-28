@@ -5,7 +5,7 @@
 MCP tools that let AI agents list, find, read and search by meaning one
 user's folders on the server, and write text files in the folders marked
 writable. Any MCP client on the server connects with one token, directly or
-through a gateway such as Whoopy or LiteLLM.
+through an MCP gateway.
 
 ## Tools
 
@@ -98,7 +98,7 @@ keywords only.
 "Run now on the desktop", under "Index runs", is for a first index of many
 files, which takes hours on the server. It reads the files on the server
 but has another machine's GPU, reached through an OpenAI-compatible server
-on this one (Whoopy, for example), turn the passages into vectors. Under
+on this one (an AI gateway, for example), turn the passages into vectors. Under
 "Desktop embedding", give its address, the model as it names it and a key
 allowed that model only. Search still
 turns each question into a vector on the server, so the run first does about
@@ -109,9 +109,8 @@ server stops answering, the run carries on on the server. The schedule never use
 and images searchable. Every day at the time set on the app's page (22:00
 by default), after an index run, the pages waiting go to a vision model on
 the desktop through the same server, and what it reads is indexed here.
-Give the model as that server names it (in Whoopy, `ollama/` then its name
-in Ollama, such as `ollama/qwen3-vl:8b`) and a key allowed that model
-only. The desktop is woken only when a page waits, and what is read is
+Give the model as that server names it, best an alias kept for this job
+such as `docs-ocr`, and a key allowed that model only. The desktop is woken only when a page waits, and what is read is
 kept, so a Rebuild or a new embedding model never sends a page again.
 
 "Speech to text" picks whisper small (the default), which does an hour of
@@ -121,8 +120,8 @@ of the words right. Both come
 from whisper.cpp, built for the Pi 5 by this repository, with Silero VAD to
 skip the silences; ffmpeg decodes the recordings. "The desktop" lets
 transcriptions go to the desktop's GPU through the same server, never, on
-request or always: give the speech model as it names it (in Whoopy,
-`froaky-speaches/...`) and a key allowed that model only. A desktop that does not wake
+request or always: give the speech model as it names it (an alias such as
+`docs-transcribe`) and a key allowed that model only. A desktop that does not wake
 within three minutes leaves the rest to the server. The models take about
 0.6 GB of memory for small and 1.2 GB for large-v3-turbo.
 
@@ -134,8 +133,8 @@ One token opens it, shown in the config panel under "MCP token" with the
 address beside it, and by `sudo cheruby-docs-mcp token`. A client sends it
 as `Authorization: Bearer <token>`. It opens all the folders, or the ones
 listed under "MCP access", and search keeps to them. A client elsewhere goes
-through a gateway on this server that publishes the tools: in Whoopy, add
-the address and the token as an MCP server; LiteLLM takes them the same way.
+through a gateway on this server that publishes the tools: add the address
+and the token there as an MCP server.
 "New token", or `sudo cheruby-docs-mcp token --new`, replaces it; give the
 new one to every client.
 

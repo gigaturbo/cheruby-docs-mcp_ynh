@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [x] **DOC** the help, the docs and the token messages name no gateway: give a new token to the apps that use it, and a model as the remote server names it, best a job alias
+
 ## 0.18.1~ynh1
 
 - A page the vision model repeats itself on fails alone, at once, and the reading of scans goes on: it no longer waits 5 minutes on it, nor stops the pass.
