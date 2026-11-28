@@ -59,6 +59,23 @@ server after seven hours idle.
 with `free -m`, swap activity and `top` at that moment. Close after a few
 weeks without a part taking more than its own length.
 
+### B-P-10 · an upgrade from the repository copies 7.6 GB of build output
+
+`open` `small` `filed 2026-11-28`
+
+Cargo builds into `cheruby-docs/target/`, inside the repository, 7.6 GB on
+2026-11-28. Upgrades here are run with `-u` on the local folder, and
+YunoHost copies that whole folder, whatever git ignores. The "ships
+except" line in `CLAUDE.md` holds for the published repository only.
+cheruby-search-mcp had the same problem at 3.3 GB (its B-P-3). The copy
+happens before the operation log starts, so its size here is unmeasured.
+
+**Fix:** as in cheruby-search-mcp: `cheruby-docs/.cargo/config.toml` with
+`target-dir = "../../cheruby-docs-mcp-target"`, then the paths in
+`tests/check_server.py` (`BIN`, `PDFIUM`, its docstring), `CLAUDE.md` and
+`.gitignore`. Move the existing `target/` there rather than rebuild it.
+Close once an upgrade copies under 1 GB.
+
 ## Features
 
 ### F-P-12 · the embedding model chosen on the page
@@ -102,6 +119,15 @@ transcript's segments.
 ### T-M-8 · scans are read on the desktop and found by meaning
 
 `todo` `playtest` `filed 2026-11-28`
+
+**Last:** 2026-11-28 at `b51e233`, on 0.18.0~ynh1 with
+`ollama/qwen3-vl-8b-48k:latest`: the page's time left the request at
+18:12; 104 pages read in 70 min, clean French with its layout, files
+waiting for OCR 89 to 14, 13 images with no text; 6 pages failed on the
+300 s timeout, then a page the model looped on (Ollama's "token repeat
+limit", a 500) was retried for 3 minutes and stopped the pass. Found
+B-M-9. The same image read alone in 21 s. Not done yet: search on a
+scan, the second pass, Rebuild, the logs, the model comparison.
 
 **Check:** upgrade to 0.18.0~ynh1, with a Whoopy key allowed only the
 vision model, pasted under "Reading scans". Set "Read scans" a few minutes
@@ -236,6 +262,7 @@ binary did.
 
 ## Closed
 
+- `B-M-9` closed 2026-11-28 · a page qwen3-vl repeats itself on no longer stops the reading of scans: Ollama's "token repeat limit" 500 fails that page alone instead of being retried as a desktop waking, and `max_tokens` 4096 ends a loop before the 300 s timeout (0.18.1~ynh1)
 - `F-M-6` done `medium` 2026-11-28 · scans, the pages without text of PDFs, and images read by a vision model on the desktop through Whoopy at the time the page sets ("Read scans", 22:00 by default), after an index run, and indexed on the Pi; what is read is kept by file sha256 and page in `<user>.ocr.sqlite`, so Rebuild and a new embedding model keep it; the desktop is asked nothing when nothing waits (0.18.0~ynh1)
 - `T-M-7` done `playtest` 2026-11-28 at `32f5771` · on 0.17.0~ynh2, on Whoopy's `froaky-speaches/*` route (B-P-9), faster-whisper-medium: the 17:26 Bouygues call in 71 s, then from asleep (`froaky suspend`) in 60 s, the header naming the model; the model set to the old `speaches/...` name got a 403 and left the whole 16:50 ZOOM0001 to the Pi (3 min 40 s), the header naming the model, then set back; with the desktop unplugged a 503 left it to the Pi in 8 min; the key in neither `yunohost-cli.log`'s new lines, the 5 operation logs since nor the journal. The forced-language runs left `en` transcripts of both recordings in the cache
 - `B-P-9` closed 2026-11-28 · the panel's speech model example and help, the README and the offline check name Whoopy's `froaky-speaches/` route, no longer `speaches/`, which listed Kokoro and Piper without the prefix (0.17.0~ynh2)
