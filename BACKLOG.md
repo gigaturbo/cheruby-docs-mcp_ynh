@@ -36,26 +36,6 @@ more), then a `write_file` of `INDEX.md`'s own text passed. The 423 message
 was seen on it before. A manual lock of 2026-09-22 on a file since deleted
 (id 1718) is kept: not Text's.
 
-### B-P-10 · an upgrade from the repository copies 7.6 GB of build output
-
-`open` `small` `filed 2026-11-28`
-
-Cargo builds into `cheruby-docs/target/`, inside the repository, 7.6 GB on
-2026-11-28. Upgrades here are run with `-u` on the local folder, and
-YunoHost copies that whole folder, whatever git ignores. The "ships
-except" line in `CLAUDE.md` holds for the published repository only.
-cheruby-search-mcp had the same problem at 3.3 GB (its B-P-3). The copy
-happens before the operation log starts, so its size here is unmeasured.
-
-**Fix:** as in cheruby-search-mcp: `cheruby-docs/.cargo/config.toml` with
-`target-dir = "../../cheruby-docs-mcp-target"`, then the paths in
-`tests/check_server.py` (`BIN`, `PDFIUM`, its docstring), `CLAUDE.md` and
-`.gitignore`. Move the existing `target/` there rather than rebuild it.
-Close once an upgrade copies under 1 GB.
-
-2026-11-28: the fix is committed and the build moved. Waiting for the
-next upgrade to measure the copy.
-
 ## Features
 
 ### F-P-12 · the embedding model chosen on the page
@@ -219,6 +199,7 @@ binary did.
 
 ## Closed
 
+- `B-P-10` closed 2026-11-28 · cargo builds into `../cheruby-docs-mcp-target` (set in `cheruby-docs/.cargo/config.toml`); the upgrade copied a 132 MB folder instead of 7.9 GB, in about a second, and took 43 s in all
 - `B-M-8` wontfix 2026-11-28 · voice detection took minutes per part for one evening, then recovered on its own with no cause found and has not come back
 - `T-M-8` done `playtest` 2026-11-28 at `84bdf65` · on 0.18.1~ynh1 with `ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each time; 116 pages read, clean French with its layout, files waiting for OCR 89 to 2; a looping page fails alone (B-M-9); four questions aimed at scans found one first or second, from the vision model's text only; a second pass read nothing; Rebuild then the scheduled run (no Run now) brought back 427 indexed and 2 waiting from the cache, its 119 pages unchanged, nothing sent to the desktop; the key in no log. qwen3.5-9B read alike but cut 4 of 12 pages and took 110 s a page against 25: qwen3-vl kept
 - `B-M-9` closed 2026-11-28 · a page qwen3-vl repeats itself on no longer stops the reading of scans: Ollama's "token repeat limit" 500 fails that page alone instead of being retried as a desktop waking, and `max_tokens` 4096 ends a loop before the 300 s timeout (0.18.1~ynh1)
