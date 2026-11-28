@@ -45,6 +45,9 @@ pub struct Settings {
     pub quiet: String,
     /// By source: what a folder of that source keeps and leaves out.
     pub filters: BTreeMap<String, Filter>,
+    /// A cron line: when scans and images waiting are read on the desktop.
+    /// Empty for never.
+    pub ocr: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -62,6 +65,7 @@ impl Default for Settings {
             // Around the nightly backups, 01:30 to about 05:45.
             quiet: "01-06".into(),
             filters: BTreeMap::new(),
+            ocr: "0 22 * * *".into(),
         }
     }
 }
@@ -79,6 +83,11 @@ impl Settings {
     /// The next scheduled run after t, outside the quiet hours.
     pub fn next(&self, t: NaiveDateTime) -> Option<NaiveDateTime> {
         self.cron()?.next(&self.quiet, t)
+    }
+
+    /// The next reading of scans after t, outside the quiet hours.
+    pub fn next_ocr(&self, t: NaiveDateTime) -> Option<NaiveDateTime> {
+        Cron::parse(&self.ocr)?.next(&self.quiet, t)
     }
 
     /// Why these settings cannot be used, in words for the page.
@@ -99,6 +108,16 @@ impl Settings {
         }
         if self.schedule != "never" && self.next(chrono::Local::now().naive_local()).is_none() {
             return Err("The quiet hours leave this schedule no time to run.".into());
+        }
+        // A time the quiet hours cover is kept, and shown as never coming: a
+        // settings file from before reading scans gets the default, and a
+        // refused file would stop the server.
+        if !self.ocr.is_empty()
+            && (self.ocr.chars().count() > MAX_CRON_CHARS || Cron::parse(&self.ocr).is_none())
+        {
+            return Err(
+                "Reading scans: not a cron schedule, such as 0 22 * * *. Empty for never.".into(),
+            );
         }
         for (source, filter) in &self.filters {
             if !SOURCES.contains(&source.as_str()) {
@@ -256,6 +275,24 @@ mod tests {
             Settings {
                 schedule: "never".into(),
                 quiet: "00-23".into(),
+                ..Settings::default()
+            }
+            .check()
+            .is_ok()
+        );
+        assert!(refused(Settings {
+            ocr: "22h".into(),
+            ..Settings::default()
+        }));
+        let night = Settings {
+            ocr: "0 3 * * *".into(),
+            ..Settings::default()
+        };
+        assert!(night.check().is_ok());
+        assert_eq!(night.next_ocr(chrono::Local::now().naive_local()), None);
+        assert!(
+            Settings {
+                ocr: String::new(),
                 ..Settings::default()
             }
             .check()

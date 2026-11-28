@@ -11,6 +11,7 @@ mod embed;
 mod folders;
 mod index;
 mod nextcloud;
+mod ocr;
 mod passages;
 mod schedule;
 mod serve;
@@ -251,6 +252,10 @@ fn run(cli: Cli) -> Result<(), String> {
                     Some(&next),
                     &unit
                 )
+            );
+            println!(
+                "- **Next reading of scans**: {}",
+                status::next_ocr(&settings)
             );
             // run_index's requests wait for the path unit.
             if !watching.is_empty() && watching != "active" {

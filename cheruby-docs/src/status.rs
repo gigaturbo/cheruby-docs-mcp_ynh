@@ -109,6 +109,19 @@ pub fn render(status: &Map<String, Value>, state: &str, next: Option<&str>, unit
         said(&files)
     };
     lines.push(format!("- **The index holds**: {holds}."));
+    if let Some(pass) = status.get("ocr").filter(|v| v.is_object()) {
+        let note = pass["note"]
+            .as_str()
+            .map(|n| format!(" {n}"))
+            .unwrap_or_default();
+        lines.push(format!(
+            "- **Scans last read**: {}, {} pages read, {} failed, {} still waiting.{note}",
+            text(&pass["ended"]),
+            pass["read"],
+            pass["failed"],
+            pass["waiting"]
+        ));
+    }
     if let Some(next) = next {
         lines.push(format!("- **Next run**: {next}"));
     }
@@ -127,6 +140,17 @@ pub fn next_run(settings: &Settings, running: bool) -> String {
     match settings.next(chrono::Local::now().naive_local()) {
         Some(t) => t.format("%a %Y-%m-%d %H:%M").to_string(),
         None => "none: the quiet hours leave the schedule no time.".into(),
+    }
+}
+
+/// When the next reading of scans comes, as the page sets it.
+pub fn next_ocr(settings: &Settings) -> String {
+    if settings.ocr.is_empty() {
+        return "none: reading scans is off.".into();
+    }
+    match settings.next_ocr(chrono::Local::now().naive_local()) {
+        Some(t) => t.format("%a %Y-%m-%d %H:%M").to_string(),
+        None => "none: the quiet hours leave it no time.".into(),
     }
 }
 
@@ -158,6 +182,19 @@ mod tests {
             ),
             "- **Last run**: 2026-11-21 10:20 to 2026-11-21 10:21, done.\n- **It did**: 3 unchanged.\n\
              - **The index holds**: 2 indexed, 1 waiting for OCR.\n- **Next run**: Sat 2026-11-21 11:20:00 CET"
+        );
+    }
+
+    #[test]
+    fn a_reading_of_scans() {
+        let status = json!({"result": "done", "started": "a", "ended": "b",
+                            "ocr": {"ended": "2026-11-28 22:04", "read": 3, "failed": 1, "waiting": 2,
+                                    "note": "paused for the quiet hours 01-06."}});
+        assert!(
+            render(status.as_object().unwrap(), "inactive", None, "x").ends_with(
+                "- **Scans last read**: 2026-11-28 22:04, 3 pages read, 1 failed, 2 still waiting. \
+                 paused for the quiet hours 01-06."
+            )
         );
     }
 

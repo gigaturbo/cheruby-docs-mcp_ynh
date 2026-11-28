@@ -972,6 +972,28 @@ pub fn pdf_pages<R: Read + Seek + Send + 'static>(
     Ok((total, texts))
 }
 
+/// Page n (from 1) drawn as a picture within side × side pixels, for OCR.
+pub fn pdf_render<R: Read + Seek + Send + 'static>(
+    source: R,
+    n: i64,
+    side: i32,
+) -> Result<image::DynamicImage, String> {
+    let lock = pdfium()?;
+    let pdfium = lock.lock().unwrap_or_else(|e| e.into_inner());
+    let doc = pdfium
+        .load_pdf_from_reader(source, None)
+        .map_err(|_| "the PDF is damaged.".to_string())?;
+    let config = PdfRenderConfig::new()
+        .set_target_width(side)
+        .set_maximum_width(side)
+        .set_maximum_height(side);
+    let drawn = |e| format!("page {n} could not be drawn: {e}");
+    let page = doc.pages().get((n - 1) as i32).map_err(drawn)?;
+    page.render_with_config(&config)
+        .and_then(|bitmap| bitmap.as_image())
+        .map_err(drawn)
+}
+
 /// PDFium joins a word cut at a line end and marks the cut with \x02.
 fn join_cuts(text: &str) -> String {
     static PDF_CUT: OnceLock<Regex> = OnceLock::new();

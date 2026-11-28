@@ -1066,7 +1066,9 @@ fn indexed_status(db: &rusqlite::Connection, shown: &str) -> String {
     );
     match row {
         Ok((status, Some(error))) if status == "failed" => format!("failed: {error}"),
-        Ok((status, _)) if status == "needs_ocr" => "waiting for OCR, not searchable yet".into(),
+        Ok((status, _)) if status == "needs_ocr" => {
+            "waiting for OCR, at the next reading of scans; not searchable yet".into()
+        }
         Ok((status, _)) => status,
         Err(_) => "not in the index".into(),
     }

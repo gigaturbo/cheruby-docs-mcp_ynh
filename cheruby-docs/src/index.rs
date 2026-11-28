@@ -47,6 +47,11 @@
 //!
 //! The requests run_index leaves in requests/ are all taken at the start. They
 //! are run on their own unless Run now asked for a full run, which answers them.
+//!
+//! A request ocr-<user>, left at the time the page sets for reading scans,
+//! adds a pass after the full run: the pages without text are sent to the
+//! vision model on the desktop (ocr.rs), and each file read is indexed again.
+//! The desktop is asked nothing when no page waits.
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
@@ -64,9 +69,10 @@ use crate::{
     embed::{self, EmbedError, Embedder},
     folders::{self, Error, Item, Source, TEXT_SUFFIXES, Tree, UserFolders, image_format, suffix},
     nextcloud::{Entry, Nextcloud, hex},
+    ocr,
     passages::{PASSAGES_VERSION, passages, without_running_lines},
     settings,
-    text::{DOCUMENT_SUFFIXES, PyTrim, document_text, html_text, pdf_pages},
+    text::{DOCUMENT_SUFFIXES, PyTrim, document_text, html_text, pdf_pages, pdf_render},
 };
 
 const MAX_FILE_CHARS: usize = 300_000;
@@ -222,19 +228,18 @@ fn take_chars(text: &str, n: usize) -> String {
     }
 }
 
-/// [(page, text)] of a file, page 0 when it has no pages, and its count of pages without text.
-fn file_pages(mut f: Source, suffix: &str) -> Result<(Vec<(i64, String)>, i64), String> {
+type Pages = Vec<(i64, String)>;
+
+/// [(page, text)] of a file, page 0 when it has no pages, and the numbers of its pages without text.
+fn file_pages(mut f: Source, suffix: &str) -> Result<(Pages, Vec<i64>), String> {
     if suffix == ".pdf" {
-        let pages: Vec<(i64, String)> = without_running_lines(pdf_pages(f, 1, None)?.1)
-            .into_iter()
-            .enumerate()
-            .map(|(n, t)| (n as i64 + 1, t.py_trim().to_string()))
-            .collect();
-        let empty = pages.iter().filter(|(_, t)| t.is_empty()).count() as i64;
-        return Ok((
-            pages.into_iter().filter(|(_, t)| !t.is_empty()).collect(),
-            empty,
-        ));
+        let (pages, blank): (Vec<(i64, String)>, _) =
+            without_running_lines(pdf_pages(f, 1, None)?.1)
+                .into_iter()
+                .enumerate()
+                .map(|(n, t)| (n as i64 + 1, t.py_trim().to_string()))
+                .partition(|(_, t)| !t.is_empty());
+        return Ok((pages, blank.into_iter().map(|(n, _)| n).collect()));
     }
     let text = if DOCUMENT_SUFFIXES.contains(&suffix) {
         take_chars(&document_text(f, suffix)?, MAX_FILE_CHARS)
@@ -259,7 +264,7 @@ fn file_pages(mut f: Source, suffix: &str) -> Result<(Vec<(i64, String)>, i64), 
         } else {
             vec![(0, text)]
         },
-        0,
+        vec![],
     ))
 }
 
@@ -305,6 +310,8 @@ struct Run<'a> {
     db: &'a Connection,
     embedder: &'a Embedder,
     family: &'a str,
+    /// What the vision model read of scans and images, by content and page.
+    scans: Option<&'a ocr::Cache>,
 }
 
 impl Run<'_> {
@@ -314,22 +321,38 @@ impl Run<'_> {
         let ext = suffix(shown);
         let title = shown.rsplit('/').next().unwrap_or(shown);
         let (mut status, mut empty, mut error, mut rows) = ("indexed", 0, None, Vec::new());
+        let scanned = |page: i64| self.scans.and_then(|c| c.text(digest, page));
+        let cut = |pages: Vec<(i64, String)>| -> Vec<(i64, String)> {
+            pages
+                .iter()
+                .flat_map(|(page, whole)| passages(whole, title).into_iter().map(|t| (*page, t)))
+                .collect()
+        };
         if image_format(&ext).is_some() {
-            status = "needs_ocr";
+            match scanned(0) {
+                Some(text) => {
+                    rows = cut(vec![(0, text.py_trim().to_string())]);
+                    status = if rows.is_empty() { "empty" } else { "indexed" };
+                }
+                None => status = "needs_ocr",
+            }
         } else {
             // A reader's bug fails this file only; the run goes on.
             let read =
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| file_pages(f, &ext)))
                     .unwrap_or_else(|_| Err("the reader stopped on this file.".into()));
             match read {
-                Ok((pages, e)) => {
-                    empty = e;
-                    rows = pages
-                        .iter()
-                        .flat_map(|(page, whole)| {
-                            passages(whole, title).into_iter().map(|t| (*page, t))
-                        })
-                        .collect();
+                Ok((mut pages, blank)) => {
+                    // A page without text counts as empty until the vision model has read it.
+                    for n in blank {
+                        match scanned(n) {
+                            Some(text) => pages.push((n, text.py_trim().to_string())),
+                            None => empty += 1,
+                        }
+                    }
+                    pages.retain(|(_, t)| !t.is_empty());
+                    pages.sort_by_key(|(n, _)| *n);
+                    rows = cut(pages);
                 }
                 Err(e) => {
                     status = "failed";
@@ -337,7 +360,7 @@ impl Run<'_> {
                 }
             }
             if status == "indexed" && rows.is_empty() {
-                status = if ext == ".pdf" { "needs_ocr" } else { "empty" };
+                status = if empty > 0 { "needs_ocr" } else { "empty" };
             }
         }
         let texts: Vec<String> = rows
@@ -669,6 +692,192 @@ fn index_files(
     Ok(Some((counts, unreachable)))
 }
 
+/// One user's scans and images read on the desktop, after a full run: the
+/// pages without text the vision model has not read. A file is indexed
+/// again whenever the cache holds text its index lacks, read now or before
+/// (a copy of a file read, a run stopped mid-file). The status file's "ocr"
+/// entry: pages read and failed, pages still waiting, and why the pass
+/// stopped early.
+fn read_scans(
+    db: &Connection,
+    tree: &Tree,
+    run: &Run,
+    reader: Option<&ocr::Reader>,
+    base: &Path,
+    quiet: &str,
+    deadline: Instant,
+) -> Result<Value, RunError> {
+    let cache = run.scans.ok_or(RunError::Other("no OCR cache.".into()))?;
+    let waiting: Vec<(i64, String, String, String, i64)> = db
+        .prepare(
+            "SELECT id, path, sha256, status, empty_pages FROM files WHERE sha256 IS NOT NULL \
+             AND (status = 'needs_ocr' OR empty_pages > 0) ORDER BY path",
+        )?
+        .query_map([], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })?
+        .collect::<Result<_, _>>()?;
+    let model = reader.map_or("", |r| r.model.as_str());
+    let halt = |done: usize| -> Option<String> {
+        if done >= ocr::MAX_PAGES {
+            Some(format!(
+                "{} pages at most a pass: the rest wait.",
+                ocr::MAX_PAGES
+            ))
+        } else if calendar::quiet_now(quiet) {
+            Some(format!("paused for the quiet hours {quiet}."))
+        } else if Instant::now() >= deadline {
+            Some("the run's time is up: the rest wait.".into())
+        } else {
+            None
+        }
+    };
+    let (mut read, mut failed, mut large) = (0, 0, 0);
+    let mut note: Option<String> = None;
+    let mut unreachable = BTreeSet::new();
+    for (id, shown, digest, status, empty) in waiting {
+        note = halt(read + failed);
+        if note.is_some() {
+            break;
+        }
+        let ext = suffix(&shown);
+        let image = image_format(&ext).is_some();
+        // An image with nothing to read or to index is not opened.
+        if image
+            && !cache.pending(&digest, 0, model)
+            && !(status == "needs_ocr" && cache.text(&digest, 0).is_some())
+        {
+            continue;
+        }
+        let parts: Vec<String> = shown.split('/').map(String::from).collect();
+        let Ok(Some(item)) = tree.item(&parts[0], &parts[1..]) else {
+            continue;
+        };
+        if item.size > MAX_FETCH_BYTES as i64 {
+            large += 1;
+            continue;
+        }
+        // Read once: hashed, then drawn. A file changed since the run waits for the next.
+        let mut data = Vec::new();
+        let opened = tree
+            .open(&item, MAX_FETCH_BYTES)
+            .map(|f| f.take(MAX_FETCH_BYTES).read_to_end(&mut data));
+        if !matches!(opened, Ok(Ok(_))) || hex(&Sha256::digest(&data)) != digest {
+            continue;
+        }
+        let data: std::sync::Arc<[u8]> = data.into();
+        let blank = if image {
+            vec![0]
+        } else {
+            let fetched = Source::Fetched(std::io::Cursor::new(data.to_vec()));
+            match std::panic::catch_unwind(|| file_pages(fetched, &ext)) {
+                Ok(Ok((_, blank))) => blank,
+                _ => continue,
+            }
+        };
+        let unread = blank
+            .iter()
+            .filter(|&&n| cache.text(&digest, n).is_none())
+            .count() as i64;
+        let stale = if image {
+            status == "needs_ocr" && unread == 0
+        } else {
+            empty > unread
+        };
+        let mut pages: Vec<i64> = blank
+            .into_iter()
+            .filter(|&n| n <= ocr::MAX_FILE_PAGES && cache.pending(&digest, n, model))
+            .collect();
+        pages.truncate(ocr::MAX_PAGES - read - failed);
+        if !pages.is_empty() && reader.is_none() {
+            note = Some("No OCR model or key is saved in the panel: nothing was read.".into());
+        }
+        let mut kept = false;
+        for n in pages.into_iter().filter(|_| reader.is_some()) {
+            note = halt(read + failed);
+            if note.is_some() {
+                break;
+            }
+            // One page drawn at a time; a reader's bug fails that page only.
+            let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if image {
+                    ocr::image_jpeg(&data)
+                } else {
+                    pdf_render(std::io::Cursor::new(data.clone()), n, ocr::SIDE as i32)
+                        .and_then(ocr::jpeg)
+                }
+            }))
+            .unwrap_or_else(|_| Err("the reader stopped on this page.".into()));
+            let answer = match (drawn, reader) {
+                (Ok(jpeg), Some(reader)) => reader.read(&jpeg),
+                (Err(e), _) => Err(ocr::Failure::Page(e)),
+                (Ok(_), None) => break,
+            };
+            match answer {
+                Ok(text) => {
+                    cache.keep(&digest, n, model, &Ok(text))?;
+                    read += 1;
+                }
+                Err(ocr::Failure::Page(e)) => {
+                    eprintln!("{shown}, page {n}: {e}");
+                    cache.keep(&digest, n, model, &Err(e))?;
+                    failed += 1;
+                }
+                Err(ocr::Failure::Stop(e)) => {
+                    note = Some(e);
+                    break;
+                }
+            }
+            kept = true;
+        }
+        if kept || stale {
+            // Dates no file has and no hash: one_file reads it again, and its old
+            // row goes in the same transaction as the new one comes.
+            let row = Known {
+                id,
+                size: -1,
+                mtime_ns: -1,
+                ctime_ns: -1,
+                sha256: None,
+                error: None,
+            };
+            step(
+                db,
+                tree,
+                run,
+                &item,
+                Some(&row),
+                &mut HashMap::new(),
+                &mut HashSet::new(),
+                &mut unreachable,
+            )?;
+        }
+        if note.is_some() {
+            break;
+        }
+    }
+    if note.is_none() && large > 0 {
+        note = Some(format!(
+            "{large} file(s) over {} MB are not read.",
+            MAX_FETCH_BYTES / 1_000_000
+        ));
+    }
+    if note.is_none() && !unreachable.is_empty() {
+        note = Some("Nextcloud did not send some files: they are indexed at the next run.".into());
+    }
+    let still: i64 = db.query_row(
+        "SELECT coalesce(sum(CASE WHEN empty_pages > 0 THEN empty_pages ELSE 1 END), 0) \
+         FROM files WHERE status = 'needs_ocr' OR empty_pages > 0",
+        [],
+        |r| r.get(0),
+    )?;
+    publish(db, base)?;
+    Ok(
+        json!({"ended": now(), "model": reader.map(|r| r.model.as_str()), "read": read, "failed": failed,
+              "waiting": still, "note": note}),
+    )
+}
+
 /// What the tools asked for since the last run: users to index whole, and
 /// files of others. Every request is taken, even one that cannot be read,
 /// so the path unit is not started again for it.
@@ -678,6 +887,8 @@ struct Requests {
     files: BTreeMap<String, BTreeSet<String>>,
     /// {request name: its user}, to say each one how it went.
     names: BTreeMap<String, String>,
+    /// Users whose scans are read after their run.
+    ocr: BTreeSet<String>,
 }
 
 /// Locked by a run from start to end, so the page can tell one is going:
@@ -721,6 +932,9 @@ fn claim_requests(index_dir: &Path) -> Option<Requests> {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         wanted.names.insert(name, user.clone());
+        if request["ocr"] == json!(true) {
+            wanted.ocr.insert(user.clone());
+        }
         match request["files"].as_array() {
             Some(files) if !files.is_empty() => wanted
                 .files
@@ -854,6 +1068,8 @@ pub struct Settings {
     pub remote_url: String,
     pub remote_model: String,
     pub remote_key: String,
+    pub ocr_model: String,
+    pub ocr_key: String,
 }
 
 impl Settings {
@@ -873,19 +1089,18 @@ impl Settings {
             embed_url: need("DOCS_EMBED_URL")?,
             embed_model: need("DOCS_EMBED_MODEL")?,
             family,
-            remote_url: var("DOCS_REMOTE_URL"),
+            remote_url: Some(var("DOCS_REMOTE_URL"))
+                .filter(|u| !u.is_empty())
+                .unwrap_or_else(|| "http://127.0.0.1:4000".into()),
             remote_model: var("DOCS_REMOTE_MODEL"),
             remote_key: var("DOCS_REMOTE_KEY"),
+            ocr_model: var("DOCS_OCR_MODEL"),
+            ocr_key: var("DOCS_OCR_KEY"),
         })
     }
 
     pub fn remote(&self) -> Embedder {
-        let url = if self.remote_url.is_empty() {
-            "http://127.0.0.1:4000"
-        } else {
-            &self.remote_url
-        };
-        Embedder::remote(url, &self.remote_model, &self.remote_key)
+        Embedder::remote(&self.remote_url, &self.remote_model, &self.remote_key)
     }
 }
 
@@ -922,9 +1137,11 @@ pub fn main(s: &Settings) -> Result<(), String> {
     // Taken in any case, quiet hours included: the path unit starts again while any is left.
     let requests = claim_requests(&s.index_dir);
     let marker = s.index_dir.join(SUCCESS_PING);
-    let scheduled = requests
-        .as_ref()
-        .is_some_and(|r| r.names.keys().any(|n| n.starts_with("schedule-")));
+    let scheduled = requests.as_ref().is_some_and(|r| {
+        r.names
+            .keys()
+            .any(|n| n.starts_with("schedule-") || n.starts_with("ocr-"))
+    });
     if wanted.is_some() || scheduled {
         let _ = std::fs::File::create(&marker);
     } else {
@@ -997,6 +1214,10 @@ fn run_all(
     let model = format!("{}/passages-{PASSAGES_VERSION}", s.embed_model);
     let local = Embedder::local(&s.embed_url);
     let remote = s.remote();
+    let started = Instant::now();
+    // None until a model and a key are saved.
+    let reader = (!s.ocr_model.is_empty() && !s.ocr_key.is_empty())
+        .then(|| ocr::Reader::new(&s.remote_url, &s.ocr_model, &s.ocr_key));
     if !local.wait_ready() {
         return Err("the embedding server does not answer.".into());
     }
@@ -1042,6 +1263,8 @@ fn run_all(
         let base = s.index_dir.join(user);
         let db = connect(&base.with_extension("work.sqlite"), false)
             .map_err(|e| format!("{user}: {e}"))?;
+        let scans = ocr::Cache::open(&base.with_extension("ocr.sqlite"))
+            .map_err(|e| format!("{user}: {e}"))?;
         write_status(
             &base,
             json!({"started": now(), "ended": null, "result": "running", "run": {}, "error": null,
@@ -1053,6 +1276,7 @@ fn run_all(
                 db: &db,
                 embedder: if use_remote { &remote } else { &local },
                 family: &s.family,
+                scans: Some(&scans),
             };
             let asked = match files {
                 Some(files) => {
@@ -1089,8 +1313,44 @@ fn run_all(
                 db: &db,
                 embedder: &local,
                 family: &s.family,
+                scans: Some(&scans),
             };
             result = index_user(&db, own, nextcloud.as_ref(), &run, &model, &base, quiet);
+        }
+        // Scans are read after a full run that went to its end, embedded on the Pi.
+        let whole = matches!(&result, Ok((counts, _)) if !counts.contains_key("paused"));
+        if whole && files.is_none() && requests.is_some_and(|r| r.ocr.contains(user)) {
+            let run = Run {
+                db: &db,
+                embedder: &local,
+                family: &s.family,
+                scans: Some(&scans),
+            };
+            let tree = Tree::new(&own.roots, &own.rules, nextcloud.as_ref());
+            match read_scans(
+                &db,
+                &tree,
+                &run,
+                reader.as_ref(),
+                &base,
+                quiet,
+                started + ocr::RUN_UNTIL,
+            ) {
+                Ok(pass) => {
+                    println!(
+                        "{user}: OCR read {} pages, {} failed, {} waiting{}",
+                        pass["read"],
+                        pass["failed"],
+                        pass["waiting"],
+                        pass["note"]
+                            .as_str()
+                            .map(|n| format!(": {n}"))
+                            .unwrap_or_default()
+                    );
+                    write_status(&base, json!({"ocr": pass}));
+                }
+                Err(e) => result = Err(e),
+            }
         }
         match result {
             Ok((mut counts, unreachable)) => {
@@ -1212,6 +1472,7 @@ mod tests {
             db: &db,
             embedder: &embedder,
             family: "embeddinggemma",
+            scans: None,
         };
         let Ok((counts, _)) = index_user(&db, &own, None, &run, "m/passages-3", &base, &quiet)
         else {

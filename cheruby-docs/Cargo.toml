@@ -1,6 +1,6 @@
 [package]
 name = "cheruby-docs"
-version = "0.17.0"
+version = "0.18.0"
 edition = "2024"
 publish = false
 
@@ -12,9 +12,10 @@ clap = { version = "4.6.9", features = ["derive", "env"] }
 html-escape = "0.3.1"
 http = "1.5.0"
 http-body-util = "0.1.5"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 mail-parser = "1.0.1"
 nix = { version = "0.32.0", features = ["user", "fs", "feature"] }
-pdfium-render = { version = "0.9.5", default-features = false, features = ["thread_safe", "pdfium_7881"] }
+pdfium-render = { version = "0.9.5", default-features = false, features = ["thread_safe", "pdfium_7881", "image_025"] }
 percent-encoding = "2.3.2"
 quick-xml = "0.42.0"
 regex = "1.13.2"

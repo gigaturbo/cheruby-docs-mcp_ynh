@@ -12,7 +12,8 @@ embedding server, starts the tool server, with a stand-in reranker, with filters
 and a second one whose token opens Notes only,
 then calls each tool and re-runs the indexer with the filters, then after a
 move, an edit and a deletion, then with Nextcloud changed, down and refusing,
-then embeds through a stand-in remote server, then writes in the writable folders,
+then embeds through a stand-in remote server, then reads scans with its
+stand-in vision model, then writes in the writable folders,
 on disk and in Nextcloud, then asks for index runs as an agent would, the
 check starting each run as the path unit would, then transcribes recordings
 with a stand-in whisper-server and the remote server's speech route.
@@ -62,6 +63,7 @@ REMOTE = {"calls": 0, "left": -1, "skew": False, "gone": 503}
 SPEECH_PORT = 18778
 SPEECH = {"languages": [], "parts": 0, "fail": False, "delay": 0}
 REMOTE_SPEECH = {"calls": 0, "busy": 0, "refuse": False}
+REMOTE_OCR = {"calls": 0, "busy": 0, "pictures": [], "cut": False}
 PAGE_PORT = 18779
 PANEL_TOKEN = "p" * 48
 PAGE_ENV = {"DOCS_PAGE_PORT": str(PAGE_PORT), "DOCS_PANEL_TOKEN": PANEL_TOKEN}
@@ -261,6 +263,28 @@ class FakeRemote(FakeEmbedder):
     wakes, 401 when refusing, and names the language in full."""
 
     def do_POST(self):
+        if self.path == "/v1/chat/completions":
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            REMOTE_OCR["calls"] += 1
+            if self.headers.get("Authorization") != f"Bearer {REMOTE_KEY}" or body.get("model") != "ollama/vision":
+                self.send_response(401)
+                self.end_headers()
+                return
+            if REMOTE_OCR["busy"] > 0:
+                REMOTE_OCR["busy"] -= 1
+                self.send_response(503)
+                self.end_headers()
+                return
+            REMOTE_OCR["pictures"].append(body["messages"][0]["content"][1]["image_url"]["url"][:23])
+            data = json.dumps({"choices": [{"finish_reason": "length" if REMOTE_OCR["cut"] else "stop",
+                               "message": {"role": "assistant",
+                                           "content": "<think>une page</think>Quittance de loyer numerisee"}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path == "/v1/audio/transcriptions":
             REMOTE_SPEECH["calls"] += 1
             if REMOTE_SPEECH["refuse"] or self.headers.get("Authorization") != f"Bearer {REMOTE_KEY}":
@@ -468,11 +492,11 @@ def write_folders(path, folders):
         json.dump({user: {label: entry(*e) for label, e in entries.items()} for user, entries in folders.items()}, f)
 
 
-def write_settings(path, filters=None, schedule="never", quiet="", cron=""):
+def write_settings(path, filters=None, schedule="never", quiet="", cron="", ocr=""):
     """The page's settings: {source: (only, skip)}. Never by default, so no
     scheduled request lands in the middle of a check."""
     with open(path, "w") as f:
-        json.dump({"schedule": schedule, "cron": cron, "quiet": quiet,
+        json.dump({"schedule": schedule, "cron": cron, "quiet": quiet, "ocr": ocr,
                    "filters": {src: {"only": o, "skip": k} for src, (o, k) in (filters or {}).items()}}, f)
 
 
@@ -952,7 +976,7 @@ def speech_checks(base):
 
 
 def settings_body(filters=FILTERS, **fields):
-    return {"schedule": "never", "cron": "", "quiet": "",
+    return {"schedule": "never", "cron": "", "quiet": "", "ocr": "",
             "filters": {src: {"only": o, "skip": k} for src, (o, k) in filters.items()}, **fields}
 
 
@@ -974,6 +998,15 @@ def settings_checks(base, env):
     yield "settings: an unknown source is refused", r.text[:200], r.status_code == 400
     r = page("api/settings", body={**settings_body(), "remote_url": "http://example.org"})
     yield "settings: unknown fields refused", r.status_code, r.status_code >= 400
+    r = page("api/settings", body=settings_body(ocr="22h"))
+    yield "settings: a bad time for reading scans is refused", r.text[:200], \
+        r.status_code == 400 and "Reading scans" in r.text
+    r = page("api/settings", body=settings_body(ocr="0 3 * * *", quiet="01-06"))
+    yield "settings: scans in the quiet hours are kept, never coming", r.text[:200], \
+        r.status_code == 200 and r.json()["next_ocr"].startswith("none: the quiet hours")
+    r = page("api/settings", body=settings_body())
+    yield "settings: reading scans off", r.text[:200], \
+        r.status_code == 200 and r.json()["next_ocr"] == "none: reading scans is off."
     with open(f"{base}/settings.json") as f:
         yield "settings: nothing refused is saved", None, json.load(f) == settings_body()
     before = tool("list_folder", path="Notes")
@@ -1091,8 +1124,8 @@ def index_checks(base, env, first):
             pass
     run_indexer(env)
     left = sorted(os.listdir(f"{base}/index"))
-    yield "a removed user's index goes", left, left == ["alice.sqlite", "alice.status.json", "alice.work.sqlite",
-                                                        "ju.sqlite", "ju.status.json", "ju.work.sqlite", "requests", "run.lock"]
+    yield "a removed user's index goes", left, left == ["alice.ocr.sqlite", "alice.sqlite", "alice.status.json",
+                                                        "alice.work.sqlite", "ju.ocr.sqlite", "ju.sqlite", "ju.status.json", "ju.work.sqlite", "requests", "run.lock"]
     with open(f"{base}/index/alice.status.json") as f:
         status = json.load(f)
     yield "the status file says how the run ended", status, status["result"] == "done" and status["ended"] \
@@ -1231,6 +1264,74 @@ def remote_checks(base, env):
     run_indexer({**env, "DOCS_INDEX_DIR": f"{base}/remote-early", "DOCS_FOLDERS_FILE": f"{base}/missing.json"})
     yield "a run that fails to start leaves no remote for the timer", os.listdir(f"{base}/remote-early"), \
         not os.path.exists(f"{base}/remote-early/run-now")
+
+
+def ocr_checks(base, env):
+    """Scans read by the stand-in vision model, in a folder of their own: a PDF
+    without text and a copy of it, a PDF with one page of text and one
+    without, an image."""
+    scans = f"{base}/scans"
+    os.makedirs(scans)
+    for name in ("scan.pdf", "copie.pdf"):
+        with open(f"{scans}/{name}", "wb") as f:
+            f.write(tiny_pdf("", ""))
+    with open(f"{scans}/mixte.pdf", "wb") as f:
+        f.write(tiny_pdf("Bail signe le premier mars", ""))
+    with open(f"{scans}/image.png", "wb") as f:
+        f.write(PNG)
+    write_folders(f"{base}/scans.json", {"alice": {"Scans": (scans, "local")}})
+
+    def run(name, ask=True, key=REMOTE_KEY, model="ollama/vision", busy=0, cut=False):
+        index = f"{base}/ocr-{name}"
+        os.makedirs(f"{index}/requests", exist_ok=True)
+        if ask:
+            with open(f"{index}/requests/ocr-alice.json", "w") as f:
+                json.dump({"user": "alice", "ocr": True}, f)
+        REMOTE_OCR.update(calls=0, busy=busy, pictures=[], cut=cut)
+        out = run_indexer({**env, "DOCS_INDEX_DIR": index, "DOCS_FOLDERS_FILE": f"{base}/scans.json",
+                           "DOCS_SETTINGS_FILE": f"{base}/open-settings.json",
+                           "DOCS_REMOTE_URL": f"http://127.0.0.1:{REMOTE_PORT}",
+                           "DOCS_OCR_MODEL": model, "DOCS_OCR_KEY": key})
+        with open(f"{index}/alice.status.json") as f:
+            status = json.load(f)
+        db = sqlite3.connect(f"{index}/alice.sqlite")
+        files = {p: (st, e) for p, st, e in db.execute("SELECT path, status, empty_pages FROM files")}
+        read = sorted((p, page) for p, page in db.execute(
+            "SELECT f.path, p.page FROM passages p JOIN files f ON f.id = p.file WHERE p.text LIKE '%Quittance%'"))
+        db.close()
+        return out, status, files, read, REMOTE_OCR["calls"]
+
+    out, status, files, read, calls = run("first", busy=1)
+    every = [("Scans/copie.pdf", 1), ("Scans/copie.pdf", 2), ("Scans/image.png", 0), ("Scans/mixte.pdf", 2),
+             ("Scans/scan.pdf", 1), ("Scans/scan.pdf", 2)]
+    yield "an OCR pass reads every page without text, after the desktop wakes", (out[-300:], status.get("ocr"), calls), \
+        status.get("ocr", {}).get("read") == 4 and status["ocr"]["waiting"] == 0 and calls == 5 \
+        and status["answered"].get("ocr-alice") == "done"
+    yield "the pages read are searchable, a copy read once, and the text of the mixed PDF kept", (files, read), \
+        read == every and all(st == "indexed" and e == 0 for st, e in files.values())
+    yield "pages go as JPEG", REMOTE_OCR["pictures"], REMOTE_OCR["pictures"] == ["data:image/jpeg;base64,"] * 4
+    yield "a scheduled OCR pass keeps the check green", os.listdir(f"{base}/ocr-first"), \
+        os.path.exists(f"{base}/ocr-first/success-ping")
+    _, status, _, _, calls = run("first")
+    yield "nothing waiting: the desktop is not asked", (status.get("ocr"), calls), \
+        calls == 0 and status["ocr"]["read"] == 0
+    os.remove(f"{base}/ocr-first/alice.work.sqlite")
+    _, status, files, read, calls = run("first", ask=False)
+    yield "after a Rebuild, the pages read come from the cache", (files, read, calls), \
+        calls == 0 and read == every and "ocr" in status
+    _, status, files, _, calls = run("key", key="wrong")
+    yield "a refused key stops the pass, the pages wait", (status.get("ocr"), files), \
+        "401" in (status["ocr"]["note"] or "") and status["ocr"]["read"] == 0 and status["ocr"]["waiting"] == 6 \
+        and files["Scans/scan.pdf"] == ("needs_ocr", 2) and files["Scans/mixte.pdf"] == ("indexed", 1) \
+        and calls == 1
+    _, status, files, _, calls = run("cut", cut=True)
+    yield "an answer cut at the length limit fails its page, not kept as empty", (status.get("ocr"), files), \
+        status["ocr"]["failed"] == 4 and status["ocr"]["read"] == 0 and files["Scans/image.png"][0] == "needs_ocr"
+    _, status, _, _, calls = run("cut")
+    yield "a page failed is not sent again to the same model", (status.get("ocr"), calls), calls == 0
+    _, status, _, _, calls = run("none", key="")
+    yield "without a key the desktop is never asked", status.get("ocr"), \
+        calls == 0 and "No OCR model" in (status["ocr"]["note"] or "")
 
 
 def panel_checks():
@@ -1526,6 +1627,7 @@ def main():
             results = [(name, *(lambda r: (r, passes(r)))(run())) for name, run, passes in CHECKS]
             results += list(index_checks(base, env, first))
             results += list(remote_checks(base, env))
+            results += list(ocr_checks(base, env))
             results += list(write_checks(base))
             results += list(run_checks(base, env))
             results += list(speech_checks(base))
