@@ -105,6 +105,15 @@ turns each question into a vector on the server, so the run first does about
 20 passages both ways and keeps to the server unless they agree. When that
 server stops answering, the run carries on on the server. The schedule never uses it.
 
+"Reading scans" makes scanned PDFs, the pages without text of other PDFs,
+and images searchable. Every day at the time set on the app's page (22:00
+by default), after an index run, the pages waiting go to a vision model on
+the desktop through the same server, and what it reads is indexed here.
+Give the model as that server names it (in Whoopy, `ollama/` then its name
+in Ollama, such as `ollama/qwen3-vl:8b`) and a key allowed that model
+only. The desktop is woken only when a page waits, and what is read is
+kept, so a Rebuild or a new embedding model never sends a page again.
+
 "Speech to text" picks whisper small (the default), which does an hour of
 speech in about 15 minutes on the Pi 5, or large-v3-turbo, which takes
 about an hour for an hour but gets the punctuation, the capitals and more

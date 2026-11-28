@@ -42,8 +42,10 @@ Paths start with a folder's label, such as `Documents/Factures`.
   unlocks it with `occ files:lock --unlock <file id> <user>`, once nobody
   has it open.
 - **Only the token's folders.** Search keeps to them too.
-- **No scans or images in search yet.** Find them by name with `find_files`;
-  `read_file` returns an image as the picture.
+- **Scans and images are searched once read.** When the config panel sets
+  up "Reading scans", a vision model on the desktop reads them once a day;
+  until then `find_files` finds them by name. `read_file` returns an image
+  as the picture, and gives no text of a scan.
 - **Bounded reads.** 20 pages of a PDF or 20,000 characters at a time.
 - **Bounded transcriptions.** One recording at a time, 5 at most running
   or waiting, the first 4 hours of each, up to 1 GB on disk and 64 MB in

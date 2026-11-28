@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0~ynh1
+
+- Scanned PDFs, the pages without text of other PDFs, and images can be found by meaning. Every day at the time set on the page ("Read scans", 22:00 by default), after an index run, the pages waiting go to a vision model on the desktop through Whoopy, and what it reads is indexed on the server. The desktop is woken only when a page waits.
+- What the model read is kept by file content, so a Rebuild or a new embedding model never sends a page again. The model and a key allowed it only go under "Reading scans" in the config panel.
+
 ## 0.17.0~ynh2
 
 - The page can be moved to another domain or path with `yunohost app change-url` or the webadmin, without a reinstall.
