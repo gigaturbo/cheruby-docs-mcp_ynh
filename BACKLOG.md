@@ -116,32 +116,6 @@ transcript's segments.
 
 ## Tests
 
-### T-M-8 · scans are read on the desktop and found by meaning
-
-`todo` `playtest` `filed 2026-11-28`
-
-**Last:** 2026-11-28 at `7c5c4fe`, on 0.18.1~ynh1 with
-`ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each
-time; 116 pages read in all, clean French with its layout, files waiting
-for OCR 89 to 2; a looping page now fails in 1 to 2.5 min and the pass
-goes on (B-M-9, found on 0.18.0); four questions aimed at scans found one
-first or second, their text from the vision model only; a second pass
-read and failed nothing; the key in neither `yunohost-cli.log`, today's 12
-operation logs nor the journal. qwen3.5-9B on 5 scans (12 pages): 0.93 to
-1.00 alike where both read, accents and tables a little better, but 4 pages
-cut at 4096 tokens and 110 s a page against about 25: qwen3-vl kept. Not
-done: Rebuild then Run now from the cache.
-
-**Check (first run):** upgrade to 0.18.0~ynh1, with a Whoopy key allowed only the
-vision model, pasted under "Reading scans". Set "Read scans" a few minutes
-ahead with the desktop asleep: it wakes, the pass reads the scans waiting,
-and `search_documents` finds one by words only its picture holds. The next
-pass sends nothing; Rebuild then Run now indexes them again from what was
-kept, with no request to the desktop. Compare qwen3-vl and qwen3.5-9B on the
-same five scans by the text read, and keep the better as the README's
-example. The key is in no new line of `yunohost-cli.log` nor in the config
-operation logs. The kb's recipe has the steps.
-
 ### T-M-6 · a recording is transcribed on the Pi
 
 `todo` `playtest` `filed 2026-11-26`
@@ -265,6 +239,7 @@ binary did.
 
 ## Closed
 
+- `T-M-8` done `playtest` 2026-11-28 at `84bdf65` · on 0.18.1~ynh1 with `ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each time; 116 pages read, clean French with its layout, files waiting for OCR 89 to 2; a looping page fails alone (B-M-9); four questions aimed at scans found one first or second, from the vision model's text only; a second pass read nothing; Rebuild then the scheduled run (no Run now) brought back 427 indexed and 2 waiting from the cache, its 119 pages unchanged, nothing sent to the desktop; the key in no log. qwen3.5-9B read alike but cut 4 of 12 pages and took 110 s a page against 25: qwen3-vl kept
 - `B-M-9` closed 2026-11-28 · a page qwen3-vl repeats itself on no longer stops the reading of scans: Ollama's "token repeat limit" 500 fails that page alone instead of being retried as a desktop waking, and `max_tokens` 4096 ends a loop before the 300 s timeout (0.18.1~ynh1)
 - `F-M-6` done `medium` 2026-11-28 · scans, the pages without text of PDFs, and images read by a vision model on the desktop through Whoopy at the time the page sets ("Read scans", 22:00 by default), after an index run, and indexed on the Pi; what is read is kept by file sha256 and page in `<user>.ocr.sqlite`, so Rebuild and a new embedding model keep it; the desktop is asked nothing when nothing waits (0.18.0~ynh1)
 - `T-M-7` done `playtest` 2026-11-28 at `32f5771` · on 0.17.0~ynh2, on Whoopy's `froaky-speaches/*` route (B-P-9), faster-whisper-medium: the 17:26 Bouygues call in 71 s, then from asleep (`froaky suspend`) in 60 s, the header naming the model; the model set to the old `speaches/...` name got a 403 and left the whole 16:50 ZOOM0001 to the Pi (3 min 40 s), the header naming the model, then set back; with the desktop unplugged a 503 left it to the Pi in 8 min; the key in neither `yunohost-cli.log`'s new lines, the 5 operation logs since nor the journal. The forced-language runs left `en` transcripts of both recordings in the cache
