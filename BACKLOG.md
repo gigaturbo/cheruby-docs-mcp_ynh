@@ -61,26 +61,6 @@ weeks without a part taking more than its own length.
 
 ## Features
 
-### F-M-6 · read scans and images into the search index
-
-`todo` `medium` `filed 2026-11-09`
-
-After F-M-5, the 50 PDFs without a text layer and the images are listed as
-waiting but cannot be found by meaning.
-
-**Do:** a nightly timer sends the waiting pages to qwen3-vl on the desktop
-through Whoopy on loopback, with a key of its own allowed that model only;
-one wake a night, none when nothing waits. Pages rendered with PDFium,
-which the binary already loads (`pdfium-render`). The read text is kept by file fingerprint, so a new
-embedding model does not redo it.
-
-**Models to compare (2026-11-16):** qwen3-vl and qwen3.5-9B through
-Ollama, on the same pages, by the text read. jina-ocr-v1 only if both read
-poorly: it is not in Ollama (Transformers with `trust_remote_code`, or
-vLLM, which needs a newer GPU than the 1080 Ti), its weights are bf16,
-which Pascal cannot run natively (about 6.7 GB in fp16), and its licence is
-CC-BY-NC-4.0.
-
 ### F-P-12 · the embedding model chosen on the page
 
 `todo` `medium` `filed 2026-11-25`
@@ -118,6 +98,20 @@ run on the 1080 Ti.
 transcript's segments.
 
 ## Tests
+
+### T-M-8 · scans are read on the desktop and found by meaning
+
+`todo` `playtest` `filed 2026-11-28`
+
+**Check:** upgrade to 0.18.0~ynh1, with a Whoopy key allowed only the
+vision model, pasted under "Reading scans". Set "Read scans" a few minutes
+ahead with the desktop asleep: it wakes, the pass reads the scans waiting,
+and `search_documents` finds one by words only its picture holds. The next
+pass sends nothing; Rebuild then Run now indexes them again from what was
+kept, with no request to the desktop. Compare qwen3-vl and qwen3.5-9B on the
+same five scans by the text read, and keep the better as the README's
+example. The key is in no new line of `yunohost-cli.log` nor in the config
+operation logs. The kb's recipe has the steps.
 
 ### T-M-6 · a recording is transcribed on the Pi
 
@@ -242,6 +236,7 @@ binary did.
 
 ## Closed
 
+- `F-M-6` done `medium` 2026-11-28 · scans, the pages without text of PDFs, and images read by a vision model on the desktop through Whoopy at the time the page sets ("Read scans", 22:00 by default), after an index run, and indexed on the Pi; what is read is kept by file sha256 and page in `<user>.ocr.sqlite`, so Rebuild and a new embedding model keep it; the desktop is asked nothing when nothing waits (0.18.0~ynh1)
 - `T-M-7` done `playtest` 2026-11-28 at `32f5771` · on 0.17.0~ynh2, on Whoopy's `froaky-speaches/*` route (B-P-9), faster-whisper-medium: the 17:26 Bouygues call in 71 s, then from asleep (`froaky suspend`) in 60 s, the header naming the model; the model set to the old `speaches/...` name got a 403 and left the whole 16:50 ZOOM0001 to the Pi (3 min 40 s), the header naming the model, then set back; with the desktop unplugged a 503 left it to the Pi in 8 min; the key in neither `yunohost-cli.log`'s new lines, the 5 operation logs since nor the journal. The forced-language runs left `en` transcripts of both recordings in the cache
 - `B-P-9` closed 2026-11-28 · the panel's speech model example and help, the README and the offline check name Whoopy's `froaky-speaches/` route, no longer `speaches/`, which listed Kokoro and Piper without the prefix (0.17.0~ynh2)
 - `F-P-11` done `small` 2026-11-27 · `scripts/change_url` re-renders nginx with the panel token untraced: the page moves to another domain or path without a reinstall (0.17.0~ynh2)
