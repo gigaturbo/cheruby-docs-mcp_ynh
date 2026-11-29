@@ -33,14 +33,22 @@ a{color:var(--main)}
   background:var(--panel);color:var(--muted);text-decoration:none;white-space:nowrap}
 .chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}.chip.bad{color:var(--bad)}
 .tabs{display:flex;gap:var(--s-1);padding:0 var(--s-5) 0 calc(7em + var(--s-6));position:relative;
-  background:var(--panel);border-bottom:2px solid var(--line);overflow-x:auto}
-.tabs a{padding:var(--s-3) var(--s-4);min-height:44px;color:var(--ink);text-decoration:none;
-  border-bottom:4px solid transparent;white-space:nowrap}
-.tabs a[aria-current=page]{border-bottom-color:var(--main);color:var(--main)}
+  background:var(--panel);border-bottom:2px solid var(--line)}
+.tabs>a,.menu>button{padding:var(--s-3) var(--s-4);min-height:44px;color:var(--ink);text-decoration:none;
+  border:0;border-bottom:4px solid transparent;white-space:nowrap;background:none;box-shadow:none;line-height:inherit}
+.menu>button:active{transform:none;box-shadow:none}
+.tabs>a[aria-current=page],.menu>button.current{border-bottom-color:var(--main);color:var(--main)}
+.menu{position:relative;display:flex}
+.menu ul{position:absolute;top:100%;left:0;z-index:3;margin:0;padding:0;list-style:none;min-width:100%;
+  background:var(--panel-2);border:2px solid var(--line);box-shadow:5px 5px 0 var(--second)}
+.menu ul a{display:flex;align-items:center;min-height:44px;padding:var(--s-2) var(--s-4);
+  color:var(--ink);text-decoration:none;white-space:nowrap}
+.menu ul a:hover{background:var(--panel)}
+.menu ul a[aria-current=page]{color:var(--main)}
 .ext-icon{width:.8em;height:.8em;margin-left:.25em;vertical-align:-.05em}
 .panels{display:grid;gap:var(--s-5);padding:var(--s-6) var(--s-5);max-width:60em;margin:0 auto}
 .panel{background:var(--panel);border:2px solid var(--line);box-shadow:5px 5px 0 var(--second);
-  padding:var(--s-4) var(--s-5);min-width:0}
+  padding:var(--s-4) var(--s-5);min-width:0;container-type:inline-size}
 .panel h2{margin:0 0 var(--s-3);font-size:1.25rem;color:var(--second)}
 .panel>p{max-width:75ch}
 @media (min-width:75em){
@@ -58,6 +66,7 @@ button,.btn{min-height:44px;padding:var(--s-2) var(--s-4);border:2px solid var(-
 button.main,.btn.main{background:var(--main);color:var(--main-ink);border-color:var(--main)}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--bg)}
 .row{display:grid;grid-template-columns:minmax(10em,1fr) 2fr;gap:var(--s-2) var(--s-4);align-items:center}
+@container (max-width:30em){.row{grid-template-columns:1fr}}
 input,select,textarea{min-height:44px;padding:var(--s-2);background:var(--panel-2);color:var(--ink);
   border:2px solid var(--muted);font:inherit;min-width:0}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.muted{color:var(--muted)}
@@ -77,6 +86,8 @@ ul.lines{margin:0;padding-left:var(--s-5)}
 .settings p{margin:0}
 .settings button{justify-self:start}
 .settings textarea{width:100%;min-height:5em;resize:vertical}
+.settings .row+.help{margin-top:calc(-1*var(--s-2))}
+.saved:empty{display:none}
 .settings h3{margin:var(--s-3) 0 0;font-size:1rem;color:var(--main)}
 [hidden]{display:none!important}
 @media (max-width:40em){
@@ -84,9 +95,10 @@ ul.lines{margin:0;padding-left:var(--s-5)}
   .band h1{font-size:1.5rem}
   .mascot{width:4.5em;margin-bottom:-1.5em}
   .tabs{padding-left:calc(4.5em + var(--s-4))}
-  .tabs a{flex:1 0 auto;text-align:center;padding:var(--s-3) var(--s-2)}
+  .tabs>a,.menu{flex:1 0 auto;text-align:center}
+  .tabs>a,.menu>button{padding:var(--s-3) var(--s-2)}
+  .menu>button{flex:1}
   .panels{padding:var(--s-5) var(--s-3)}
-  .row{grid-template-columns:1fr}
   table.cards thead{display:none}
   table.cards tr{display:block;border:2px solid var(--line);margin-bottom:var(--s-3)}
   table.cards td{display:grid;grid-template-columns:8em 1fr;gap:var(--s-2);border:0}
@@ -102,8 +114,13 @@ ul.lines{margin:0;padding-left:var(--s-5)}
 </header>
 <nav class="tabs" aria-label="Sections">
   <a href="#status">Status</a>
-  <a href="#search">Search</a>
-  <a href="#transcribe">Transcribe</a>
+  <div class="menu">
+    <button type="button" id="tools" aria-expanded="false" aria-controls="tools-menu">Tools ▾</button>
+    <ul id="tools-menu" hidden>
+      <li><a href="#search">Search</a></li>
+      <li><a href="#transcribe">Transcribe</a></li>
+    </ul>
+  </div>
   <a href="#config">Config</a>
 </nav>
 
@@ -127,7 +144,7 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       <tbody id="servers"></tbody>
     </table></div>
   </section>
-  <section class="panel wide">
+  <section class="panel">
     <h2>Folders</h2>
     <div class="scroll"><table class="cards">
       <thead><tr><th>Folder</th><th>Read</th><th>Write</th></tr></thead>
@@ -189,7 +206,7 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       <button class="main" type="submit">Send and transcribe</button>
     </form>
   </section>
-  <section class="panel wide">
+  <section class="panel">
     <h2>Transcript</h2>
     <div id="transcript" aria-live="polite"><p class="muted">Nothing transcribed yet.</p></div>
   </section>
@@ -270,7 +287,7 @@ ul.lines{margin:0;padding-left:var(--s-5)}
     not listed, found, read nor searched, at once; the next run drops it from
     the index.</p>
     <form class="settings" id="filters-form">
-      <div id="filters"><p class="muted">Loading…</p></div>
+      <div id="filters" class="settings"><p class="muted">Loading…</p></div>
       <button class="main" type="submit">Save</button>
       <p class="saved" id="filters-saved" aria-live="polite"></p>
     </form>
@@ -314,7 +331,24 @@ function show() {
     if (a.getAttribute("href") === "#" + current) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
+  const inTools = !!$("tools-menu").querySelector("[aria-current]");
+  $("tools").classList.toggle("current", inTools);
+  if (inTools) $("tools").setAttribute("aria-current", "true");
+  else $("tools").removeAttribute("aria-current");
+  menu(false);
 }
+// The Tools menu: opened by its button, closed by a pick, Escape or a click elsewhere.
+function menu(open) {
+  $("tools").setAttribute("aria-expanded", open);
+  $("tools-menu").hidden = !open;
+}
+$("tools").addEventListener("click", () => menu($("tools-menu").hidden));
+document.addEventListener("click", ev => { if (!ev.target.closest(".menu") || ev.target.closest(".menu ul a")) menu(false); });
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Escape" || $("tools-menu").hidden) return;
+  menu(false);
+  $("tools").focus();
+});
 window.addEventListener("hashchange", show);
 show();
 
