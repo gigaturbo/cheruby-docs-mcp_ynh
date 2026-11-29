@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.2~ynh1
+
+- [x] **FIX** the page's Tools menu looks and behaves as Froaky's: an arrow that turns, the open tab shaded, the current view marked by a bar, a row of tabs on a phone
+
 ## 0.20.1~ynh1
 
 - [x] **FEAT** the page's Search and Transcribe are in a Tools menu; on a wide screen Folders sits beside Servers and Transcript beside its forms, and labels go above their inputs in a narrow panel
