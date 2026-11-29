@@ -19,7 +19,7 @@
 @font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-display:swap}
 html{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;color-scheme:dark}
 body{margin:0}
-h1,h2,h3,.tabs a,button,.btn,.chip{font-family:Fredoka,system-ui,sans-serif}
+h1,h2,h3,.tabs a,.tabs summary,button,.btn,.chip{font-family:Fredoka,system-ui,sans-serif}
 code,.mono{font-family:ui-monospace,"DejaVu Sans Mono",monospace;overflow-wrap:anywhere}
 a{color:var(--main)}
 :focus-visible{outline:3px solid var(--main);outline-offset:2px}
@@ -32,19 +32,32 @@ a{color:var(--main)}
 .chip{margin-left:auto;padding:var(--s-1) var(--s-3);border:2px solid currentColor;
   background:var(--panel);color:var(--muted);text-decoration:none;white-space:nowrap}
 .chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}.chip.bad{color:var(--bad)}
-.tabs{display:flex;gap:var(--s-1);padding:0 var(--s-5) 0 calc(7em + var(--s-6));position:relative;
-  background:var(--panel);border-bottom:2px solid var(--line)}
-.tabs>a,.menu>button{padding:var(--s-3) var(--s-4);min-height:44px;color:var(--ink);text-decoration:none;
-  border:0;border-bottom:4px solid transparent;white-space:nowrap;background:none;box-shadow:none;line-height:inherit}
-.menu>button:active{transform:none;box-shadow:none}
-.tabs>a[aria-current=page],.menu>button.current{border-bottom-color:var(--main);color:var(--main)}
-.menu{position:relative;display:flex}
-.menu ul{position:absolute;top:100%;left:0;z-index:3;margin:0;padding:0;list-style:none;min-width:100%;
+/* tabs: room on the left for the mascot's overhang. The Tools menu is a
+   <details> whose links drop below its tab, as in Froaky. On a narrow screen
+   the row scrolls, so the menu is placed against the nav, outside the
+   scroller, or the scroller would clip it. */
+.tabs{position:relative;background:var(--panel);border-bottom:2px solid var(--line)}
+.tabs-row{display:flex;gap:var(--s-1);padding:0 var(--s-5) 0 calc(7em + var(--s-6))}
+.tabs a,.tabs summary{display:flex;align-items:center;padding:var(--s-3) var(--s-4);min-height:44px;color:var(--ink);text-decoration:none;
+  border-bottom:4px solid transparent;white-space:nowrap}
+.tabs a[aria-current=page],.menu:has(a[aria-current=page])>summary{border-bottom-color:var(--main);color:var(--main)}
+.tabs summary{cursor:pointer;list-style:none;gap:var(--s-2)}
+.tabs summary::-webkit-details-marker{display:none}
+.tabs summary::after{content:"";border:.35em solid transparent;border-top-color:currentColor;border-bottom:0;margin-top:.2em}
+.menu[open]>summary::after{border-top:0;border-bottom:.35em solid currentColor;margin:0 0 .2em}
+.menu[open]>summary{background:var(--panel-2)}
+.menu:not([open])>div{display:none}
+.menu>div{position:absolute;top:100%;z-index:2;display:flex;flex-direction:column;min-width:100%;
   background:var(--panel-2);border:2px solid var(--line);box-shadow:5px 5px 0 var(--second)}
-.menu ul a{display:flex;align-items:center;min-height:44px;padding:var(--s-2) var(--s-4);
-  color:var(--ink);text-decoration:none;white-space:nowrap}
-.menu ul a:hover{background:var(--panel)}
-.menu ul a[aria-current=page]{color:var(--main)}
+.menu>div a{border-bottom:0;border-left:4px solid transparent}
+.menu>div a[aria-current=page]{border-left-color:var(--main)}
+.menu>div a:hover,.tabs summary:hover{color:var(--main)}
+@media (min-width:48.01em){.menu{position:relative}.menu>div{left:0}}
+@media (max-width:48em){
+  .tabs-row{overflow-x:auto}
+  .menu>div{left:0;right:0;flex-direction:row}
+  .menu>div a{flex:1 0 auto;justify-content:center;border-left:0;border-bottom:4px solid transparent}
+  .menu>div a[aria-current=page]{border-bottom-color:var(--main)}}
 .ext-icon{width:.8em;height:.8em;margin-left:.25em;vertical-align:-.05em}
 .panels{display:grid;gap:var(--s-5);padding:var(--s-6) var(--s-5);max-width:60em;margin:0 auto}
 .panel{background:var(--panel);border:2px solid var(--line);box-shadow:5px 5px 0 var(--second);
@@ -94,10 +107,10 @@ ul.lines{margin:0;padding-left:var(--s-5)}
   .band{padding:var(--s-3) var(--s-3) 0}
   .band h1{font-size:1.5rem}
   .mascot{width:4.5em;margin-bottom:-1.5em}
-  .tabs{padding-left:calc(4.5em + var(--s-4))}
-  .tabs>a,.menu{flex:1 0 auto;text-align:center}
-  .tabs>a,.menu>button{padding:var(--s-3) var(--s-2)}
-  .menu>button{flex:1}
+  .tabs-row{padding-left:calc(4.5em + var(--s-4))}
+  .tabs-row>a,.tabs summary{flex:1 0 auto;justify-content:center;padding:var(--s-3) var(--s-2)}
+  .tabs-row>.menu{flex:1 0 auto;display:flex}
+  .tabs-row>.menu>summary{flex:1}
   .panels{padding:var(--s-5) var(--s-3)}
   table.cards thead{display:none}
   table.cards tr{display:block;border:2px solid var(--line);margin-bottom:var(--s-3)}
@@ -113,15 +126,11 @@ ul.lines{margin:0;padding-left:var(--s-5)}
   <a class="chip" id="chip" href="#status">…</a>
 </header>
 <nav class="tabs" aria-label="Sections">
+  <div class="tabs-row">
   <a href="#status">Status</a>
-  <div class="menu">
-    <button type="button" id="tools" aria-expanded="false" aria-controls="tools-menu">Tools ▾</button>
-    <ul id="tools-menu" hidden>
-      <li><a href="#search">Search</a></li>
-      <li><a href="#transcribe">Transcribe</a></li>
-    </ul>
-  </div>
+  <details class="menu"><summary>Tools</summary><div><a href="#search">Search</a><a href="#transcribe">Transcribe</a></div></details>
   <a href="#config">Config</a>
+  </div>
 </nav>
 
 <main class="panels" id="status" data-tab>
@@ -331,23 +340,19 @@ function show() {
     if (a.getAttribute("href") === "#" + current) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
-  const inTools = !!$("tools-menu").querySelector("[aria-current]");
-  $("tools").classList.toggle("current", inTools);
-  if (inTools) $("tools").setAttribute("aria-current", "true");
-  else $("tools").removeAttribute("aria-current");
-  menu(false);
+  for (const d of document.querySelectorAll("nav.tabs details[open]")) d.open = false;
 }
-// The Tools menu: opened by its button, closed by a pick, Escape or a click elsewhere.
-function menu(open) {
-  $("tools").setAttribute("aria-expanded", open);
-  $("tools-menu").hidden = !open;
-}
-$("tools").addEventListener("click", () => menu($("tools-menu").hidden));
-document.addEventListener("click", ev => { if (!ev.target.closest(".menu") || ev.target.closest(".menu ul a")) menu(false); });
+// The tab menus: one open at a time, closed by a pick, a click elsewhere or Escape.
+for (const d of document.querySelectorAll("nav.tabs details")) d.addEventListener("toggle", () => {
+  if (d.open) for (const o of document.querySelectorAll("nav.tabs details[open]")) if (o !== d) o.open = false;
+});
+document.addEventListener("click", ev => {
+  for (const d of document.querySelectorAll("nav.tabs details[open]")) {
+    if (!d.contains(ev.target) || ev.target.closest(".menu>div a")) d.open = false;
+  }
+});
 document.addEventListener("keydown", ev => {
-  if (ev.key !== "Escape" || $("tools-menu").hidden) return;
-  menu(false);
-  $("tools").focus();
+  if (ev.key === "Escape") for (const d of document.querySelectorAll("nav.tabs details[open]")) d.open = false;
 });
 window.addEventListener("hashchange", show);
 show();
