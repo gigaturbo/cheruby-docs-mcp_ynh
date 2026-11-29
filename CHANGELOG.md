@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.1~ynh1
+
+- [x] **FEAT** the page's Search and Transcribe are in a Tools menu; on a wide screen Folders sits beside Servers and Transcript beside its forms, and labels go above their inputs in a narrow panel
+
 ## 0.20.0~ynh1
 
 - [x] **FEAT** Run now and Run now on the desktop are on the page's Status tab; Rebuild stays in the config panel
