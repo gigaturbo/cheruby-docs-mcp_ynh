@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.0~ynh1
+
+- [x] **FEAT** Run now and Run now on the desktop are on the page's Status tab; Rebuild stays in the config panel
+- [x] **DOC** the config panel is in three tabs, Access, Index and Speech, with short texts, and the desktop server's address in one place
+
 ## 0.19.0~ynh1
 
 - [x] **FEAT** the app's page chooses where index runs embed: never on the desktop, with Run now on the desktop only, or every run; a run with nothing new never wakes the desktop
