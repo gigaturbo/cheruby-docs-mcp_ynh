@@ -111,6 +111,14 @@ ul.lines{margin:0;padding-left:var(--s-5)}
   <section class="panel">
     <h2>Index runs</h2>
     <ul class="lines" id="index"><li>Loading…</li></ul>
+    <div class="actions">
+      <button class="main" type="button" data-run="now">Run now</button>
+      <button type="button" data-run="remote">Run now on the desktop</button>
+    </div>
+    <p class="muted">A run at once, even in the quiet hours. Each run reads
+    only the files that changed. On the desktop, its GPU embeds the passages;
+    the run stays here if the desktop does not answer.</p>
+    <p class="saved" id="run-saved" aria-live="polite"></p>
   </section>
   <section class="panel">
     <h2>Servers</h2>
@@ -218,7 +226,7 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       </div>
       <p class="help">From one hour to another, the second excluded, such as
       01-06 or 22-07. No run starts then, and a run still going stops when
-      they begin and carries on at the next run. Run now in the config panel
+      they begin and carries on at the next run. Run now, on the Status tab,
       ignores them. 01-06 keeps clear of the nightly backups, 01:30 to about
       05:45. Empty for none.</p>
       <p><strong>Next run</strong>: <span id="next">…</span></p>
@@ -230,7 +238,7 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       vision model on the desktop, as a cron line: <code>0 22 * * *</code> is
       every day at 22:00. An index run comes first, and the desktop is woken
       only when a page waits. The model and its key are set in the config
-      panel. Empty for never.</p>
+      panel, Index tab. Empty for never.</p>
       <p><strong>Next reading of scans</strong>: <span id="next-ocr">…</span></p>
       <div class="row">
         <label for="embed">Embed on the desktop</label>
@@ -240,14 +248,15 @@ ul.lines{margin:0;padding-left:var(--s-5)}
           <option value="always">Every run, this server when the desktop fails</option>
         </select>
       </div>
-      <p class="help">Where the passages of an index run turn into the
-      vectors search compares. The desktop's GPU does a first index of many
-      files in minutes instead of hours, through the remote server set under
-      "Desktop embedding" in the config panel, with its model and key. Each
-      run first checks that the desktop's vectors agree with this server's,
-      and keeps to this server when they do not. A run with nothing new never
-      wakes the desktop; with Every run, a run with new files does, which
-      takes up to two minutes. A run_index of a few files stays here.</p>
+      <p class="help">Where an index run turns its passages into vectors. The
+      desktop's GPU does a first index of many files in minutes instead of
+      hours. Its server, model and key are set in the config panel, Index
+      tab.</p>
+      <p class="help">Each run first checks that the desktop's vectors agree
+      with this server's, and stays here when they do not. A run with nothing
+      new never wakes the desktop. With Every run, a run with new files does,
+      which takes up to two minutes. A run_index of a few files stays
+      here.</p>
       <button class="main" type="submit">Save</button>
       <p class="saved" id="schedule-saved" aria-live="polite"></p>
     </form>
@@ -269,9 +278,16 @@ ul.lines{margin:0;padding-left:var(--s-5)}
   <section class="panel">
     <h2>In the config panel</h2>
     <p>Who and what the app reaches stay in the YunoHost webadmin, in this
-    app's config panel: the user, the sources and their folders, which are
-    writable, the MCP token's folders, the Nextcloud login, the MCP token, the speech model and engine, the
-    embedding model, Run now and Rebuild, and the healthchecks.io ping.</p>
+    app's config panel:</p>
+    <ul>
+      <li><strong>Access</strong>: the user, the MCP token, the sources and
+      their folders, which are writable, and the folders the token opens.</li>
+      <li><strong>Index</strong>: the embedding model, the desktop server and
+      its models and keys for embedding and reading scans, the
+      healthchecks.io ping, and Rebuild.</li>
+      <li><strong>Speech</strong>: the speech model, and when and how the
+      desktop transcribes.</li>
+    </ul>
     <p><a href="/yunohost/admin/#/apps/cheruby-docs-mcp/config" target="_blank" rel="noopener">Open the config panel<svg class="ext-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none"
       stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
       <path d="M7 3H3v10h10V9"/><path d="M9 2h5v5M14 2 7 9"/></svg><span class="sr">(opens in a new tab)</span></a></p>
@@ -336,6 +352,30 @@ async function refresh() {
 }
 refresh();
 setInterval(refresh, 5000);
+
+for (const b of document.querySelectorAll("[data-run]")) b.addEventListener("click", async () => {
+  const out = $("run-saved");
+  b.disabled = true;
+  out.className = "saved";
+  out.textContent = "Starting…";
+  try {
+    const r = await fetch("api/run", {
+      method: "POST",
+      headers: {"content-type": "application/json"},
+      body: JSON.stringify({remote: b.dataset.run === "remote"}),
+    });
+    const d = await r.json().catch(() => ({error: `the server answered ${r.status}`}));
+    if (!r.ok) { out.className = "saved bad"; out.textContent = d.error || r.status; return; }
+    out.className = "saved ok";
+    out.textContent = "A run has started. Its progress shows above.";
+    setTimeout(refresh, 3000);
+  } catch (e) {
+    out.className = "saved bad";
+    out.textContent = "The server did not answer.";
+  } finally {
+    b.disabled = false;
+  }
+});
 document.addEventListener("visibilitychange", refresh);
 
 $("search-form").addEventListener("submit", async ev => {

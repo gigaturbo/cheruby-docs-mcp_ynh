@@ -505,13 +505,13 @@ docs_configure() {
         if [ -n "${folder_path[$wanted]+x}" ]; then
             mcp_labels+="${mcp_labels:+:}$wanted"
         else
-            ynh_print_warn "MCP access: no folder '$wanted' any more; left out."
+            ynh_print_warn "Folders the token opens: no folder '$wanted' any more; left out."
         fi
     done
     if [ ${#picked[@]} -eq 0 ]; then
         mcp_labels=$(printf '%s\n' "${!folder_path[@]}" | sed '/^$/d' | sort | paste -sd:)
     fi
-    [ -n "$mcp_labels" ] || ynh_print_warn "MCP access: the token opens no folder."
+    [ -n "$mcp_labels" ] || ynh_print_warn "The token opens no folder."
 
     # Changes with the model file or llama-server, either of which may change
     # the vectors.
@@ -528,7 +528,7 @@ docs_configure() {
         echo "DOCS_EMBED_MODEL=$model"
         echo "DOCS_EMBED_NAME=$model_family"
         echo "DOCS_SETTINGS_FILE=/var/lib/$app/settings.json"
-        # Used by "Run now on the desktop" only, never by the schedule.
+        # Used by the runs the page sends to the desktop.
         echo "DOCS_REMOTE_URL=${remote_url:-}"
         echo "DOCS_REMOTE_MODEL=${remote_model:-}"
         echo "DOCS_REMOTE_KEY=$(ynh_app_setting_get --key=remote_key)"

@@ -1153,7 +1153,7 @@ pub async fn run_index(ctx: &Ctx, files: Vec<String>) -> ToolResult<String> {
     }
     if oldest.as_secs() > STALE_REQUEST_S {
         return Err(format!(
-            "a request has waited {} minutes: the index unit is not taking them; see Index runs in the panel.",
+            "a request has waited {} minutes: the index unit is not taking them; see Index runs on the app's page.",
             oldest.as_secs() / 60
         ));
     }

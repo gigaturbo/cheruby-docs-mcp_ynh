@@ -1,7 +1,7 @@
 //! The page: Status, Search and Config for the docs user, behind the YunoHost
 //! portal. Config changes the settings that do not confine the app
 //! (settings::Settings): the schedule, the quiet hours, the filters, when
-//! scans are read and where the index embeds.
+//! scans are read and where the index embeds. Status starts a run (Run now).
 //! Served by the tool server's process on its own loopback port, apart from
 //! /mcp. Settings, from docs.env:
 //!
@@ -125,6 +125,7 @@ pub async fn bind(docs: Arc<Docs>) -> Result<Option<Serving>, String> {
         .route("/api/status", get(status_json))
         .route("/api/search", post(search_json))
         .route("/api/settings", get(settings_json).post(save_settings))
+        .route("/api/run", post(run_now))
         .route("/api/transcribe", post(transcribe_json))
         .route("/api/transcribe/upload", post(upload))
         .route("/api/transcribe/{key}", get(transcript_json))
@@ -279,6 +280,27 @@ async fn save_settings(State(page): State<Page>, Json(settings): Json<Settings>)
         return (StatusCode::BAD_REQUEST, Json(json!({"error": e}))).into_response();
     }
     settings_json(State(page)).await.into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RunArgs {
+    #[serde(default)]
+    remote: bool,
+}
+
+/// Run now: a full run at once, quiet hours or not, on the desktop when
+/// remote. The index unit's path unit starts it, as for the schedule.
+async fn run_now(State(page): State<Page>, Json(a): Json<RunArgs>) -> Response {
+    let (kind, why) = if a.remote {
+        ("remote", "on the desktop, from the page")
+    } else {
+        ("now", "from the page")
+    };
+    match crate::schedule::ask(&page.docs, kind, why) {
+        Ok(()) => Json(json!({"started": true})).into_response(),
+        Err(e) => refused(e),
+    }
 }
 
 fn refused(e: impl Into<String>) -> Response {

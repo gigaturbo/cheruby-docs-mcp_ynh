@@ -7,7 +7,7 @@ the server itself only. Every request needs `Authorization: Bearer <token>`;
 without it the answer is 401.
 
 One token opens it, on all the user's folders or the ones listed under
-"MCP access" in the config panel. Search keeps to them too. See the
+"Folders the token opens" in the config panel. Search keeps to them too. See the
 address and the token, and make a new token:
 
 ```bash

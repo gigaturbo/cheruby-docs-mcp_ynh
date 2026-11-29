@@ -8,14 +8,16 @@
 use std::{sync::Arc, time::Duration};
 
 use chrono::{NaiveDateTime, Timelike};
+use serde_json::json;
 
 use crate::{index, tools::Docs};
 
 /// Asks for a full run of each user's index, unless a run is going: a timer
-/// firing during its run did nothing either. kind is "schedule" or "ocr".
-fn ask(docs: &Docs, kind: &str, why: &str) {
+/// firing during its run did nothing either. kind is "schedule", "ocr", or
+/// "now" and "remote" for the page's Run now, which lifts the quiet hours.
+pub(crate) fn ask(docs: &Docs, kind: &str, why: &str) -> Result<(), String> {
     if index::running(&docs.index_dir) {
-        return;
+        return Err("A run is already going.".into());
     }
     let spool = docs.index_dir.join("requests");
     let what = if kind == "ocr" {
@@ -23,22 +25,29 @@ fn ask(docs: &Docs, kind: &str, why: &str) {
     } else {
         "index run"
     };
+    let mut failed = None;
     for user in docs.live().users.keys() {
-        let name = format!("{kind}-{user}");
+        let (name, body) = match kind {
+            "ocr" => (format!("ocr-{user}"), json!({"user": user, "ocr": true})),
+            "now" | "remote" => (
+                format!("now-{user}"),
+                json!({"user": user, "now": true, "remote": kind == "remote"}),
+            ),
+            _ => (format!("{kind}-{user}"), json!({"user": user})),
+        };
         // Named .json only once whole: the path unit and the indexer look at .json files.
         let tmp = spool.join(format!(".{name}.tmp"));
-        let body = if kind == "ocr" {
-            serde_json::json!({"user": user, "ocr": true})
-        } else {
-            serde_json::json!({"user": user})
-        };
         let written = std::fs::write(&tmp, body.to_string())
             .and_then(|_| std::fs::rename(&tmp, spool.join(format!("{name}.json"))));
         match written {
             Ok(()) => eprintln!("cheruby-docs: {what} asked for {user}, {why}."),
-            Err(e) => eprintln!("cheruby-docs: no index run asked for {user}: {e}"),
+            Err(e) => {
+                eprintln!("cheruby-docs: no index run asked for {user}: {e}");
+                failed = Some(format!("The index takes no request: {e}"));
+            }
         }
     }
+    failed.map_or(Ok(()), Err)
 }
 
 /// Whether a due minute passed since the last run of the first user's index
@@ -73,7 +82,7 @@ fn minute_of(t: NaiveDateTime) -> NaiveDateTime {
 pub async fn run(docs: Arc<Docs>) {
     let mut last = minute_of(chrono::Local::now().naive_local());
     if missed(&docs, last) {
-        ask(&docs, "schedule", "missed while the server was stopped");
+        let _ = ask(&docs, "schedule", "missed while the server was stopped");
     }
     loop {
         let now = chrono::Local::now().naive_local();
@@ -89,9 +98,9 @@ pub async fn run(docs: Arc<Docs>) {
         let settings = &live.settings;
         // Reading scans runs the index first, so it stands for a run due the same minute.
         if settings.next_ocr(last).is_some_and(|due| due <= minute) {
-            ask(&docs, "ocr", "to read scans");
+            let _ = ask(&docs, "ocr", "to read scans");
         } else if settings.next(last).is_some_and(|due| due <= minute) {
-            ask(&docs, "schedule", "on schedule");
+            let _ = ask(&docs, "schedule", "on schedule");
         }
         last = minute;
     }

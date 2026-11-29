@@ -36,7 +36,76 @@ more), then a `write_file` of `INDEX.md`'s own text passed. The 423 message
 was seen on it before. A manual lock of 2026-09-22 on a file since deleted
 (id 1718) is kept: not Text's.
 
+2026-11-28: 15 Text locks had come back since 2026-11-26, none with an open
+session, all on files already in the trash. Released. Nextcloud plans 35.0.4
+for 2026-12-10; the YunoHost package follows it.
+
+### B-M-10 · a run of named files lifts the 15 minutes between full runs
+
+`open` `low` `filed 2026-11-29`
+
+`run_index` with no files is refused within 15 minutes of a full run's start,
+read from `kind` in the status file. A run of named files writes its own
+`kind`, `files`, so the next request for everything passes: on 0.19.0, a
+full run at 16:29 refused one at 16:29:45, then a one-file run at 16:30
+let one through at 16:30. An agent alternating the two walks every folder
+every minute.
+
+**Do:** keep the last full run's start apart from the last run's, and
+check the gap against it.
+
+### B-P-11 · a run that fails before it starts its status shows the run before
+
+`open` `low` `filed 2026-11-29`
+
+With a `settings.json` the indexer cannot read, the run fails at once and
+`/fail` goes out, but the status file is never written, so the page and
+the panel still show the previous run as done. Seen on 0.19.0 when the
+check broke the file on purpose. The page cannot ask systemd, so it has no
+other way to know.
+
+**Do:** write a failed status, with the error, when a run ends before its
+first status write.
+
+### B-M-11 · the time left on a transcription grows while a part decodes
+
+`open` `low` `filed 2026-11-29`
+
+`Speech::look` divides the audio done by the time since the job began, so
+between two parts the rate falls and the estimate rises: on 0.19.0, with
+large-v3-turbo, "9:14 of 17:26 done" said 8, then 10, then 12 minutes
+left. An agent told to wait that long waits for nothing.
+
+**Do:** count the part under way at the rate of the parts done, and
+subtract its time so far.
+
+### B-M-12 · a transcription moved to the Pi still reads as on the desktop
+
+`open` `low` `filed 2026-11-29`
+
+With "The desktop" on Always, Whoopy answered 403 to `docs-transcribe` at
+18:39 (the key not allowed that model) and the recording went to the Pi,
+as it should. But the progress line, "Transcribing: 9:24 of 16:50 done,
+about 2 min left", names no engine, so it read as the desktop's work; only
+the finished header says where it ran and why.
+
+**Do:** name the engine in the progress line, and the desktop's refusal
+once the job has left it.
+
 ## Features
+
+### F-P-15 · the panel in three tabs, Run now on the page
+
+`wip` `medium` `filed 2026-11-29`
+
+The config panel was one page of long paragraphs. It is now three tabs
+(Access, Index, Speech), each section's text short and split, and the
+desktop server's address in one place for embedding, scans and speech.
+Run now and Run now on the desktop move to the page's Status tab, as a
+`now-<user>` request; Rebuild stays in the panel (root).
+
+**Do:** publish the 0.20.0 binary, pin it in the manifest, upgrade, then
+T-P-7 and T-P-3.
 
 ### F-M-22 · speaker labels in transcripts
 
@@ -51,40 +120,45 @@ transcript's segments.
 
 ## Tests
 
+### T-P-6 · the index runs on the schedule chosen on the page
+
+`todo` `playtest` `filed 2026-11-16`
+
+**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: no timer; 6h gave 18:20 with 01-06 and 01-07; `*/30 8-20` 17:00; `0 3 * * *` refused, never "none", 31 February and day-with-weekday refused; a custom minute ran on schedule and pinged success; Run now showed Running now, again while running "already going"; in quiet hours Run now ran and a start by hand logged "no run now"; Rebuild during a run stopped it, the work copy gone, search still answering, the next run read every file; the server stopped across a due minute asked for the missed run at start; a run failed on a broken `settings.json` (the embedding server is pulled in by `Wants=`, so stopping it fails nothing) sent `/fail`. Back to hourly, 01-06. Found B-P-11
+
+**Check:** the skill's T-P-6.
+
+### T-M-5 · an agent's run_index reaches the index and nothing else
+
+`todo` `playtest` `filed 2026-11-21`
+
+**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: `run_index` of one note answered "indexed" in 1 s, the run of that file only, and search found its new word; `..`, a hidden name and an unknown folder refused; no files asked a full run; in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty after, `NRestarts=0`; the agent's runs skipped the ping on its condition, Run now and the schedule pinged success. Found B-M-10
+
+**Check:** the skill's T-M-5.
+
 ### T-M-4 · a first index embedded on the desktop agrees with the Pi
 
 `todo` `playtest` `filed 2026-11-19`
 
-**Last:** 2026-11-21 at `ed08fb3`: 340 files indexed on the desktop in 2 min, the same search as the Pi's index; Whoopy stopped 30 s into a run: the run went on on the Pi and ended done in 36 min, no file failed for it; the key in no log. The Whoopy key first allowed only `ollama/...` and got 403, the run then on the Pi as it should.
+**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: Every run embedded a new note on the desktop (journal and Status say so); a second Run now with nothing new sent Whoopy no request; Never made "Run now on the desktop" embed here with "The page keeps embedding on this server"; back to With Run now. Rebuild then Run now on the desktop: the whole index (445 files) in 2 min 40 s; T-M-2 on it 16 of 17 in the top 5, mean reciprocal rank 0.85, the publications list still missed, as on the Pi. The key, the token and the panel token in no log. Not seen: the desktop asleep at the start
 
-Reopened by F-P-13: the page chooses where runs embed, and the desktop is
-checked at a run's first passage, not at its start.
+**Check:** the skill's T-M-4.
 
-**Check:** upgrade to 0.19.0~ynh1. On the page, Config, "Embed on the
-desktop" to Every run; write a test note, then Run now with the desktop
-asleep: the Status says embedded on the desktop. Run now again with nothing
-new: Whoopy's log shows no request. Set it to Never: "Run now on the
-desktop" embeds here with "The page keeps embedding on this server". Back
-to "With Run now on the desktop only". The key in no log.
+### T-P-7 · the page, through the portal
 
-### T-M-6 · a recording is transcribed on the Pi
+`todo` `playtest` `filed 2026-11-25`
 
-`todo` `playtest` `filed 2026-11-26`
+**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: the author opened the page through the portal; `check_page.py` at the six sizes, no fault; in a browser on Config a `*.pdf` filter hid a PDF at once and `0 3 * * *` was refused; without the panel token 401, another user 403, no portal header 403, a POST cross-site or without `Sec-Fetch-Site` 403. At 1366 px the "Embed on the desktop" select cuts its choice
 
-**Last:** 2026-11-26 at `8810fbb`, on 0.15.0~ynh1: a 17-minute `.m4a` in Nextcloud in 4.5 min and one in Syncthing in 4.6 (whisper small, about 16 s a minute of audio), French found; progress on each call; a restart carried on after the part done; only `transcripts` writable in the server's namespace; the page's Transcribe from a Nextcloud folder and from an upload through the portal, copied and downloaded; an agent saved the cleaned text with `write_file` and moved the `.m4a` with `move_file`; a non-audio `.mp3` failed with ffmpeg's message, no real path; the panel to large-v3-turbo (a 16:50 `.oga` upload transcribed, French found) and back to small. Found B-M-4 and B-M-5.
-
-Reopened by B-M-4 and B-M-5: the text joins a word cut between segments,
-and the cache key holds the model.
-
-**Check:** upgrade to 0.15.1~ynh1. Transcribe again a recording done on
-0.15.0 (the Bouygues call): "factures" and "poche" read as one word, with
-and without times. Switch the panel to large-v3-turbo: the same recording
-is transcribed again and the header names turbo; back to small, it comes
-from the cache at once.
+**Check:** the skill's T-P-7. Then on Status, "Run now" starts a run
+(journal, `success-ping` left), "Run now on the desktop" embeds there, and
+both are refused while a run goes.
 
 ### T-P-8 · the page moves with change-url
 
 `todo` `playtest` `filed 2026-11-27`
+
+**Last:** 2026-11-29 at `72b02d2`, 0.19.0~ynh1, in part: moved to `/docs-test`, nginx held only the new path, it sent an anonymous visit to the portal login, the page API answered on loopback, a Config save held and search found the electricity bills; no token in the operation's log; moved back, tile kept. Not done: a portal login in a browser, the old path's 404 for a logged-in user.
 
 **Check:** upgrade to 0.17.0~ynh2, then `sudo yunohost app change-url
 cheruby-docs-mcp -d <domain> -p /docs-test`. Through the portal the new
@@ -92,66 +166,11 @@ path asks for the login and the old one is gone; as the docs user the page
 opens, Search finds the electricity bills and a Config save holds; the
 panel token is in no log of the operation. Move back to `/docs`.
 
-### T-P-7 · the page opens for the docs user only
-
-`todo` `playtest` `filed 2026-11-25`
-
-**Last:** 2026-11-25 at `27c56cb`, 0.13.0~ynh1 installed at
-`gigaturbo.fr/docs`: on the loopback port with nginx's headers, Status as
-the docs user matched `status`, Search found the electricity bills, another
-portal user 403, no panel token 401, a POST without same-origin 403;
-Whoopy's `/mcp` still listed its eight tools; the panel token in no log.
-Not done: a login through the portal in a browser, and `check_page.py` on
-the live page (passed on a local server). 2026-11-26 on 0.14.0~ynh1:
-`check_page.py` on the live page, no fault at the six sizes, Config
-included; `/api/settings` without the panel token 401, a POST without
-same-origin 403. Still not done: the portal login in a browser. The upgrade left the tile hidden
-(YunoHost sets `show_tile` before the url on that first upgrade): turned on
-by hand.
-
-**Check:** through the portal, the docs user opens the page, Status matches
-`sudo cheruby-docs-mcp status`, Search finds a known document; another user
-is refused by the portal; `curl` on the loopback port without the panel
-token gets 401; on Config, a filter saved hides its files from the agents
-at once and a bad cron is refused; `check_page.py` at every size, with no
-fault; the panel token in no log.
-
-### T-M-5 · an agent's run_index reaches the index and nothing else
-
-`todo` `playtest` `filed 2026-11-21`
-
-**Last:** 2026-11-21 at `940adcd`, on 0.11.0: `run_index` of one PDF answered "indexed" in 1 s and ran that file only; `..` refused; inside the server's namespace only `requests/` writable; the path unit never restarted the indexer.
-
-Reopened by B-P-3: the index unit's first step decides a tools' run, and a request waiting at a timer run is now answered by the full run.
-
-2026-11-25 at `5b8fad7`, 0.12.1~ynh1 installed: `run-index` of one note skipped `ping@start` and `ping@0` on their condition and left `tools-run`; Run now then sent both pings and dropped it. The rest of the check not run.
-
-**Check:** the skill's T-M-5, plus: after a `run_index`, `journalctl -u 'cheruby-docs-mcp-ping@*'` shows the ping units skipped on their condition, and healthchecks.io logged nothing; "Run now" still pings start and success.
-
-### T-P-6 · the index runs on the schedule chosen on the page
-
-`todo` `playtest` `filed 2026-11-21`
-
-**Last:** 2026-11-26 at `8f57f11`, 0.14.0~ynh1, in part: no timer left; at 14:20 the server asked for the run, the path unit started it (440 unchanged, 1 s) and the success ping went out; the page's next run then 15:20. Not done: the other schedules, quiet hours, Run now, Rebuild, the catch-up after a stop, a failed run's `/fail`.
-
-**Check:** the skill's T-P-6.
-
-### T-P-4 · the upgrade keeps the folders and filters, and the sources choose them
-
-`todo` `playtest` `filed 2026-11-10`
-
-**Last:** 2026-11-26 at `8f57f11`, 0.14.0~ynh1, in part: the upgrade wrote `settings.json` (hourly, the custom line kept, 01-06, no filters), the app's, mode 600, and deleted the panel's `index_*`, `_only` and `_skip`; `folders.json` gives Documents as Syncthing and Notes as Nextcloud; `*.pdf` left out on the page hid every PDF from `find` with no restart, then taken out. Not done: the panel's statuses and sources, `read_file` and search on a filtered file. Before: 2026-11-21 at `ed08fb3`, all steps on the panel.
-
-**Check:** the skill's T-P-4.
-
 ### T-P-1 · the installed server reads only its folders
 
 `todo` `playtest` `filed 2026-11-16`
 
-**Last:** 2026-11-25 at `b649caf`, on 0.12.0~ynh1: the loopback table loaded, the units' ports only.
-
-Reopened by B-P-3, then F-P-10: `/var/lib` is a read-only tmpfs in the
-tool server and the indexer, with the app's settings folder bound back.
+**Last:** 2026-11-29 at `72b02d2`, 0.19.0~ynh1, but the next day's counters: Nextcloud's config, PHP sessions and data absent in the server's namespace, `/var/log`, `/var/cache` and `/mnt` mode 000, `/var/lib` and `/var/www` hold the app's only; the embedding and reranking units see `bin` and `model`, the speech unit `speech`; `/slots` 501; as the app 5432, 389, 6379 and 6787 refused, 8771, 8774, 4000 and 443 answer; in the server's cgroup `::1` and the LAN time out.
 
 **Check:** the skill's T-P-1.
 
@@ -159,37 +178,21 @@ tool server and the indexer, with the app's settings folder bound back.
 
 `todo` `playtest` `filed 2026-11-22`
 
-**Last:** 2026-11-25 at `b649caf`, 0.12.0~ynh1 installed: `mcp_token`
-kept its fingerprint, neither token in the upgrade's lines of
-`yunohost-cli.log` or its operation logs. The new wording (F-P-8) not seen
-in the panel, and `token --new` still not run: it breaks Whoopy's `docs`
-server until the new token is pasted in Whoopy's admin page.
-Before: 2026-11-22 at `940062b`, `whoopy_token` gone, the command showed
-both tokens and refused `serve`, Whoopy's `/mcp/docs` listed seven tools.
-
-Reopened by F-P-7: the token's setting, panel section and rotation path
-changed. Last done 2026-11-21 at `ed08fb3`: Whoopy access narrowed to two folders then one, New
-token: the new token saw Documents only, the old one 401; neither token in
-`yunohost-cli.log` or the operation logs from this app.
-
-**Last:** 2026-11-26 at `a414cc6`, 0.16.0~ynh1 upgraded, in part: `mcp_token`
-kept its fingerprint, `whoopy_folders` and `token_<user>` gone, `token`
-prints the one token, no token 401; "MCP access" narrowed to Notes:
-`list_folder` Notes only, Documents refused, search from Notes only; back to
-all; the token in neither `yunohost-cli.log`'s new lines nor the operation
-logs. Not done: "New token", which breaks Whoopy's `docs` until pasted there.
-
+**Last:** 2026-11-29 at `72b02d2`, 0.19.0~ynh1, but New token: `mcp_token` kept its fingerprint, `token` prints it alone with the address, no token 401, Whoopy's `docs` answered; no token, panel token or remote key in `yunohost-cli.log`'s new lines, the operation logs or the journal.
 
 **Check:** after the upgrade, `sudo cheruby-docs-mcp token` shows the same
 token as before, alone, and Whoopy's `/mcp/docs` still answers; the old
 `token_<user>` gets 401;
 `sudo cheruby-docs-mcp token --new` prints no token, the old one gets 401,
 the new one 200 once pasted in Whoopy; no token in `yunohost-cli.log`; the
-panel shows "MCP access" with the folders it had and "MCP token"; `sudo cheruby-docs-mcp status` answers as the
+panel's Access tab shows "MCP token" and "Folders the token opens" with
+the folders it had, and every saved value is in its tab; `sudo cheruby-docs-mcp status` answers as the
 binary did.
 
 ## Closed
 
+- `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
+- `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)
 - `F-P-12` wontfix 2026-11-28 · the embedding model stays chosen in the panel: a change needs root (a download, the embedding unit, both env files), which the page cannot have
 - `F-P-13` done `medium` 2026-11-28 · the page's "Embed on the desktop" sends no run, Run now on the desktop only, or every full run to the remote server; the check passages wait for a run's first passage, so a run with nothing new never wakes the desktop, and a `run_index` of a few files stays on the Pi. The "Allowed remote host" for another machine was dropped: Whoopy on loopback already reaches the desktop (0.19.0~ynh1)
 - `B-P-10` closed 2026-11-28 · cargo builds into `../cheruby-docs-mcp-target` (set in `cheruby-docs/.cargo/config.toml`); the upgrade copied a 132 MB folder instead of 7.9 GB, in about a second, and took 43 s in all

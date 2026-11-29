@@ -31,7 +31,8 @@ portal:
 
 - **Status**: how the last index run went and what the index holds, whether
   the embedding and ranking servers answer, and which folders can be read
-  or written.
+  or written. "Run now" starts a run at once, even in the quiet hours, and
+  "Run now on the desktop" has the desktop embed it.
 - **Search**: the same search as `search_documents`, the best passage of
   each file.
 - **Transcribe**: a recording from a folder, or sent from the browser, made
@@ -41,8 +42,11 @@ Paths start with a folder's label, such as `Documents/Factures`.
 
 ## Install
 
-The install asks for one user. Their folders are chosen afterwards in the
-config panel, from three sources, each turned on or off:
+The install asks for one user. The rest is in the config panel, in three
+tabs: Access (the user, the MCP token, the folders), Index (the embedding
+model, the desktop server, reading scans, monitoring, Rebuild) and Speech.
+
+The folders come from three sources, each turned on or off:
 
 - **Syncthing**: the folders Syncthing syncs on the server, ticked from a list
   (empty opens them all), each under its Syncthing label.
@@ -65,9 +69,7 @@ and the panel says which are not. The multimedia and backup shares always
 stay read-only. A Nextcloud folder needs a
 login allowed to change it; Nextcloud keeps the old versions.
 
-"Index runs" shows how the last run ended, what the index holds and when
-the next run comes, with "Run now" and "Rebuild", which makes the next run
-read every file again. "Index monitoring" pings a healthchecks.io check when
+"Rebuild" makes the next run read every file again. "Index monitoring" pings a healthchecks.io check when
 any run fails, and on the success of a run the schedule or Run now started,
 so a check with the schedule's period alerts when runs stop.
 
@@ -88,6 +90,9 @@ not confine the app, applied at once with no restart:
 - **Embed on the desktop**: never, with "Run now on the desktop" only (the
   default), or every run, the server taking over when the desktop fails.
   See below.
+- **Read scans**: when the waiting scans go to the desktop, as a cron line.
+
+Status starts a run: "Run now", and "Run now on the desktop".
 
 They are kept in `/var/lib/cheruby-docs-mcp/settings.json`, backed up with
 the app.
@@ -98,12 +103,15 @@ each in a Q8 and a smaller Q4. Only the chosen one is downloaded. A change
 makes the next run read every file again; until then search matches
 keywords only.
 
-"Run now on the desktop", under "Index runs", is for a first index of many
-files, which takes hours on the server. It reads the files on the server
-but has another machine's GPU, reached through an OpenAI-compatible server
-on this one (an AI gateway, for example), turn the passages into vectors. Under
-"Desktop embedding", give its address, the model as it names it and a key
-allowed that model only. Search still
+"Desktop server", on the Index tab, is the address of an OpenAI-compatible
+server on this one (an AI gateway, for example) that reaches another
+machine's GPU. Embedding, reading scans and speech each go through it with
+their own model and a key allowed that model only.
+
+"Run now on the desktop", on the page's Status tab, is for a first index of
+many files, which takes hours on the server. It reads the files on the
+server but has the desktop turn the passages into vectors. Under "Desktop
+embedding", give the model as that server names it and a key. Search still
 turns each question into a vector on the server, so the run first does about
 20 passages both ways and keeps to the server unless they agree. When that
 server stops answering, the run carries on on the server. "Embed on the
@@ -119,12 +127,12 @@ Give the model as that server names it, best an alias kept for this job
 such as `docs-ocr`, and a key allowed that model only. The desktop is woken only when a page waits, and what is read is
 kept, so a Rebuild or a new embedding model never sends a page again.
 
-"Speech to text" picks whisper small (the default), which does an hour of
+The Speech tab picks whisper small (the default), which does an hour of
 speech in about 15 minutes on the Pi 5, or large-v3-turbo, which takes
 about an hour for an hour but gets the punctuation, the capitals and more
 of the words right. Both come
 from whisper.cpp, built for the Pi 5 by this repository, with Silero VAD to
-skip the silences; ffmpeg decodes the recordings. "The desktop" lets
+skip the silences; ffmpeg decodes the recordings. "Use the desktop" lets
 transcriptions go to the desktop's GPU through the same server, never, on
 request or always: give the speech model as it names it (an alias such as
 `docs-transcribe`) and a key allowed that model only. A desktop that does not wake
@@ -138,7 +146,7 @@ repository and downloaded at install, with PDFium to read PDFs.
 One token opens it, shown in the config panel under "MCP token" with the
 address beside it, and by `sudo cheruby-docs-mcp token`. A client sends it
 as `Authorization: Bearer <token>`. It opens all the folders, or the ones
-listed under "MCP access", and search keeps to them. A client elsewhere goes
+listed under "Folders the token opens", and search keeps to them. A client elsewhere goes
 through a gateway on this server that publishes the tools: add the address
 and the token there as an MCP server.
 "New token", or `sudo cheruby-docs-mcp token --new`, replaces it; give the

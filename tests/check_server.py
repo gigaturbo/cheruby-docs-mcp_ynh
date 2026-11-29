@@ -795,6 +795,13 @@ def empty_scope_checks(env):
     yield "the main token gets 401 from the scoped server", None, call("tools/list", port=SCOPED_PORT)[0] == 401
 
 
+def run_now(index, remote=False):
+    """The request the page's Run now leaves, as the tool server writes it."""
+    os.makedirs(f"{index}/requests", exist_ok=True)
+    with open(f"{index}/requests/now-alice.json", "w") as f:
+        json.dump({"user": "alice", "now": True, "remote": remote}, f)
+
+
 def page(path, token=PANEL_TOKEN, body=None, site="same-origin", user="alice"):
     """The page through nginx: its token, the portal's user, and a browser's mark on a POST."""
     headers = {"X-Panel-Token": token} if token else {}
@@ -826,9 +833,23 @@ def page_checks(base):
     with open(f"{base}/index/run.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         held = page("api/status").json()
+        busy = page("api/run", body={})
         fcntl.flock(lock, fcntl.LOCK_UN)
     yield "page: a run holding the lock shows as running", held["index"], \
         held["running"] is True and held["index"][0].startswith("- **Running now**")
+    yield "page: Run now is refused while a run goes", busy.text, \
+        busy.status_code == 400 and "already going" in busy.text
+    spool = f"{base}/index/requests"
+    r = page("api/run", body={"remote": True}, site=None)
+    yield "page: Run now without the page's mark gets 403", r.status_code, \
+        r.status_code == 403 and not os.path.exists(f"{spool}/now-alice.json")
+    r = page("api/run", body={"remote": True})
+    made = json.load(open(f"{spool}/now-alice.json")) if os.path.exists(f"{spool}/now-alice.json") else None
+    yield "page: Run now on the desktop leaves its request", (r.text, made), \
+        r.status_code == 200 and made == {"user": "alice", "now": True, "remote": True}
+    for name in os.listdir(spool):
+        if name.startswith("now-"):
+            os.remove(f"{spool}/{name}")
     r = page("api/search", body={"query": "conseil syndical"}, site=None)
     yield "page: a POST without the page's mark gets 403", r.status_code, r.status_code == 403
     r = page("api/search", body={"query": "conseil syndical"}, site="cross-site")
@@ -1198,9 +1219,9 @@ def index_checks(base, env, first):
     quiet = {**env, "DOCS_SETTINGS_FILE": f"{base}/quiet-settings.json"}
     out = run_indexer(quiet)
     yield "no run in the quiet hours", out, "quiet hours" in out and "alice:" not in out
-    open(f"{base}/index/run-now", "w").close()
+    run_now(f"{base}/index")
     out = run_indexer(quiet)
-    yield "Run now ignores them, once", out, "alice:" in out and not os.path.exists(f"{base}/index/run-now")
+    yield "Run now ignores them, once", out, "alice:" in out and requests_left(base) == []
     db = sqlite3.connect(f"{base}/index/alice.sqlite")
     model = dict(db.execute("SELECT key, value FROM meta"))["model"]
     db.close()
@@ -1238,16 +1259,15 @@ def index_checks(base, env, first):
 
 def remote_checks(base, env):
     """Run now on the desktop, each run on a fresh index against the stand-in remote server."""
-    def run(name, run_now, key=REMOTE_KEY, left=-1, skew=False, gone=503, embed=None):
+    def run(name, asked, key=REMOTE_KEY, left=-1, skew=False, gone=503, embed=None):
         index = f"{base}/remote-{name}"
         os.makedirs(index, exist_ok=True)
         settings = env["DOCS_SETTINGS_FILE"]
         if embed is not None:
             settings = f"{base}/embed-{embed}.json"
             write_settings(settings, FILTERS, embed=embed)
-        if run_now is not None:
-            with open(f"{index}/run-now", "w") as f:
-                f.write(run_now)
+        if asked is not None:
+            run_now(index, remote=asked == "remote")
         REMOTE.update(calls=0, left=left, skew=skew, gone=gone)
         out = run_indexer({**env, "DOCS_INDEX_DIR": index, "DOCS_REMOTE_URL": f"http://127.0.0.1:{REMOTE_PORT}",
                            "DOCS_REMOTE_MODEL": "ollama/fake", "DOCS_REMOTE_KEY": key, "DOCS_SETTINGS_FILE": settings})
@@ -1290,11 +1310,10 @@ def remote_checks(base, env):
         calls == 0 and status["embedded_on"] == ["pi"] and "keeps embedding" in status["remote_note"] \
         and remote == rows
     os.makedirs(f"{base}/remote-early")
-    with open(f"{base}/remote-early/run-now", "w") as f:
-        f.write("remote")
+    run_now(f"{base}/remote-early", remote=True)
     run_indexer({**env, "DOCS_INDEX_DIR": f"{base}/remote-early", "DOCS_FOLDERS_FILE": f"{base}/missing.json"})
-    yield "a run that fails to start leaves no remote for the timer", os.listdir(f"{base}/remote-early"), \
-        not os.path.exists(f"{base}/remote-early/run-now")
+    yield "a run that fails to start leaves no remote for the timer", os.listdir(f"{base}/remote-early/requests"), \
+        os.listdir(f"{base}/remote-early/requests") == []
 
 
 def ocr_checks(base, env):
@@ -1377,7 +1396,7 @@ def panel_checks():
     prefixes = source[source.index("pub fn query_prefix"):source.index("_ => None")]
     prompts = set(re.findall(r'^ +"([a-z0-9-]+)" =>', prefixes, re.M))
     with open("config_panel.toml", "rb") as f:
-        offered = set(tomllib.load(f)["main"]["index"]["embed_model"]["choices"])
+        offered = set(tomllib.load(f)["index"]["model"]["embed_model"]["choices"])
     common = open("scripts/_common.sh").read()
     known = dict(re.findall(r"^ +([a-z0-9-]+)\) model_source=\S+ model_family=(\S+)", common, re.M))
     yield "the panel offers the models the scripts know", sorted(offered ^ set(known)), offered == set(known)
@@ -1583,7 +1602,7 @@ def run_checks(base, env):
     result, out = asked(base, env)
     yield "run_index of everything answers at once", result, ok_with("all the folders is asked for", "The index holds")(result)
     yield "and its run checks every file of the user", out, "alice:" in out and "unchanged" in out and "ju:" not in out
-    open(f"{base}/index/run-now", "w").close()
+    run_now(f"{base}/index")
     with open(f"{base}/index/requests/late.json", "w") as f:
         json.dump({"user": "alice", "files": ["Notes/fraise.md"]}, f)
     out = run_indexer(env)

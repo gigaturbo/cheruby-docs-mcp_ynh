@@ -10,16 +10,15 @@
 //!     DOCS_EMBED_NAME     the model's family (embed::passage)
 //!     DOCS_SETTINGS_FILE  the quiet hours and the filters (settings::Settings):
 //!                         no run in the quiet hours, and one still going stops
-//!                         when they begin. A file run-now in
-//!                         the index folder, left by the panel's Run now, lifts
-//!                         this for one run.
+//!                         when they begin. A request now-<user>, left by the
+//!                         page's Run now, lifts this for one run.
 //!     DOCS_REMOTE_URL     optional: an OpenAI-compatible server on loopback, e.g. http://127.0.0.1:4000
 //!     DOCS_REMOTE_MODEL   the model there, as that server names it
 //!     DOCS_REMOTE_KEY     a key of that server allowed that model only
 //!
 //! The page's `embed` setting says which runs send the passages to the
 //! remote server instead of the embedding server on the Pi: none (pi), a
-//! run-now file holding "remote", left by the panel's "Run now on the
+//! now-<user> request with "remote", left by the page's "Run now on the
 //! desktop" (demand), or every full run (always). A run of the files
 //! run_index named stays on the Pi. The vectors are stored under the Pi's
 //! model id, since search embeds queries on the Pi: so at its first passage
@@ -44,7 +43,7 @@
 //! the next run start from zero; search goes on with the published one until
 //! its first publish.
 //!
-//! <user>.status.json, for the config panel: when the last run started and
+//! <user>.status.json, for the page and the status command: when the last run started and
 //! ended, how it ended, what it did, and the index's files by status.
 //!
 //! The requests run_index leaves in requests/ are all taken at the start. They
@@ -940,6 +939,8 @@ struct Requests {
     names: BTreeMap<String, String>,
     /// Users whose scans are read after their run.
     ocr: BTreeSet<String>,
+    /// Some when the page's Run now asked, true for the desktop.
+    now: Option<bool>,
 }
 
 /// Locked by a run from start to end, so the page can tell one is going:
@@ -985,6 +986,9 @@ fn claim_requests(index_dir: &Path) -> Option<Requests> {
         wanted.names.insert(name, user.clone());
         if request["ocr"] == json!(true) {
             wanted.ocr.insert(user.clone());
+        }
+        if request["now"] == json!(true) {
+            wanted.now = Some(wanted.now == Some(true) || request["remote"] == json!(true));
         }
         match request["files"].as_array() {
             Some(files) if !files.is_empty() => wanted
@@ -1170,23 +1174,17 @@ pub fn main(s: &Settings) -> Result<(), String> {
     // A bad file fails the run in run_all, after the requests are taken:
     // one left behind would start the run again and again.
     let saved = settings::Settings::from_env();
-    // Taken first, so a run that fails to start leaves no "remote" for the next one.
-    let mut quiet = saved.as_ref().map(|v| v.quiet.clone()).unwrap_or_default();
-    let run_now = s.index_dir.join("run-now");
-    let wanted = match std::fs::read(&run_now) {
-        Ok(data) => {
-            let _ = std::fs::remove_file(&run_now);
-            quiet.clear();
-            Some(
-                take_chars(&String::from_utf8_lossy(&data), 16)
-                    .trim()
-                    .to_string(),
-            )
-        }
-        Err(_) => None,
-    };
     // Taken in any case, quiet hours included: the path unit starts again while any is left.
     let requests = claim_requests(&s.index_dir);
+    // Run now lifts the quiet hours for this run.
+    let wanted = requests
+        .as_ref()
+        .and_then(|r| r.now)
+        .map(|remote| if remote { "remote" } else { "" });
+    let mut quiet = saved.as_ref().map(|v| v.quiet.clone()).unwrap_or_default();
+    if wanted.is_some() {
+        quiet.clear();
+    }
     let marker = s.index_dir.join(SUCCESS_PING);
     let scheduled = requests.as_ref().is_some_and(|r| {
         r.names
@@ -1204,7 +1202,7 @@ pub fn main(s: &Settings) -> Result<(), String> {
         s,
         &saved,
         &quiet,
-        wanted.as_deref(),
+        wanted,
         requests.as_ref().filter(|_| tools),
     );
     if let Some(requests) = &requests {
