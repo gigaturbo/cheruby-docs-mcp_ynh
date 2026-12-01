@@ -131,16 +131,6 @@ transcript's segments.
 
 **Check:** the skill's T-M-4.
 
-### T-P-7 · the page, through the portal
-
-`todo` `playtest` `filed 2026-11-25`
-
-**Last:** 2026-11-29 at `99225ce`, on 0.20.2~ynh1: the author opened the page through the portal and used Run now on the desktop: the run at 22:09 ended done, 446 unchanged, so nothing went to the desktop; `check_page.py` at the six sizes, no fault, the Tools menu included. Not done: a run refused while another goes, and a desktop run with new files. Before, at `72b02d2` on 0.19.0~ynh1: a `*.pdf` filter hid a PDF at once and `0 3 * * *` was refused; without the panel token 401, another user 403, no portal header 403, a POST cross-site or without `Sec-Fetch-Site` 403. At 1366 px the "Embed on the desktop" select cuts its choice
-
-**Check:** the skill's T-P-7. Then on Status, "Run now" starts a run
-(journal, `success-ping` left), "Run now on the desktop" embeds there, and
-both are refused while a run goes.
-
 ### T-P-8 · the page moves with change-url
 
 `todo` `playtest` `filed 2026-11-27`
@@ -192,6 +182,7 @@ claims nothing the tools did not confirm. The recipe goes to the
 - `F-M-29` done `small` 2026-12-01 · find_files with no match says it looks at names only and points to search_documents with a sentence. Unreleased: 0.20.3
 - `F-M-30` done `small` 2026-12-01 · search_documents adds a line asking for a sentence after a one- or two-word query, and with no result names find_files and list_folder. Unreleased: 0.20.3
 - `F-P-15` done `medium` 2026-12-01 · the config panel in three tabs, Access, Index and Speech, with short texts and the desktop server's address in one place; Run now and Run now on the desktop on the page's Status tab, Rebuild kept in the panel. The author saw the three tabs on 0.20.2~ynh1; the token and refusal checks stay in T-P-3 and T-P-7 (0.20.0~ynh1)
+- `T-P-7` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: a test note written, then Run now on the desktop from the page's API on loopback with its headers; while it ran, Run now and Run now on the desktop both answered "A run is already going."; the run ended done, 1 indexed, 464 unchanged, embedded on the desktop, `success-ping` left, `requests/` empty; an English query sharing no word with the French note found it third. Before, 2026-11-29: the page through the portal, `check_page.py` at six sizes, the guards (401, 403) and the filters
 - `B-M-26` fixed `medium` 2026-12-01 · edit_file ignores spaces at line ends, then at line starts, then quote styles and no-break spaces, one match at each step; a whole-file old replaces it. Unreleased: 0.20.3 not yet published
 - `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
 - `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)
