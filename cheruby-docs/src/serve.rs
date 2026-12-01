@@ -301,6 +301,8 @@ impl Tools {
     #[tool(
         description = "Find files and folders whose path contains every word of the query.\n\n\
         Matching ignores case and accents. Searches names only, not contents.\n\
+        To find documents about a subject, use search_documents with a sentence\n\
+        describing what they say.\n\
         path: limit the search to one folder, such as \"Documents/Santé\"."
     )]
     async fn find_files(

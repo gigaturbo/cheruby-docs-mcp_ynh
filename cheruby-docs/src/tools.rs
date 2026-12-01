@@ -376,7 +376,11 @@ pub async fn find_files(ctx: &Ctx, query: String, path: String) -> ToolResult<St
         );
         found.extend(notes);
         if found.is_empty() {
-            return Ok(format!("Nothing matches {}.", py_repr(&query)));
+            return Ok(format!(
+                "Nothing matches {}. This looks at names only; to find documents about it, \
+                 use search_documents with a sentence describing what they say.",
+                py_repr(&query)
+            ));
         }
         Ok(found.join("\n"))
     })

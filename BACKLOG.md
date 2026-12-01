@@ -120,16 +120,6 @@ run on the 1080 Ti.
 **Do:** once it runs on the desktop, merge its speaker turns with the
 transcript's segments.
 
-### F-M-29 · find_files with no match points to search_documents
-
-`todo` `small` `filed 2026-12-01`
-
-"Nothing matches 'x'." stops a small model that was after a subject, not a
-name.
-
-**Do:** the answer and the description say that to find documents about it,
-search_documents with a sentence describing what they say.
-
 ### F-M-30 · search_documents asks for a sentence when given one or two words
 
 `todo` `small` `filed 2026-12-01`
@@ -224,6 +214,7 @@ claims nothing the tools did not confirm. The recipe goes to the
 
 - `F-M-27` done `small` 2026-12-01 · edit_file's refusals open with "Not changed:"; not found, they say how far old's lines match and quote where they part. Unreleased: 0.20.3
 - `F-M-28` done `small` 2026-12-01 · edit_file answers "Replaced lines a to b of X; they now read:" and the lines, the middle of more than 8 left out. Unreleased: 0.20.3
+- `F-M-29` done `small` 2026-12-01 · find_files with no match says it looks at names only and points to search_documents with a sentence. Unreleased: 0.20.3
 - `B-M-26` fixed `medium` 2026-12-01 · edit_file ignores spaces at line ends, then at line starts, then quote styles and no-break spaces, one match at each step; a whole-file old replaces it. Unreleased: 0.20.3 not yet published
 - `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
 - `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)

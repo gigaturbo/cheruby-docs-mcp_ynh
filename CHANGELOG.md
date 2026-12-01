@@ -5,6 +5,7 @@
 - [x] **FIX** edit_file accepts an old that differs from the file only by spaces, quote styles or no-break spaces, and says so; an old holding the whole file replaces it
 - [x] **FEAT** edit_file's refusals open with "Not changed:" and quote the line where old stops matching the file
 - [x] **FEAT** edit_file answers with the changed lines as they now read
+- [x] **FEAT** find_files with no match points to search_documents for documents about the subject
 
 ## 0.20.2~ynh1
 

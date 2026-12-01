@@ -65,7 +65,8 @@ recording says "(transcribing)" while `transcribe_file` works on it and
 ## find_files
 
 Files and folders whose path holds every word of the query, ignoring case
-and accents. Names only, not contents.
+and accents. Names only, not contents. When nothing matches, the answer
+points to `search_documents` for documents about the subject.
 
 | Argument | Default | Effect |
 |---|---|---|
