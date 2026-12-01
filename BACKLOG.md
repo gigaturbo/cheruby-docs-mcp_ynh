@@ -151,21 +151,6 @@ panel token is in no log of the operation. Move back to `/docs`.
 
 **Check:** the skill's T-P-1.
 
-### T-P-3 · the MCP token, from the panel and the command, stays out of the logs
-
-`todo` `playtest` `filed 2026-11-22`
-
-**Last:** 2026-12-01 at `99225ce`, on 0.20.2~ynh1, in part: the author saw the panel in three tabs, Access, Index and Speech. Before, 2026-11-29 at `72b02d2`, 0.19.0~ynh1, but New token: `mcp_token` kept its fingerprint, `token` prints it alone with the address, no token 401, Whoopy's `docs` answered; no token, panel token or remote key in `yunohost-cli.log`'s new lines, the operation logs or the journal.
-
-**Check:** after the upgrade, `sudo cheruby-docs-mcp token` shows the same
-token as before, alone, and Whoopy's `/mcp/docs` still answers; the old
-`token_<user>` gets 401;
-`sudo cheruby-docs-mcp token --new` prints no token, the old one gets 401,
-the new one 200 once pasted in Whoopy; no token in `yunohost-cli.log`; the
-panel's Access tab shows "MCP token" and "Folders the token opens" with
-the folders it had, and every saved value is in its tab; `sudo cheruby-docs-mcp status` answers as the
-binary did.
-
 ### T-M-31 · a small model edits a note through rikkahub
 
 `todo` `playtest` `filed 2026-12-01`
@@ -183,6 +168,7 @@ claims nothing the tools did not confirm. The recipe goes to the
 - `F-M-30` done `small` 2026-12-01 · search_documents adds a line asking for a sentence after a one- or two-word query, and with no result names find_files and list_folder. Unreleased: 0.20.3
 - `F-P-15` done `medium` 2026-12-01 · the config panel in three tabs, Access, Index and Speech, with short texts and the desktop server's address in one place; Run now and Run now on the desktop on the page's Status tab, Rebuild kept in the panel. The author saw the three tabs on 0.20.2~ynh1; the token and refusal checks stay in T-P-3 and T-P-7 (0.20.0~ynh1)
 - `T-P-7` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: a test note written, then Run now on the desktop from the page's API on loopback with its headers; while it ran, Run now and Run now on the desktop both answered "A run is already going."; the run ended done, 1 indexed, 464 unchanged, embedded on the desktop, `success-ping` left, `requests/` empty; an English query sharing no word with the French note found it third. Before, 2026-11-29: the page through the portal, `check_page.py` at six sizes, the guards (401, 403) and the filters
+- `T-P-3` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: `token` prints the address, the token and how to send it, nothing else; no token or a wrong one 401; the Access tab holds "MCP token" and "Folders the token opens" (empty, both folders); `status` answers; the panel shows three tabs (the author). The author ran `token --new` and pasted it in Whoopy: the old token 401, the new 200 and `list_folder` answers; neither token in `yunohost-cli.log`'s 1739 new lines, the action's operation log or the journal. Whoopy's `/mcp/docs` not checked from here: reading its master key is blocked
 - `B-M-26` fixed `medium` 2026-12-01 · edit_file ignores spaces at line ends, then at line starts, then quote styles and no-break spaces, one match at each step; a whole-file old replaces it. Unreleased: 0.20.3 not yet published
 - `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
 - `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)
