@@ -399,8 +399,10 @@ impl Tools {
         path: such as \"Notes/Recettes/pain.md\".\n\
         old: the text to replace, copied from read_file; spaces at line ends,\n\
         indentation, quote styles and no-break spaces may differ. It must be in the\n\
-        file once, so give a whole line or more.\n\
-        new: the text to put in its place; empty removes it."
+        file once, so give a whole line or more. Give the few lines to change, not\n\
+        the whole file; to rewrite it, use write_file.\n\
+        new: the text to put in its place; empty removes it.\n\n\
+        It answers with the changed lines as they now read."
     )]
     async fn edit_file(
         &self,

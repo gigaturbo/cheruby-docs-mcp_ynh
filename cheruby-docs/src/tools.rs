@@ -1347,30 +1347,38 @@ async fn current_text(ctx: &Ctx, path: &str) -> ToolResult<Option<String>> {
     .await?
 }
 
-/// What edit_file returns: the one place holding `old` now holds `new`.
+/// What edit_file returns: the lines that hold `new` in place of `old`. Every
+/// refusal opens with "Not changed:", since some clients drop the error flag
+/// and a model then takes a refused edit for done.
 pub async fn edit_file(ctx: &Ctx, path: String, old: String, new: String) -> ToolResult<String> {
-    if old.is_empty() {
-        return Err("old is empty: give the exact text to replace.".into());
-    }
-    let Some(text) = current_text(ctx, &path).await? else {
-        return Err(format!("{path}: not found."));
+    let edit = async {
+        if old.is_empty() {
+            return Err("old is empty: give the exact text to replace.".to_string());
+        }
+        let Some(text) = current_text(ctx, &path).await? else {
+            return Err(format!("{path}: not found."));
+        };
+        let (text, answer) =
+            replace_once(&path, &text, &old, &new).map_err(|e| format!("{path}: {e}"))?;
+        write(ctx, path.clone(), Some(text)).await?;
+        Ok(answer)
     };
-    let (text, how) = replace_once(&text, &old, &new).map_err(|e| format!("{path}: {e}"))?;
-    Ok(write(ctx, path, Some(text)).await? + how)
+    edit.await.map_err(|e| format!("Not changed: {e}"))
 }
 
-/// `text` with the one place holding `old` replaced by `new`, and a note on
-/// how loosely `old` matched. Each level of `loosen` forgives more, and a level
-/// finding `old` more than once refuses, so a loose match never picks
-/// between two places.
-fn replace_once(text: &str, old: &str, new: &str) -> Result<(String, &'static str), String> {
+/// `text` with the one place holding `old` replaced by `new`, and the answer
+/// showing it. Each level of `loosen` forgives more, and a level finding
+/// `old` more than once refuses, so a loose match never picks between two
+/// places.
+fn replace_once(path: &str, text: &str, old: &str, new: &str) -> Result<(String, String), String> {
     const HOW: [&str; 4] = [
         "",
-        " old matched once spaces at line ends were ignored.",
-        " old matched once spaces at line starts and ends were ignored.",
-        " old matched once spaces, quote styles and no-break spaces were ignored.",
+        "old matched once spaces at line ends were ignored.",
+        "old matched once spaces at line starts and ends were ignored.",
+        "old matched once spaces, quote styles and no-break spaces were ignored.",
     ];
     let space = |c: char| c != '\n' && c.is_whitespace();
+    let line = |at: usize| text[..at].matches('\n').count() + 1;
     for level in 1..=4u8 {
         let (hay, spans) = loosen(text, level);
         let needle = loosen(old, level).0;
@@ -1387,8 +1395,13 @@ fn replace_once(text: &str, old: &str, new: &str) -> Result<(String, &'static st
             0 => continue,
             1 => {}
             n => {
+                let at: Vec<String> = found
+                    .iter()
+                    .map(|&i| line(spans[i].0).to_string())
+                    .collect();
                 return Err(format!(
-                    "old is in the file {n} times; give more of the text around the one to change."
+                    "old is in the file {n} times, at lines {}; give more of the text around the one to change.",
+                    at.join(", ")
                 ));
             }
         }
@@ -1406,14 +1419,125 @@ fn replace_once(text: &str, old: &str, new: &str) -> Result<(String, &'static st
         if whole && level > 1 {
             (start, end) = (0, text.len());
         }
+        let edited = format!("{}{new}{}", &text[..start], &text[end..]);
+        let first = line(start);
+        let last = first
+            + edited[start..start + new.len()]
+                .trim_end_matches('\n')
+                .matches('\n')
+                .count();
+        let mut answer = match (new.is_empty(), first == last) {
+            (true, _) => format!("Removed text at line {first} of {path}; it now reads:"),
+            (false, true) => format!("Replaced line {first} of {path}; it now reads:"),
+            (false, false) => format!("Replaced lines {first} to {last} of {path}; they now read:"),
+        };
+        answer = format!("{answer}\n{}", shown(&edited, first, last));
         let how = if whole {
-            " old was the whole file: it was replaced; next time, give only the lines that change."
+            "old was the whole file: it was replaced; next time, give only the lines that change."
         } else {
             HOW[level as usize - 1]
         };
-        return Ok((format!("{}{new}{}", &text[..start], &text[end..]), how));
+        if !how.is_empty() {
+            answer = format!("{answer}\n{how}");
+        }
+        return Ok((edited, answer));
     }
-    Err("old is not in the file; read the file again and copy the text exactly.".into())
+    Err(format!("old is not in the file. {}", mismatch(text, old)))
+}
+
+/// Lines `first` to `last` of `text`, counted from 1, as edit_file shows
+/// them: each cut at 200 characters, and the middle of more than 8 left out.
+fn shown(text: &str, first: usize, last: usize) -> String {
+    let lines: Vec<String> = text
+        .lines()
+        .skip(first - 1)
+        .take(last + 1 - first)
+        .map(|l| match l.char_indices().nth(200) {
+            Some((i, _)) => format!("{}…", &l[..i]),
+            None => l.to_string(),
+        })
+        .collect();
+    if lines.len() <= 8 {
+        return lines.join("\n");
+    }
+    format!(
+        "{}\n[… {} more lines …]\n{}",
+        lines[..4].join("\n"),
+        lines.len() - 6,
+        lines[lines.len() - 2..].join("\n")
+    )
+}
+
+/// Why `old` is not in `text`: the longest run of its lines found in a row
+/// in the file, compared at the loosest level, and where that run stops.
+/// The first line of `old` may be part of a file line, the others must start
+/// one.
+fn mismatch(text: &str, old: &str) -> String {
+    let plain = |s: &str| loosen(s, 4).0.trim().to_string();
+    let quote = |s: &str| {
+        let s = s.trim();
+        match s.char_indices().nth(120) {
+            Some((i, _)) => format!("«{}…»", &s[..i]),
+            None => format!("«{s}»"),
+        }
+    };
+    let file: Vec<(&str, String)> = text.lines().map(|l| (l, plain(l))).collect();
+    let want: Vec<(&str, String)> = old.lines().map(|l| (l, plain(l))).collect();
+    let Some(head) = want.iter().position(|(_, p)| !p.is_empty()) else {
+        return "old holds only spaces; give the text to replace.".into();
+    };
+    let tail = want
+        .iter()
+        .rposition(|(_, p)| !p.is_empty())
+        .unwrap_or(head);
+    let want = &want[head..=tail];
+    let run = |i: usize| {
+        want.iter()
+            .enumerate()
+            .take_while(|(j, (_, w))| {
+                file.get(i + j).is_some_and(|(_, f)| match j {
+                    0 => f.contains(w.as_str()),
+                    _ => f.starts_with(w.as_str()),
+                })
+            })
+            .count()
+    };
+    let (at, k) = (0..file.len())
+        .map(|i| (i, run(i)))
+        .fold(
+            (0, 0),
+            |best, this| if this.1 > best.1 { this } else { best },
+        );
+    let again = "read the file again and copy the lines to change from it.";
+    if k == 0 {
+        return format!(
+            "Its first line, {}, is in no line of the file; {again}",
+            quote(want[0].0)
+        );
+    }
+    let matched = match k {
+        1 => format!("Its first line matches the file's line {}", at + 1),
+        _ => format!(
+            "Its lines 1 to {k} match the file's lines {} to {}",
+            at + 1,
+            at + k
+        ),
+    };
+    match (want.get(k), file.get(at + k)) {
+        (Some((w, _)), Some((f, _))) => format!(
+            "{matched}, then the file's line {} reads {} where old has {}; {again}",
+            at + k + 1,
+            quote(f),
+            quote(w)
+        ),
+        (Some((w, _)), None) => {
+            format!(
+                "{matched}, then the file ends where old goes on with {}; {again}",
+                quote(w)
+            )
+        }
+        _ => format!("{matched}, but not as one piece; {again}"),
+    }
 }
 
 /// The text as edit_file compares it at a level: 1 as it is, 2 without the
@@ -1542,8 +1666,14 @@ mod tests {
 
     #[test]
     fn edit_matches_loosely_but_once() {
-        let edit = |text, old, new| replace_once(text, old, new);
-        assert_eq!(edit("a b\n", "b", "c").unwrap(), ("a c\n".into(), ""));
+        let edit = |text, old, new| replace_once("N.md", text, old, new);
+        assert_eq!(
+            edit("a b\n", "b", "c").unwrap(),
+            (
+                "a c\n".into(),
+                "Replaced line 1 of N.md; it now reads:\na c".into()
+            )
+        );
         // The whole file with a newline too many.
         let (text, how) =
             edit("# Rules\n- one\n", "# Rules\n- one\n\n", "# Rules\n- two\n").unwrap();
@@ -1568,12 +1698,46 @@ mod tests {
         assert!(
             edit("un \nun\n", "un  \n", "x")
                 .unwrap_err()
-                .contains("2 times")
+                .contains("2 times, at lines 1, 2")
         );
         assert!(
             edit("a\n", "  \n", "x")
                 .unwrap_err()
-                .contains("not in the file")
+                .contains("only spaces")
+        );
+    }
+
+    #[test]
+    fn edit_answers_with_the_lines() {
+        let text: String = (1..=20).map(|i| format!("l{i}\n")).collect();
+        let (_, answer) = replace_once("N.md", &text, "l3\nl4\n", "a\nb\nc\n").unwrap();
+        assert_eq!(
+            answer,
+            "Replaced lines 3 to 5 of N.md; they now read:\na\nb\nc"
+        );
+        let long: String = (1..=10).map(|i| format!("n{i}\n")).collect();
+        let (_, answer) = replace_once("N.md", &text, "l3\n", &long).unwrap();
+        assert!(answer.ends_with("n1\nn2\nn3\nn4\n[… 4 more lines …]\nn9\nn10"));
+        let (_, answer) = replace_once("N.md", &text, "l3\n", "").unwrap();
+        assert_eq!(answer, "Removed text at line 3 of N.md; it now reads:\nl4");
+    }
+
+    #[test]
+    fn edit_says_where_old_stops() {
+        let text = "# Notes\nun\ndeux\ntrois\n";
+        let refused = |old| replace_once("N.md", text, old, "x").unwrap_err();
+        assert!(refused("Ailleurs\n").contains("first line, «Ailleurs», is in no line"));
+        let e = refused("un\ndeux\nquatre\n");
+        assert!(
+            e.contains("lines 1 to 2 match the file's lines 2 to 3"),
+            "{e}"
+        );
+        assert!(
+            e.contains("line 4 reads «trois» where old has «quatre»"),
+            "{e}"
+        );
+        assert!(
+            refused("trois\nquatre\n").contains("the file ends where old goes on with «quatre»")
         );
     }
 }

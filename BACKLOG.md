@@ -120,27 +120,6 @@ run on the 1080 Ti.
 **Do:** once it runs on the desktop, merge its speaker turns with the
 transcript's segments.
 
-### F-M-27 · edit_file's refusal says where old stops matching
-
-`todo` `small` `filed 2026-12-01`
-
-The refusal reads like a hint, and the error flag is lost on the way to Ollama:
-on 2026-11-30 the model took four refused edits for done. One refused `old` held
-a sentence from another file, which only a pointed message helps fix.
-
-**Do:** start every refusal with "Not changed:" and name the line where `old`
-stops matching, with the file's text and `old`'s there. The description asks for
-"the few lines to change, not the whole file; to rewrite it, write_file".
-
-### F-M-28 · edit_file's answer shows the changed lines
-
-`todo` `small` `filed 2026-12-01`
-
-"Replaced X, 1.4 KB" gives the model nothing to check its claims against.
-
-**Do:** answer "Replaced lines a to b of X; they now read:" and those lines,
-cut to a few.
-
 ### F-M-29 · find_files with no match points to search_documents
 
 `todo` `small` `filed 2026-12-01`
@@ -243,6 +222,8 @@ claims nothing the tools did not confirm. The recipe goes to the
 
 ## Closed
 
+- `F-M-27` done `small` 2026-12-01 · edit_file's refusals open with "Not changed:"; not found, they say how far old's lines match and quote where they part. Unreleased: 0.20.3
+- `F-M-28` done `small` 2026-12-01 · edit_file answers "Replaced lines a to b of X; they now read:" and the lines, the middle of more than 8 left out. Unreleased: 0.20.3
 - `B-M-26` fixed `medium` 2026-12-01 · edit_file ignores spaces at line ends, then at line starts, then quote styles and no-break spaces, one match at each step; a whole-file old replaces it. Unreleased: 0.20.3 not yet published
 - `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
 - `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)

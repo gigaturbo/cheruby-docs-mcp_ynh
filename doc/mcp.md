@@ -134,6 +134,12 @@ no-break spaces. Each step still needs one place only, and the answer says
 which step found it. An `old` holding the whole file replaces it, with a
 reminder to send only the lines that change.
 
+The answer names the lines changed and shows them as they now read, the
+middle of a long change left out, so the agent can check what it did. A
+refusal opens with "Not changed:". When `old` is not found, it says how far
+`old`'s lines match the file and quotes the line where they part, or says
+that `old`'s first line is in no line of the file.
+
 ## create_folder
 
 Creates a folder, with those above it, in a writable folder. A folder that

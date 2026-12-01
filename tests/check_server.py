@@ -642,8 +642,8 @@ def ok_with(*needles):
     return lambda r: r[0] == "ok" and all(n in r[1] for n in needles)
 
 
-def error_with(needle):
-    return lambda r: r[0] == "error" and needle in r[1]
+def error_with(*needles):
+    return lambda r: r[0] == "error" and all(n in r[1] for n in needles)
 
 
 CHECKS = [
@@ -1473,12 +1473,13 @@ def write_checks(base):
     result = tool("edit_file", path="Notes/idees.md", old="fèves", new="pois")
     with open(f"{notes}/idees.md") as f:
         text = f.read()
-    yield "edit_file changes the one place", (result, text), ok_with("Notes/idees.md")(result) \
+    yield "edit_file changes the one place", (result, text), \
+        ok_with("Replaced line 1 of Notes/idees.md; it now reads:\nPlanter des pois")(result) \
         and text == "Planter des pois"
     for name, args, needle in [("edit_file refuses text not there", dict(old="fèves", new="x"), "not in the file"),
                                ("edit_file refuses an empty old", dict(old="", new="x"), "old is empty")]:
         result = tool("edit_file", path="Notes/idees.md", **args)
-        yield name, result, error_with(needle)(result)
+        yield name, result, error_with("Not changed: ", needle)(result)
     tool("write_file", path="Notes/deux.md", content="un\nun\n")
     result = tool("edit_file", path="Notes/deux.md", old="un", new="x")
     yield "edit_file refuses text there twice", result, error_with("2 times")(result)
@@ -1493,6 +1494,9 @@ def write_checks(base):
         text = f.read()
     yield "edit_file takes the whole file with a newline too many", (result, text), \
         ok_with("whole file")(result) and text == "# Règles\n- kornbrot\n"
+    result = tool("edit_file", path="Notes/regles.md", old="# Règles\n- gruyère\n", new="x")
+    yield "edit_file says where old stops matching", result, \
+        error_with("Not changed: ", "line 2 reads «- kornbrot» where old has «- gruyère»")(result)
     result = tool("edit_file", path="Documents/bail.md", old="a", new="b")
     yield "edit_file refuses a read-only folder", result, error_with("Documents is read-only")(result)
     result = tool("edit_file", path="Notes/absent.md", old="a", new="b")
