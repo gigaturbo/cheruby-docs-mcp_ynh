@@ -93,7 +93,9 @@ Markdown `#` lines.
 The best passage of each matching file, found by meaning and by keywords,
 then ordered by how well it answers the query. Each passage starts with the
 file's headings above it, and comes with its page and date. Searches an index
-refreshed on the schedule chosen in the panel.
+refreshed on the schedule chosen in the panel. A query of one or two words
+gets a line asking for a sentence describing the passage instead, and an
+empty answer points to `find_files` and `list_folder`.
 
 | Argument | Default | Effect |
 |---|---|---|

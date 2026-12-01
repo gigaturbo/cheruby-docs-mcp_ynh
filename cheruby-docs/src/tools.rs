@@ -871,15 +871,26 @@ pub async fn search_documents(
         head += &format!("[{note}]\n");
     }
     head += "\n";
+    // Small models send a word or two, which finds little by meaning.
+    let hint = if py_split(&query).count() <= 2 {
+        "\n\n[One or two words find little by meaning; a sentence describing the passage, \
+         such as \"the letter about the rent increase\", finds more.]"
+    } else {
+        ""
+    };
     if found.hits.is_empty() {
-        return Ok(format!("{head}Nothing matches {}.", py_repr(&query)));
+        return Ok(format!(
+            "{head}Nothing matches {}.{hint}\n\n\
+             [To find a file by its name, use find_files; to browse, list_folder.]",
+            py_repr(&query)
+        ));
     }
     let blocks: Vec<String> = found
         .hits
         .iter()
         .map(|h| format!("--- {} ({}) ---\n{}", h.place, h.date, h.text))
         .collect();
-    Ok(head + &blocks.join("\n\n"))
+    Ok(head + &blocks.join("\n\n") + hint)
 }
 
 /// The search behind search_documents and the page's Search tab: the best

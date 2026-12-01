@@ -6,6 +6,7 @@
 - [x] **FEAT** edit_file's refusals open with "Not changed:" and quote the line where old stops matching the file
 - [x] **FEAT** edit_file answers with the changed lines as they now read
 - [x] **FEAT** find_files with no match points to search_documents for documents about the subject
+- [x] **FEAT** search_documents asks for a sentence when given one or two words, and with no result points to find_files and list_folder
 
 ## 0.20.2~ynh1
 
