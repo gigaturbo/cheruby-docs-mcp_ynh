@@ -92,6 +92,20 @@ the finished header says where it ran and why.
 **Do:** name the engine in the progress line, and the desktop's refusal
 once the job has left it.
 
+### B-M-26 · edit_file refuses an old that differs only by spaces or typography
+
+`open` `medium` `filed 2026-12-01`
+
+On 2026-11-30, gemma4 12b through rikkahub had four `RULES.md` edits refused for
+one trailing newline, each with the whole file as `old`. French text also holds
+no-break spaces and quote styles that a model types plainly.
+
+**Fix:** in `tools::edit_file`, try the exact text, then ignore spaces at line
+ends and at the end, then at both ends of each line, then fold quotes, `«»` and
+no-break spaces; accept only a single match and say which one was used. An `old`
+equal to the whole file after that replaces it, with "next time, give only the
+lines that change".
+
 ## Features
 
 ### F-P-15 · the panel in three tabs, Run now on the page
@@ -104,8 +118,10 @@ desktop server's address in one place for embedding, scans and speech.
 Run now and Run now on the desktop move to the page's Status tab, as a
 `now-<user>` request; Rebuild stays in the panel (root).
 
-**Do:** publish the 0.20.0 binary, pin it in the manifest, upgrade, then
-T-P-7 and T-P-3.
+Installed as 0.20.2~ynh1; the page and Run now on the desktop work
+through the portal (T-P-7).
+
+**Do:** T-P-3, and T-P-7's refusal while a run goes.
 
 ### F-M-22 · speaker labels in transcripts
 
@@ -117,6 +133,47 @@ run on the 1080 Ti.
 
 **Do:** once it runs on the desktop, merge its speaker turns with the
 transcript's segments.
+
+### F-M-27 · edit_file's refusal says where old stops matching
+
+`todo` `small` `filed 2026-12-01`
+
+The refusal reads like a hint, and the error flag is lost on the way to Ollama:
+on 2026-11-30 the model took four refused edits for done. One refused `old` held
+a sentence from another file, which only a pointed message helps fix.
+
+**Do:** start every refusal with "Not changed:" and name the line where `old`
+stops matching, with the file's text and `old`'s there. The description asks for
+"the few lines to change, not the whole file; to rewrite it, write_file".
+
+### F-M-28 · edit_file's answer shows the changed lines
+
+`todo` `small` `filed 2026-12-01`
+
+"Replaced X, 1.4 KB" gives the model nothing to check its claims against.
+
+**Do:** answer "Replaced lines a to b of X; they now read:" and those lines,
+cut to a few.
+
+### F-M-29 · find_files with no match points to search_documents
+
+`todo` `small` `filed 2026-12-01`
+
+"Nothing matches 'x'." stops a small model that was after a subject, not a
+name.
+
+**Do:** the answer and the description say that to find documents about it,
+search_documents with a sentence describing what they say.
+
+### F-M-30 · search_documents asks for a sentence when given one or two words
+
+`todo` `small` `filed 2026-12-01`
+
+Small models send a single word, which finds little by meaning.
+
+**Do:** after the results of a one- or two-word query, a line suggesting a
+sentence describing the passage; with no result, name find_files and
+list_folder.
 
 ## Tests
 
@@ -148,7 +205,7 @@ transcript's segments.
 
 `todo` `playtest` `filed 2026-11-25`
 
-**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: the author opened the page through the portal; `check_page.py` at the six sizes, no fault; in a browser on Config a `*.pdf` filter hid a PDF at once and `0 3 * * *` was refused; without the panel token 401, another user 403, no portal header 403, a POST cross-site or without `Sec-Fetch-Site` 403. At 1366 px the "Embed on the desktop" select cuts its choice
+**Last:** 2026-11-29 at `99225ce`, on 0.20.2~ynh1: the author opened the page through the portal and used Run now on the desktop: the run at 22:09 ended done, 446 unchanged, so nothing went to the desktop; `check_page.py` at the six sizes, no fault, the Tools menu included. Not done: a run refused while another goes, and a desktop run with new files. Before, at `72b02d2` on 0.19.0~ynh1: a `*.pdf` filter hid a PDF at once and `0 3 * * *` was refused; without the panel token 401, another user 403, no portal header 403, a POST cross-site or without `Sec-Fetch-Site` 403. At 1366 px the "Embed on the desktop" select cuts its choice
 
 **Check:** the skill's T-P-7. Then on Status, "Run now" starts a run
 (journal, `success-ping` left), "Run now on the desktop" embeds there, and
@@ -188,6 +245,15 @@ the new one 200 once pasted in Whoopy; no token in `yunohost-cli.log`; the
 panel's Access tab shows "MCP token" and "Folders the token opens" with
 the folders it had, and every saved value is in its tab; `sudo cheruby-docs-mcp status` answers as the
 binary did.
+
+### T-M-31 · a small model edits a note through rikkahub
+
+`todo` `playtest` `filed 2026-12-01`
+
+**Do:** with gemma4 12b, replay "note in RULES.md that the name is kornbrot":
+the edit passes, or the model fixes it from the refusal in one retry, and it
+claims nothing the tools did not confirm. The recipe goes to the
+`cheruby-docs-mcp-kb` skill once run.
 
 ## Closed
 
