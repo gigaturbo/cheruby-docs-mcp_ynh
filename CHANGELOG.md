@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.3~ynh1
+
+- [x] **FIX** edit_file accepts an old that differs from the file only by spaces, quote styles or no-break spaces, and says so; an old holding the whole file replaces it
+
 ## 0.20.2~ynh1
 
 - [x] **FIX** the page's Tools menu looks and behaves as Froaky's: an arrow that turns, the open tab shaded, the current view marked by a bar, a row of tabs on a phone

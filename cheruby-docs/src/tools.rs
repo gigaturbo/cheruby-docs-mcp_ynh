@@ -1355,14 +1355,124 @@ pub async fn edit_file(ctx: &Ctx, path: String, old: String, new: String) -> Too
     let Some(text) = current_text(ctx, &path).await? else {
         return Err(format!("{path}: not found."));
     };
-    match text.matches(old.as_str()).count() {
-        1 => write(ctx, path, Some(text.replacen(&old, &new, 1))).await,
-        0 => Err(format!(
-            "{path}: old is not in the file; read the file again and copy the text exactly."
-        )),
-        n => Err(format!(
-            "{path}: old is in the file {n} times; give more of the text around the one to change."
-        )),
+    let (text, how) = replace_once(&text, &old, &new).map_err(|e| format!("{path}: {e}"))?;
+    Ok(write(ctx, path, Some(text)).await? + how)
+}
+
+/// `text` with the one place holding `old` replaced by `new`, and a note on
+/// how loosely `old` matched. Each level of `loosen` forgives more, and a level
+/// finding `old` more than once refuses, so a loose match never picks
+/// between two places.
+fn replace_once(text: &str, old: &str, new: &str) -> Result<(String, &'static str), String> {
+    const HOW: [&str; 4] = [
+        "",
+        " old matched once spaces at line ends were ignored.",
+        " old matched once spaces at line starts and ends were ignored.",
+        " old matched once spaces, quote styles and no-break spaces were ignored.",
+    ];
+    let space = |c: char| c != '\n' && c.is_whitespace();
+    for level in 1..=4u8 {
+        let (hay, spans) = loosen(text, level);
+        let needle = loosen(old, level).0;
+        let needle = match level {
+            1 => needle.as_str(),
+            2 => needle.trim_end(),
+            _ => needle.trim(),
+        };
+        if needle.is_empty() {
+            continue;
+        }
+        let found: Vec<usize> = hay.match_indices(needle).map(|(i, _)| i).collect();
+        match found.len() {
+            0 => continue,
+            1 => {}
+            n => {
+                return Err(format!(
+                    "old is in the file {n} times; give more of the text around the one to change."
+                ));
+            }
+        }
+        let (mut start, mut end) = (spans[found[0]].0, spans[found[0] + needle.len() - 1].1);
+        // Cover the spaces old had at its edges, so new's own indentation
+        // and final newline are not doubled.
+        if old.starts_with(char::is_whitespace) {
+            start = text[..start].trim_end_matches(space).len();
+        }
+        if old.ends_with(char::is_whitespace) {
+            end = text.len() - text[end..].trim_start_matches(space).len();
+            end += usize::from(text[end..].starts_with('\n'));
+        }
+        let whole = text[..start].trim().is_empty() && text[end..].trim().is_empty();
+        if whole && level > 1 {
+            (start, end) = (0, text.len());
+        }
+        let how = if whole {
+            " old was the whole file: it was replaced; next time, give only the lines that change."
+        } else {
+            HOW[level as usize - 1]
+        };
+        return Ok((format!("{}{new}{}", &text[..start], &text[end..]), how));
+    }
+    Err("old is not in the file; read the file again and copy the text exactly.".into())
+}
+
+/// The text as edit_file compares it at a level: 1 as it is, 2 without the
+/// spaces at line ends, 3 nor at line starts, 4 with quotes and no-break
+/// spaces folded too. With it, for each of its bytes, the byte range of `s`
+/// it came from.
+fn loosen(s: &str, level: u8) -> (String, Vec<(usize, usize)>) {
+    let space = |c: char| c != '\n' && c.is_whitespace();
+    let (mut out, mut spans) = (String::with_capacity(s.len()), Vec::with_capacity(s.len()));
+    let mut at = 0;
+    for line in s.split_inclusive('\n') {
+        let mut from = at;
+        at += line.len();
+        let mut body = line.strip_suffix('\n').unwrap_or(line);
+        if level >= 2 {
+            body = body.trim_end_matches(space);
+        }
+        if level >= 3 {
+            let trimmed = body.trim_start_matches(space);
+            from += body.len() - trimmed.len();
+            body = trimmed;
+        }
+        let mut i = 0;
+        while let Some(c) = body[i..].chars().next() {
+            let (c, n) = if level >= 4 {
+                folded(&body[i..])
+            } else {
+                (c, c.len_utf8())
+            };
+            out.push(c);
+            spans.extend(std::iter::repeat_n((from + i, from + i + n), c.len_utf8()));
+            i += n;
+        }
+        if line.ends_with('\n') {
+            out.push('\n');
+            spans.push((at - 1, at));
+        }
+    }
+    (out, spans)
+}
+
+/// The first character of `rest` as a model would type it, and how many
+/// bytes of `rest` that takes: typographic quotes become plain ones, French
+/// quotes with the spaces inside them `"`, any other space ` `.
+fn folded(rest: &str) -> (char, usize) {
+    let space = |c: char| c != '\n' && c.is_whitespace();
+    let Some(c) = rest.chars().next() else {
+        return (' ', 0);
+    };
+    let n = c.len_utf8();
+    match c {
+        '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{2032}' => ('\'', n),
+        '\u{201C}' | '\u{201D}' | '\u{201E}' | '\u{2033}' | '»' => ('"', n),
+        '«' => ('"', rest.len() - rest[n..].trim_start_matches(space).len()),
+        c if space(c) => match rest.trim_start_matches(space).strip_prefix('»') {
+            Some(after) => ('"', rest.len() - after.len()),
+            None => (' ', n),
+        },
+        c => (c, n),
     }
 }
 
@@ -1428,5 +1538,42 @@ mod tests {
             "abcd\n\n[characters 0-4 of 6; continue with offset=4]"
         );
         assert_eq!(cut("abcdef", 4, 4), "ef");
+    }
+
+    #[test]
+    fn edit_matches_loosely_but_once() {
+        let edit = |text, old, new| replace_once(text, old, new);
+        assert_eq!(edit("a b\n", "b", "c").unwrap(), ("a c\n".into(), ""));
+        // The whole file with a newline too many.
+        let (text, how) =
+            edit("# Rules\n- one\n", "# Rules\n- one\n\n", "# Rules\n- two\n").unwrap();
+        assert_eq!(text, "# Rules\n- two\n");
+        assert!(how.contains("whole file"));
+        let (text, how) = edit("un  \ndeux\ntrois\n", "un\ndeux\n", "1\n2\n").unwrap();
+        assert_eq!(text, "1\n2\ntrois\n");
+        assert!(how.contains("line ends"));
+        let (text, how) = edit("- a\n    - b\n- c\n", "\t- b\n", "  - x\n").unwrap();
+        assert_eq!(text, "- a\n  - x\n- c\n");
+        assert!(how.contains("starts and ends"));
+        let (text, how) = edit("C\u{2019}est l\u{2019}ami.\n", "l'ami", "le pote").unwrap();
+        assert_eq!(text, "C\u{2019}est le pote.\n");
+        assert!(how.contains("quote"));
+        let (text, _) = edit(
+            "Il dit \u{AB}\u{A0}oui\u{A0}\u{BB} et part.\n",
+            "\"oui\"",
+            "\"non\"",
+        )
+        .unwrap();
+        assert_eq!(text, "Il dit \"non\" et part.\n");
+        assert!(
+            edit("un \nun\n", "un  \n", "x")
+                .unwrap_err()
+                .contains("2 times")
+        );
+        assert!(
+            edit("a\n", "  \n", "x")
+                .unwrap_err()
+                .contains("not in the file")
+        );
     }
 }

@@ -397,8 +397,9 @@ impl Tools {
         description = "Change one part of a text file in a folder listed as writable, and keep\n\
         the rest as it is.\n\n\
         path: such as \"Notes/Recettes/pain.md\".\n\
-        old: the exact text to replace, copied from read_file; it must be in the file\n\
-        once, so give a whole line or more.\n\
+        old: the text to replace, copied from read_file; spaces at line ends,\n\
+        indentation, quote styles and no-break spaces may differ. It must be in the\n\
+        file once, so give a whole line or more.\n\
         new: the text to put in its place; empty removes it."
     )]
     async fn edit_file(

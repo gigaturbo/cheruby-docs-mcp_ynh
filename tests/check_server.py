@@ -1482,6 +1482,17 @@ def write_checks(base):
     tool("write_file", path="Notes/deux.md", content="un\nun\n")
     result = tool("edit_file", path="Notes/deux.md", old="un", new="x")
     yield "edit_file refuses text there twice", result, error_with("2 times")(result)
+    tool("write_file", path="Notes/regles.md", content="# Règles\nL\u2019ami vient.\n")
+    result = tool("edit_file", path="Notes/regles.md", old="L'ami vient.", new="L'ami part.")
+    with open(f"{notes}/regles.md") as f:
+        text = f.read()
+    yield "edit_file folds quotes, and says so", (result, text), ok_with("quote styles")(result) \
+        and text == "# Règles\nL'ami part.\n"
+    result = tool("edit_file", path="Notes/regles.md", old="# Règles\nL'ami part.\n\n", new="# Règles\n- kornbrot\n")
+    with open(f"{notes}/regles.md") as f:
+        text = f.read()
+    yield "edit_file takes the whole file with a newline too many", (result, text), \
+        ok_with("whole file")(result) and text == "# Règles\n- kornbrot\n"
     result = tool("edit_file", path="Documents/bail.md", old="a", new="b")
     yield "edit_file refuses a read-only folder", result, error_with("Documents is read-only")(result)
     result = tool("edit_file", path="Notes/absent.md", old="a", new="b")

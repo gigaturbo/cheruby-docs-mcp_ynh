@@ -92,20 +92,6 @@ the finished header says where it ran and why.
 **Do:** name the engine in the progress line, and the desktop's refusal
 once the job has left it.
 
-### B-M-26 · edit_file refuses an old that differs only by spaces or typography
-
-`open` `medium` `filed 2026-12-01`
-
-On 2026-11-30, gemma4 12b through rikkahub had four `RULES.md` edits refused for
-one trailing newline, each with the whole file as `old`. French text also holds
-no-break spaces and quote styles that a model types plainly.
-
-**Fix:** in `tools::edit_file`, try the exact text, then ignore spaces at line
-ends and at the end, then at both ends of each line, then fold quotes, `«»` and
-no-break spaces; accept only a single match and say which one was used. An `old`
-equal to the whole file after that replaces it, with "next time, give only the
-lines that change".
-
 ## Features
 
 ### F-P-15 · the panel in three tabs, Run now on the page
@@ -257,6 +243,7 @@ claims nothing the tools did not confirm. The recipe goes to the
 
 ## Closed
 
+- `B-M-26` fixed `medium` 2026-12-01 · edit_file ignores spaces at line ends, then at line starts, then quote styles and no-break spaces, one match at each step; a whole-file old replaces it. Unreleased: 0.20.3 not yet published
 - `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
 - `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)
 - `F-P-12` wontfix 2026-11-28 · the embedding model stays chosen in the panel: a change needs root (a download, the embedding unit, both env files), which the page cannot have

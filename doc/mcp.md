@@ -124,8 +124,15 @@ one change.
 | Argument | Default | Effect |
 |---|---|---|
 | `path` | required | Such as `Notes/Recettes/pain.md`. |
-| `old` | required | The exact text to replace, as `read_file` gave it. It must be in the file once; text found twice or not at all is refused, saying which. |
+| `old` | required | The text to replace, as `read_file` gave it. It must be in the file once; text found twice or not at all is refused, saying which. |
 | `new` | required | The text to put in its place; empty removes it. |
+
+Small models often copy text a little wrong, so an `old` not found as it is
+is looked for again, ignoring first the spaces at line ends, then those at
+line starts too, then the quote styles (`’` for `'`, `« »` for `"`) and
+no-break spaces. Each step still needs one place only, and the answer says
+which step found it. An `old` holding the whole file replaces it, with a
+reminder to send only the lines that change.
 
 ## create_folder
 
