@@ -94,21 +94,6 @@ once the job has left it.
 
 ## Features
 
-### F-P-15 · the panel in three tabs, Run now on the page
-
-`wip` `medium` `filed 2026-11-29`
-
-The config panel was one page of long paragraphs. It is now three tabs
-(Access, Index, Speech), each section's text short and split, and the
-desktop server's address in one place for embedding, scans and speech.
-Run now and Run now on the desktop move to the page's Status tab, as a
-`now-<user>` request; Rebuild stays in the panel (root).
-
-Installed as 0.20.2~ynh1; the page and Run now on the desktop work
-through the portal (T-P-7).
-
-**Do:** T-P-3, and T-P-7's refusal while a run goes.
-
 ### F-M-22 · speaker labels in transcripts
 
 `todo` `medium` `filed 2026-11-25`
@@ -180,7 +165,7 @@ panel token is in no log of the operation. Move back to `/docs`.
 
 `todo` `playtest` `filed 2026-11-22`
 
-**Last:** 2026-11-29 at `72b02d2`, 0.19.0~ynh1, but New token: `mcp_token` kept its fingerprint, `token` prints it alone with the address, no token 401, Whoopy's `docs` answered; no token, panel token or remote key in `yunohost-cli.log`'s new lines, the operation logs or the journal.
+**Last:** 2026-12-01 at `99225ce`, on 0.20.2~ynh1, in part: the author saw the panel in three tabs, Access, Index and Speech. Before, 2026-11-29 at `72b02d2`, 0.19.0~ynh1, but New token: `mcp_token` kept its fingerprint, `token` prints it alone with the address, no token 401, Whoopy's `docs` answered; no token, panel token or remote key in `yunohost-cli.log`'s new lines, the operation logs or the journal.
 
 **Check:** after the upgrade, `sudo cheruby-docs-mcp token` shows the same
 token as before, alone, and Whoopy's `/mcp/docs` still answers; the old
@@ -206,6 +191,7 @@ claims nothing the tools did not confirm. The recipe goes to the
 - `F-M-28` done `small` 2026-12-01 · edit_file answers "Replaced lines a to b of X; they now read:" and the lines, the middle of more than 8 left out. Unreleased: 0.20.3
 - `F-M-29` done `small` 2026-12-01 · find_files with no match says it looks at names only and points to search_documents with a sentence. Unreleased: 0.20.3
 - `F-M-30` done `small` 2026-12-01 · search_documents adds a line asking for a sentence after a one- or two-word query, and with no result names find_files and list_folder. Unreleased: 0.20.3
+- `F-P-15` done `medium` 2026-12-01 · the config panel in three tabs, Access, Index and Speech, with short texts and the desktop server's address in one place; Run now and Run now on the desktop on the page's Status tab, Rebuild kept in the panel. The author saw the three tabs on 0.20.2~ynh1; the token and refusal checks stay in T-P-3 and T-P-7 (0.20.0~ynh1)
 - `B-M-26` fixed `medium` 2026-12-01 · edit_file ignores spaces at line ends, then at line starts, then quote styles and no-break spaces, one match at each step; a whole-file old replaces it. Unreleased: 0.20.3 not yet published
 - `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
 - `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)
