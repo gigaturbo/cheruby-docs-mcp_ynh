@@ -267,8 +267,23 @@ struct Running {
     /// Where this run started, to say how long the rest takes.
     from: f64,
     since: Instant,
+    /// When `done` last moved: the part under way began then.
+    at: Instant,
     on: String,
     note: String,
+}
+
+impl Running {
+    /// The rest at the rate of the parts done, less the part under way so
+    /// far; None until a part is done.
+    fn left(&self) -> Option<Duration> {
+        let rate = (self.done - self.from) / (self.at - self.since).as_secs_f64().max(1.0);
+        (rate > 0.0).then(|| {
+            Duration::from_secs_f64(
+                ((self.total - self.done) / rate - self.at.elapsed().as_secs_f64()).max(0.0),
+            )
+        })
+    }
 }
 
 pub struct Speech {
@@ -579,9 +594,7 @@ impl Speech {
             let saved = self.load(key).unwrap_or_default();
             return match running {
                 Some(r) => {
-                    let rate = (r.done - r.from) / r.since.elapsed().as_secs_f64().max(1.0);
-                    let left =
-                        (rate > 0.0).then(|| Duration::from_secs_f64((r.total - r.done) / rate));
+                    let left = r.left();
                     Look::Busy {
                         running: true,
                         ahead: at,
@@ -707,9 +720,13 @@ impl Speech {
             total: t.duration,
             from: t.done_until,
             since: Instant::now(),
+            at: Instant::now(),
             on: String::new(),
             note: String::new(),
         });
+        if r.done != t.done_until {
+            r.at = Instant::now();
+        }
         r.done = t.done_until;
         r.on = self.name(on);
         r.note.clone_from(&t.note);
@@ -1027,6 +1044,25 @@ pub fn look_json(look: Look) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_time_left_falls_while_a_part_runs() {
+        // 10 minutes of audio in 60 s, then a part running for 60 s.
+        let now = Instant::now();
+        let mut r = Running {
+            done: 600.0,
+            total: 1800.0,
+            from: 0.0,
+            since: now - Duration::from_secs(120),
+            at: now - Duration::from_secs(60),
+            on: String::new(),
+            note: String::new(),
+        };
+        let left = r.left().unwrap().as_secs_f64();
+        assert!((55.0..=60.0).contains(&left), "{left}");
+        r.done = r.from;
+        assert_eq!(r.left(), None);
+    }
 
     #[test]
     fn a_part_ends_in_the_quietest_frame_of_its_last_minute() {

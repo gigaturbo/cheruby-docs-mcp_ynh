@@ -40,18 +40,6 @@ was seen on it before. A manual lock of 2026-09-22 on a file since deleted
 session, all on files already in the trash. Released. Nextcloud plans 35.0.4
 for 2026-12-10; the YunoHost package follows it.
 
-### B-M-11 · the time left on a transcription grows while a part decodes
-
-`open` `low` `filed 2026-11-29`
-
-`Speech::look` divides the audio done by the time since the job began, so
-between two parts the rate falls and the estimate rises: on 0.19.0, with
-large-v3-turbo, "9:14 of 17:26 done" said 8, then 10, then 12 minutes
-left. An agent told to wait that long waits for nothing.
-
-**Do:** count the part under way at the rate of the parts done, and
-subtract its time so far.
-
 ## Features
 
 ### F-M-22 · speaker labels in transcripts
@@ -97,6 +85,7 @@ panel token is in no log of the operation. Move back to `/docs`.
 
 ## Closed
 
+- `B-M-11` fixed `low` 2026-12-02 · a transcription's time left counts the part under way at the rate of the parts done, less its time so far, so it falls while a part decodes. Unreleased: 0.20.4
 - `B-P-11` fixed `low` 2026-12-02 · a run that fails before writing a user's status (a bad `settings.json`, the folders file, the embedding server down) writes it failed, with the error, so the page and the panel no longer show the run before. Unreleased: 0.20.4
 - `B-M-10` fixed `low` 2026-12-02 · `run_index` keeps the last full run's start apart (`full_started`), so a run of files between two requests for everything no longer lifts the 15 minutes. Unreleased: 0.20.4
 - `B-M-32` fixed `low` 2026-12-02 · edit_file drops new's final newline when old lacks one and the file's own follows the match, so no blank line splits a list. Unreleased: 0.20.3
