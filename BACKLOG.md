@@ -92,6 +92,18 @@ the finished header says where it ran and why.
 **Do:** name the engine in the progress line, and the desktop's refusal
 once the job has left it.
 
+### B-M-32 · edit_file adds a blank line when new ends with a newline old lacks
+
+`open` `low` `filed 2026-12-01`
+
+In T-M-31, gemma4 12b twice sent `old` as one line without its newline and
+`new` as that line plus `\n`: the file's own newline stayed after it, so a
+blank line split the Markdown list. The edit still passed and its answer
+showed the line, so the model did not notice.
+
+**Do:** when `new` ends with a newline `old` does not, and the match is
+followed by one in the file, drop `new`'s.
+
 ## Features
 
 ### F-M-22 · speaker labels in transcripts
@@ -111,23 +123,15 @@ transcript's segments.
 
 `todo` `playtest` `filed 2026-11-16`
 
-**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: no timer; 6h gave 18:20 with 01-06 and 01-07; `*/30 8-20` 17:00; `0 3 * * *` refused, never "none", 31 February and day-with-weekday refused; a custom minute ran on schedule and pinged success; Run now showed Running now, again while running "already going"; in quiet hours Run now ran and a start by hand logged "no run now"; Rebuild during a run stopped it, the work copy gone, search still answering, the next run read every file; the server stopped across a due minute asked for the missed run at start; a run failed on a broken `settings.json` (the embedding server is pulled in by `Wants=`, so stopping it fails nothing) sent `/fail`. Back to hourly, 01-06. Found B-P-11
+**Last:** 2026-12-01 at `99225ce`, on 0.20.2~ynh1, from the page's API on loopback: no timer; 6h 00:20 with 01-06 and 01-07, as `status` says; `*/30 8-20` 08:00; `0 3 * * *` and 31 February refused, day-with-weekday refused, never "none"; a custom minute ran "on schedule" and pinged success; in quiet hours Run now ran and a start by hand logged "no run now"; the server stopped across a due minute asked for it at start ("missed while the server was stopped"); back to hourly, 01-06. Not run: Rebuild during a run (declined), the failure ping (B-P-11 open). Before, 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: no timer; 6h gave 18:20 with 01-06 and 01-07; `*/30 8-20` 17:00; `0 3 * * *` refused, never "none", 31 February and day-with-weekday refused; a custom minute ran on schedule and pinged success; Run now showed Running now, again while running "already going"; in quiet hours Run now ran and a start by hand logged "no run now"; Rebuild during a run stopped it, the work copy gone, search still answering, the next run read every file; the server stopped across a due minute asked for the missed run at start; a run failed on a broken `settings.json` (the embedding server is pulled in by `Wants=`, so stopping it fails nothing) sent `/fail`. Back to hourly, 01-06. Found B-P-11
 
 **Check:** the skill's T-P-6.
-
-### T-M-5 · an agent's run_index reaches the index and nothing else
-
-`todo` `playtest` `filed 2026-11-21`
-
-**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: `run_index` of one note answered "indexed" in 1 s, the run of that file only, and search found its new word; `..`, a hidden name and an unknown folder refused; no files asked a full run; in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty after, `NRestarts=0`; the agent's runs skipped the ping on its condition, Run now and the schedule pinged success. Found B-M-10
-
-**Check:** the skill's T-M-5.
 
 ### T-M-4 · a first index embedded on the desktop agrees with the Pi
 
 `todo` `playtest` `filed 2026-11-19`
 
-**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: Every run embedded a new note on the desktop (journal and Status say so); a second Run now with nothing new sent Whoopy no request; Never made "Run now on the desktop" embed here with "The page keeps embedding on this server"; back to With Run now. Rebuild then Run now on the desktop: the whole index (445 files) in 2 min 40 s; T-M-2 on it 16 of 17 in the top 5, mean reciprocal rank 0.85, the publications list still missed, as on the Pi. The key, the token and the panel token in no log. Not seen: the desktop asleep at the start
+**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: Every run embedded a new note on the desktop (journal and Status say so); a second Run now with nothing new sent Whoopy no request; Never made "Run now on the desktop" embed here with "The page keeps embedding on this server"; back to With Run now. Rebuild then Run now on the desktop: the whole index (445 files) in 2 min 40 s; T-M-2 on it 16 of 17 in the top 5, mean reciprocal rank 0.85, the publications list still missed, as on the Pi. The key, the token and the panel token in no log. 2026-12-01 at `99225ce`, on 0.20.2~ynh1: the desktop put to sleep (`froaky suspend`, no ping), then Run now on the desktop from the page's API: Whoopy woke it and the run embedded the changed note there, done in 16 s, Status "Embedded on: the desktop", search found its word. Not run: Whoopy stopped during a run (declined, it serves other apps)
 
 **Check:** the skill's T-M-4.
 
@@ -143,24 +147,12 @@ path asks for the login and the old one is gone; as the docs user the page
 opens, Search finds the electricity bills and a Config save holds; the
 panel token is in no log of the operation. Move back to `/docs`.
 
-### T-P-1 · the installed server reads only its folders
-
-`todo` `playtest` `filed 2026-11-16`
-
-**Last:** 2026-11-29 at `72b02d2`, 0.19.0~ynh1, but the next day's counters: Nextcloud's config, PHP sessions and data absent in the server's namespace, `/var/log`, `/var/cache` and `/mnt` mode 000, `/var/lib` and `/var/www` hold the app's only; the embedding and reranking units see `bin` and `model`, the speech unit `speech`; `/slots` 501; as the app 5432, 389, 6379 and 6787 refused, 8771, 8774, 4000 and 443 answer; in the server's cgroup `::1` and the LAN time out.
-
-**Check:** the skill's T-P-1.
-
-### T-M-31 · a small model edits a note through rikkahub
-
-`todo` `playtest` `filed 2026-12-01`
-
-**Do:** with gemma4 12b, replay "note in RULES.md that the name is kornbrot":
-the edit passes, or the model fixes it from the refusal in one retry, and it
-claims nothing the tools did not confirm. The recipe goes to the
-`cheruby-docs-mcp-kb` skill once run.
-
 ## Closed
+
+- `T-M-31` done `playtest` 2026-12-01 at `5d1432f` · on the repository's 0.20.3 binary on a throwaway copy of `RULES.md`, gemma4 12b (`ollama/gemma4-12b-qat-64k`) through Whoopy, tool results passed as plain text as Ollama does: 8 conversations, 10 edits, each passed first time and each claim matched the tool's answer; in a copy with no-break spaces, `«»` and curly apostrophes, an `old` typed with plain ones matched loosely and said so. Found B-M-32
+- `T-M-5` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: `run_index` of one note "done, indexed" in 1 s, a run of that file only, search found its new word; `..`, a hidden name, an unknown folder and `../../etc/passwd` refused; no files within 15 minutes of a full run refused, and let through after a one-file run (B-M-10); in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty, `NRestarts=0`; agent runs skipped the ping. A misnamed argument (`paths`) was ignored and asked a full run
+- `T-P-1` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: Nextcloud's config, PHP sessions and data absent in the server's namespace, `/etc/shadow` and the env files refused to the app, `/var/log`, `/var/cache` and `/mnt` mode 000, `/var/lib` and `/var/www` hold the app's only; embedding and reranking see `bin` and `model`, speech `speech`; `/slots` 501; as the app 5432, 389, 6379 and 6787 reset, 8771, 8774, 4000 and 443 answer; in the server's cgroup `::1` and the LAN time out; the table's reject counter held only those 4 probes since the day's install
+- `T-M-1` done `spec` 2026-12-01 at `5d1432f` · `tests/check_server.py` 308 of 308 against the binary; `cargo test` 44 of 44, fmt, clippy and audit clean
 
 - `F-M-27` done `small` 2026-12-01 · edit_file's refusals open with "Not changed:"; not found, they say how far old's lines match and quote where they part. Unreleased: 0.20.3
 - `F-M-28` done `small` 2026-12-01 · edit_file answers "Replaced lines a to b of X; they now read:" and the lines, the middle of more than 8 left out. Unreleased: 0.20.3
