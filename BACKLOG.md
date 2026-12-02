@@ -92,18 +92,6 @@ the finished header says where it ran and why.
 **Do:** name the engine in the progress line, and the desktop's refusal
 once the job has left it.
 
-### B-M-32 · edit_file adds a blank line when new ends with a newline old lacks
-
-`open` `low` `filed 2026-12-01`
-
-In T-M-31, gemma4 12b twice sent `old` as one line without its newline and
-`new` as that line plus `\n`: the file's own newline stayed after it, so a
-blank line split the Markdown list. The edit still passed and its answer
-showed the line, so the model did not notice.
-
-**Do:** when `new` ends with a newline `old` does not, and the match is
-followed by one in the file, drop `new`'s.
-
 ## Features
 
 ### F-M-22 · speaker labels in transcripts
@@ -149,6 +137,7 @@ panel token is in no log of the operation. Move back to `/docs`.
 
 ## Closed
 
+- `B-M-32` fixed `low` 2026-12-02 · edit_file drops new's final newline when old lacks one and the file's own follows the match, so no blank line splits a list. Unreleased: 0.20.3
 - `T-M-31` done `playtest` 2026-12-01 at `5d1432f` · on the repository's 0.20.3 binary on a throwaway copy of `RULES.md`, gemma4 12b (`ollama/gemma4-12b-qat-64k`) through Whoopy, tool results passed as plain text as Ollama does: 8 conversations, 10 edits, each passed first time and each claim matched the tool's answer; in a copy with no-break spaces, `«»` and curly apostrophes, an `old` typed with plain ones matched loosely and said so. Found B-M-32
 - `T-M-5` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: `run_index` of one note "done, indexed" in 1 s, a run of that file only, search found its new word; `..`, a hidden name, an unknown folder and `../../etc/passwd` refused; no files within 15 minutes of a full run refused, and let through after a one-file run (B-M-10); in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty, `NRestarts=0`; agent runs skipped the ping. A misnamed argument (`paths`) was ignored and asked a full run
 - `T-P-1` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: Nextcloud's config, PHP sessions and data absent in the server's namespace, `/etc/shadow` and the env files refused to the app, `/var/log`, `/var/cache` and `/mnt` mode 000, `/var/lib` and `/var/www` hold the app's only; embedding and reranking see `bin` and `model`, speech `speech`; `/slots` 501; as the app 5432, 389, 6379 and 6787 reset, 8771, 8774, 4000 and 443 answer; in the server's cgroup `::1` and the LAN time out; the table's reject counter held only those 4 probes since the day's install

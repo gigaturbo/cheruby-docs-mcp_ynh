@@ -1434,6 +1434,14 @@ fn replace_once(path: &str, text: &str, old: &str, new: &str) -> Result<(String,
         if whole && level > 1 {
             (start, end) = (0, text.len());
         }
+        // A line given without its newline, replaced by lines ending in one:
+        // the file's own newline follows, so new's would leave a blank line.
+        let new = match new.strip_suffix('\n') {
+            Some(cut) if !old.ends_with(char::is_whitespace) && text[end..].starts_with('\n') => {
+                cut
+            }
+            _ => new,
+        };
         let edited = format!("{}{new}{}", &text[..start], &text[end..]);
         let first = line(start);
         let last = first
@@ -1694,6 +1702,13 @@ mod tests {
             edit("# Rules\n- one\n", "# Rules\n- one\n\n", "# Rules\n- two\n").unwrap();
         assert_eq!(text, "# Rules\n- two\n");
         assert!(how.contains("whole file"));
+        // One line without its newline, replaced by lines ending in one.
+        let (text, _) = edit("- a\n- b\n", "- a", "- a\n- x\n").unwrap();
+        assert_eq!(text, "- a\n- x\n- b\n");
+        let (text, _) = edit("- a\n- b\n", "- a", "- a\n\n").unwrap();
+        assert_eq!(text, "- a\n\n- b\n");
+        let (text, _) = edit("- a", "- a", "- a\n").unwrap();
+        assert_eq!(text, "- a\n");
         let (text, how) = edit("un  \ndeux\ntrois\n", "un\ndeux\n", "1\n2\n").unwrap();
         assert_eq!(text, "1\n2\ntrois\n");
         assert!(how.contains("line ends"));

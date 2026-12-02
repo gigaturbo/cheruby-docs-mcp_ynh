@@ -1500,6 +1500,12 @@ def write_checks(base):
         text = f.read()
     yield "edit_file takes the whole file with a newline too many", (result, text), \
         ok_with("whole file")(result) and text == "# Règles\n- kornbrot\n"
+    result = tool("edit_file", path="Notes/regles.md", old="- kornbrot", new="- kornbrot\n- gruyère\n")
+    with open(f"{notes}/regles.md") as f:
+        text = f.read()
+    yield "edit_file leaves no blank line when new ends with a newline old lacks", (result, text), \
+        ok_with("Replaced lines 2 to 3")(result) and text == "# Règles\n- kornbrot\n- gruyère\n"
+    tool("write_file", path="Notes/regles.md", content="# Règles\n- kornbrot\n")
     result = tool("edit_file", path="Notes/regles.md", old="# Règles\n- gruyère\n", new="x")
     yield "edit_file says where old stops matching", result, \
         error_with("Not changed: ", "line 2 reads «- kornbrot» where old has «- gruyère»")(result)
