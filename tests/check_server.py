@@ -1321,9 +1321,14 @@ def remote_checks(base, env):
         and remote == rows
     os.makedirs(f"{base}/remote-early")
     run_now(f"{base}/remote-early", remote=True)
+    with open(f"{base}/remote-early/alice.status.json", "w") as f:
+        json.dump({"started": "2000-01-01 00:00", "ended": "2000-01-01 00:01", "result": "done"}, f)
     run_indexer({**env, "DOCS_INDEX_DIR": f"{base}/remote-early", "DOCS_FOLDERS_FILE": f"{base}/missing.json"})
     yield "a run that fails to start leaves no remote for the timer", os.listdir(f"{base}/remote-early/requests"), \
         os.listdir(f"{base}/remote-early/requests") == []
+    status = json.load(open(f"{base}/remote-early/alice.status.json"))
+    yield "and its status says it failed, with why", status, \
+        status["result"] == "failed" and not status["started"].startswith("2000") and "missing.json" in status["error"]
 
 
 def ocr_checks(base, env):

@@ -2,6 +2,7 @@
 
 ## 0.20.4~ynh1
 
+- [x] **FIX** an index run that fails at its start shows as failed, with why, on the page and in the panel
 - [x] **FIX** run_index keeps 15 minutes between two runs of every folder, even with a run of a few files between them
 
 ## 0.20.3~ynh1

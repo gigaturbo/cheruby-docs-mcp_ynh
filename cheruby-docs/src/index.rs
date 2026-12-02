@@ -1198,6 +1198,7 @@ pub fn main(s: &Settings) -> Result<(), String> {
     }
     // Run now makes it a full run, which answers the requests too.
     let tools = wanted.is_none();
+    let begun = std::time::SystemTime::now();
     let result = run_all(
         s,
         &saved,
@@ -1205,6 +1206,36 @@ pub fn main(s: &Settings) -> Result<(), String> {
         wanted,
         requests.as_ref().filter(|_| tools),
     );
+    // A run that failed before a user's first status write says so there,
+    // or the page would show the run before as the last one.
+    if let Err(e) = &result {
+        let mut users: BTreeSet<String> = std::fs::read_dir(&s.index_dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                name.strip_suffix(".status.json").map(String::from)
+            })
+            .collect();
+        users.extend(requests.iter().flat_map(|r| r.names.values().cloned()));
+        for user in users {
+            if user.is_empty() || user.contains('/') || user.starts_with('.') {
+                continue;
+            }
+            let base = s.index_dir.join(&user);
+            let fresh = std::fs::metadata(status_path(&base))
+                .and_then(|m| m.modified())
+                .is_ok_and(|t| t >= begun);
+            if !fresh {
+                write_status(
+                    &base,
+                    json!({"started": now(), "ended": now(), "result": "failed", "run": {},
+                           "error": take_chars(e, 300)}),
+                );
+            }
+        }
+    }
     if let Some(requests) = &requests {
         let answer = match &result {
             Ok(None) => "done".to_string(),
