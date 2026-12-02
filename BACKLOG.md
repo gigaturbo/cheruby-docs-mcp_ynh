@@ -71,6 +71,22 @@ transcript's segments.
 
 **Check:** the skill's T-M-4.
 
+### T-M-5 · an agent's run_index reaches the index and nothing else
+
+`todo` `playtest` `filed 2026-11-21`
+
+**Last:** 2026-12-01 at `99225ce`, on 0.20.2~ynh1: `run_index` of one note "done, indexed" in 1 s, a run of that file only, search found its new word; `..`, a hidden name, an unknown folder and `../../etc/passwd` refused; no files within 15 minutes of a full run refused, and let through after a one-file run (B-M-10); in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty, `NRestarts=0`; agent runs skipped the ping. A misnamed argument (`paths`) was ignored and asked a full run
+
+**Check:** the skill's T-M-5, and a request for everything after a run of files, within 15 minutes of a full run: refused (B-M-10).
+
+### T-M-6 · a recording is transcribed on the Pi
+
+`todo` `playtest` `filed 2026-11-26`
+
+**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
+
+**Check:** with the token, `transcribe_file` on a recording of 20 minutes or more, in a Syncthing folder: each call says how far it is, and the time left falls from one call to the next, a part under way included (B-M-11); then the text with its times, the language right. The same in Nextcloud (64 MB at most). `systemctl restart cheruby-docs-mcp` during a transcription: the next call carries on after the parts done. On the page, Transcribe from a folder and from an upload. A `.pdf` renamed `.mp3` fails with ffmpeg's message and no real path.
+
 ### T-P-8 · the page moves with change-url
 
 `todo` `playtest` `filed 2026-11-27`
@@ -85,13 +101,13 @@ panel token is in no log of the operation. Move back to `/docs`.
 
 ## Closed
 
+- `T-M-1` done `spec` 2026-12-02 at `2030a51` · `tests/check_server.py` 312 of 312 against the binary; `cargo test` 45 of 45, fmt, clippy and audit clean
 - `B-M-11` fixed `low` 2026-12-02 · a transcription's time left counts the part under way at the rate of the parts done, less its time so far, so it falls while a part decodes. Unreleased: 0.20.4
 - `B-P-11` fixed `low` 2026-12-02 · a run that fails before writing a user's status (a bad `settings.json`, the folders file, the embedding server down) writes it failed, with the error, so the page and the panel no longer show the run before. Unreleased: 0.20.4
 - `B-M-10` fixed `low` 2026-12-02 · `run_index` keeps the last full run's start apart (`full_started`), so a run of files between two requests for everything no longer lifts the 15 minutes. Unreleased: 0.20.4
 - `B-M-32` fixed `low` 2026-12-02 · edit_file drops new's final newline when old lacks one and the file's own follows the match, so no blank line splits a list. Unreleased: 0.20.3
 - `B-M-12` fixed `low` 2026-12-02 · a running transcription says where it runs, on the tool's answer and the page, and the desktop's refusal once the job has left it. Unreleased: 0.20.3
 - `T-M-31` done `playtest` 2026-12-01 at `5d1432f` · on the repository's 0.20.3 binary on a throwaway copy of `RULES.md`, gemma4 12b (`ollama/gemma4-12b-qat-64k`) through Whoopy, tool results passed as plain text as Ollama does: 8 conversations, 10 edits, each passed first time and each claim matched the tool's answer; in a copy with no-break spaces, `«»` and curly apostrophes, an `old` typed with plain ones matched loosely and said so. Found B-M-32
-- `T-M-5` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: `run_index` of one note "done, indexed" in 1 s, a run of that file only, search found its new word; `..`, a hidden name, an unknown folder and `../../etc/passwd` refused; no files within 15 minutes of a full run refused, and let through after a one-file run (B-M-10); in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty, `NRestarts=0`; agent runs skipped the ping. A misnamed argument (`paths`) was ignored and asked a full run
 - `T-P-1` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: Nextcloud's config, PHP sessions and data absent in the server's namespace, `/etc/shadow` and the env files refused to the app, `/var/log`, `/var/cache` and `/mnt` mode 000, `/var/lib` and `/var/www` hold the app's only; embedding and reranking see `bin` and `model`, speech `speech`; `/slots` 501; as the app 5432, 389, 6379 and 6787 reset, 8771, 8774, 4000 and 443 answer; in the server's cgroup `::1` and the LAN time out; the table's reject counter held only those 4 probes since the day's install
 - `T-M-1` done `spec` 2026-12-01 at `5d1432f` · `tests/check_server.py` 308 of 308 against the binary; `cargo test` 44 of 44, fmt, clippy and audit clean
 
@@ -103,7 +119,6 @@ panel token is in no log of the operation. Move back to `/docs`.
 - `T-P-7` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: a test note written, then Run now on the desktop from the page's API on loopback with its headers; while it ran, Run now and Run now on the desktop both answered "A run is already going."; the run ended done, 1 indexed, 464 unchanged, embedded on the desktop, `success-ping` left, `requests/` empty; an English query sharing no word with the French note found it third. Before, 2026-11-29: the page through the portal, `check_page.py` at six sizes, the guards (401, 403) and the filters
 - `T-P-3` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: `token` prints the address, the token and how to send it, nothing else; no token or a wrong one 401; the Access tab holds "MCP token" and "Folders the token opens" (empty, both folders); `status` answers; the panel shows three tabs (the author). The author ran `token --new` and pasted it in Whoopy: the old token 401, the new 200 and `list_folder` answers; neither token in `yunohost-cli.log`'s 1739 new lines, the action's operation log or the journal. Whoopy's `/mcp/docs` not checked from here: reading its master key is blocked
 - `B-M-26` fixed `medium` 2026-12-01 · edit_file ignores spaces at line ends, then at line starts, then quote styles and no-break spaces, one match at each step; a whole-file old replaces it. Unreleased: 0.20.3 not yet published
-- `T-M-6` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
 - `T-P-4` done `playtest` 2026-11-29 at `72b02d2` · on 0.19.0~ynh1: every setting, `settings.json` (the app's, 600) and `folders.json` as before, no `_only`, `_skip`, `index_*`, `token_<user>` or `whoopy_folders` left; Syncthing's choices its three folders; a file made 600 and not the app's counted 1; `*.pdf` left out on the page in a browser hid a known PDF from listing, reading and search at once, no restart, then taken out; the Nextcloud section saved unchanged from the shell, no restart. Not run: Local storage off (it is off)
 - `F-P-12` wontfix 2026-11-28 · the embedding model stays chosen in the panel: a change needs root (a download, the embedding unit, both env files), which the page cannot have
 - `F-P-13` done `medium` 2026-11-28 · the page's "Embed on the desktop" sends no run, Run now on the desktop only, or every full run to the remote server; the check passages wait for a run's first passage, so a run with nothing new never wakes the desktop, and a `run_index` of a few files stays on the Pi. The "Allowed remote host" for another machine was dropped: Whoopy on loopback already reaches the desktop (0.19.0~ynh1)
