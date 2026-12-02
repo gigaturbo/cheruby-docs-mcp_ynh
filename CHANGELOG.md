@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.4~ynh1
+
+- [x] **FIX** run_index keeps 15 minutes between two runs of every folder, even with a run of a few files between them
+
 ## 0.20.3~ynh1
 
 - [x] **FIX** a transcription under way says whether it runs on the Pi or the desktop, and why the desktop gave it up

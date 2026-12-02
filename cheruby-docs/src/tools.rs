@@ -1134,14 +1134,12 @@ pub async fn run_index(ctx: &Ctx, files: Vec<String>) -> ToolResult<String> {
     let base = ctx.docs.index_dir.join(&ctx.grant.user);
     // A run of everything walks every folder: not again within minutes of the last one.
     if shown.is_empty() {
-        let status = index::read_status(&base);
-        let full = status.get("kind").and_then(Value::as_str).unwrap_or("full") == "full";
-        let started = status
-            .get("started")
+        let started = index::read_status(&base)
+            .get("full_started")
             .and_then(Value::as_str)
             .and_then(|t| chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%d %H:%M").ok())
             .and_then(|t| Local.from_local_datetime(&t).earliest());
-        if let Some(started) = started.filter(|_| full)
+        if let Some(started) = started
             && Local::now() - started < chrono::Duration::minutes(FULL_RUN_GAP_MIN)
         {
             let again = started + chrono::Duration::minutes(FULL_RUN_GAP_MIN);

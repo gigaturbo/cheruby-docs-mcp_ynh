@@ -40,20 +40,6 @@ was seen on it before. A manual lock of 2026-09-22 on a file since deleted
 session, all on files already in the trash. Released. Nextcloud plans 35.0.4
 for 2026-12-10; the YunoHost package follows it.
 
-### B-M-10 · a run of named files lifts the 15 minutes between full runs
-
-`open` `low` `filed 2026-11-29`
-
-`run_index` with no files is refused within 15 minutes of a full run's start,
-read from `kind` in the status file. A run of named files writes its own
-`kind`, `files`, so the next request for everything passes: on 0.19.0, a
-full run at 16:29 refused one at 16:29:45, then a one-file run at 16:30
-let one through at 16:30. An agent alternating the two walks every folder
-every minute.
-
-**Do:** keep the last full run's start apart from the last run's, and
-check the gap against it.
-
 ### B-P-11 · a run that fails before it starts its status shows the run before
 
 `open` `low` `filed 2026-11-29`
@@ -124,6 +110,7 @@ panel token is in no log of the operation. Move back to `/docs`.
 
 ## Closed
 
+- `B-M-10` fixed `low` 2026-12-02 · `run_index` keeps the last full run's start apart (`full_started`), so a run of files between two requests for everything no longer lifts the 15 minutes. Unreleased: 0.20.4
 - `B-M-32` fixed `low` 2026-12-02 · edit_file drops new's final newline when old lacks one and the file's own follows the match, so no blank line splits a list. Unreleased: 0.20.3
 - `B-M-12` fixed `low` 2026-12-02 · a running transcription says where it runs, on the tool's answer and the page, and the desktop's refusal once the job has left it. Unreleased: 0.20.3
 - `T-M-31` done `playtest` 2026-12-01 at `5d1432f` · on the repository's 0.20.3 binary on a throwaway copy of `RULES.md`, gemma4 12b (`ollama/gemma4-12b-qat-64k`) through Whoopy, tool results passed as plain text as Ollama does: 8 conversations, 10 edits, each passed first time and each claim matched the tool's answer; in a copy with no-break spaces, `«»` and curly apostrophes, an `old` typed with plain ones matched loosely and said so. Found B-M-32

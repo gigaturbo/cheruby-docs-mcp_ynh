@@ -1319,12 +1319,14 @@ fn run_all(
         let scans = ocr::Cache::open(&base.with_extension("ocr.sqlite"))
             .map_err(|e| format!("{user}: {e}"))?;
         let (on, why) = place(mine);
-        write_status(
-            &base,
-            json!({"started": now(), "ended": null, "result": "running", "run": {}, "error": null,
-                   "kind": if files.is_some() { "files" } else { "full" },
-                   "embedded_on": [if on { "desktop" } else { "pi" }], "remote_note": why}),
-        );
+        let begun = now();
+        let mut fields = json!({"started": begun, "ended": null, "result": "running", "run": {}, "error": null,
+                                "embedded_on": [if on { "desktop" } else { "pi" }], "remote_note": why});
+        // run_index's gap between full runs: a run of files must not reset it.
+        if files.is_none() {
+            fields["full_started"] = json!(begun);
+        }
+        write_status(&base, fields);
         let mut result = {
             let run = Run {
                 db: &db,

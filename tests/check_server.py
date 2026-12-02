@@ -1630,6 +1630,11 @@ def run_checks(base, env):
     yield "then search finds it", result, ok_with("--- Notes/fraise.md")(result)
     yield "the request is taken", requests_left(base), requests_left(base) == []
     yield "a run an agent asked for leaves no success-ping", None, not os.path.exists(f"{base}/index/success-ping")
+    # The first index's full run was moments ago: move it past the 15 minutes.
+    status_file = f"{base}/index/alice.status.json"
+    status = json.load(open(status_file))
+    with open(status_file, "w") as f:
+        json.dump({**status, "full_started": "2000-01-01 00:00"}, f)
     result, out = asked(base, env)
     yield "run_index of everything answers at once", result, ok_with("all the folders is asked for", "The index holds")(result)
     yield "and its run checks every file of the user", out, "alice:" in out and "unchanged" in out and "ju:" not in out
@@ -1647,6 +1652,9 @@ def run_checks(base, env):
         "alice:" in out and "unchanged" in out and os.path.exists(f"{base}/index/success-ping")
     result = tool("run_index")
     yield "not again within 15 minutes", result, error_with("ask again after")(result) and requests_left(base) == []
+    asked(base, env, files=["Notes/fraise.md"])
+    result = tool("run_index")
+    yield "nor after a run of files", result, error_with("ask again after")(result) and requests_left(base) == []
     for name, files, needle in [(".. refused", ["Notes/../secret.md"], "not allowed"),
                                 ("another user's folder refused", ["Papiers/bob.md"], "no folder named"),
                                 ("a missing file refused", ["Notes/absent.md"], "not found"),
