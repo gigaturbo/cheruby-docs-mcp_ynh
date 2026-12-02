@@ -2,6 +2,7 @@
 
 ## 0.20.3~ynh1
 
+- [x] **FIX** a transcription under way says whether it runs on the Pi or the desktop, and why the desktop gave it up
 - [x] **FIX** edit_file no longer leaves a blank line when new ends with a newline old lacks
 - [x] **FIX** edit_file accepts an old that differs from the file only by spaces, quote styles or no-break spaces, and says so; an old holding the whole file replaces it
 - [x] **FEAT** edit_file's refusals open with "Not changed:" and quote the line where old stops matching the file

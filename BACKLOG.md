@@ -79,19 +79,6 @@ left. An agent told to wait that long waits for nothing.
 **Do:** count the part under way at the rate of the parts done, and
 subtract its time so far.
 
-### B-M-12 · a transcription moved to the Pi still reads as on the desktop
-
-`open` `low` `filed 2026-11-29`
-
-With "The desktop" on Always, Whoopy answered 403 to `docs-transcribe` at
-18:39 (the key not allowed that model) and the recording went to the Pi,
-as it should. But the progress line, "Transcribing: 9:24 of 16:50 done,
-about 2 min left", names no engine, so it read as the desktop's work; only
-the finished header says where it ran and why.
-
-**Do:** name the engine in the progress line, and the desktop's refusal
-once the job has left it.
-
 ## Features
 
 ### F-M-22 · speaker labels in transcripts
@@ -138,6 +125,7 @@ panel token is in no log of the operation. Move back to `/docs`.
 ## Closed
 
 - `B-M-32` fixed `low` 2026-12-02 · edit_file drops new's final newline when old lacks one and the file's own follows the match, so no blank line splits a list. Unreleased: 0.20.3
+- `B-M-12` fixed `low` 2026-12-02 · a running transcription says where it runs, on the tool's answer and the page, and the desktop's refusal once the job has left it. Unreleased: 0.20.3
 - `T-M-31` done `playtest` 2026-12-01 at `5d1432f` · on the repository's 0.20.3 binary on a throwaway copy of `RULES.md`, gemma4 12b (`ollama/gemma4-12b-qat-64k`) through Whoopy, tool results passed as plain text as Ollama does: 8 conversations, 10 edits, each passed first time and each claim matched the tool's answer; in a copy with no-break spaces, `«»` and curly apostrophes, an `old` typed with plain ones matched loosely and said so. Found B-M-32
 - `T-M-5` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: `run_index` of one note "done, indexed" in 1 s, a run of that file only, search found its new word; `..`, a hidden name, an unknown folder and `../../etc/passwd` refused; no files within 15 minutes of a full run refused, and let through after a one-file run (B-M-10); in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty, `NRestarts=0`; agent runs skipped the ping. A misnamed argument (`paths`) was ignored and asked a full run
 - `T-P-1` done `playtest` 2026-12-01 at `99225ce` · on 0.20.2~ynh1: Nextcloud's config, PHP sessions and data absent in the server's namespace, `/etc/shadow` and the env files refused to the app, `/var/log`, `/var/cache` and `/mnt` mode 000, `/var/lib` and `/var/www` hold the app's only; embedding and reranking see `bin` and `model`, speech `speech`; `/slots` 501; as the app 5432, 389, 6379 and 6787 reset, 8771, 8774, 4000 and 443 answer; in the server's cgroup `::1` and the LAN time out; the table's reject counter held only those 4 probes since the day's install

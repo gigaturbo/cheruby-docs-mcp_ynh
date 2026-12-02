@@ -726,13 +726,20 @@ pub async fn transcribe_file(ctx: &Ctx, a: Transcription) -> ToolResult<String> 
             done,
             total,
             left,
+            on,
+            note,
         } => {
             let state = if running {
                 let left = left
                     .map(|d| format!(", about {} minutes left", d.as_secs() / 60 + 1))
                     .unwrap_or_default();
+                let note = if note.is_empty() {
+                    note
+                } else {
+                    format!(". {}", note.trim_end_matches('.'))
+                };
                 format!(
-                    "transcribing, {} of {} done{left}",
+                    "transcribing on {on}, {} of {} done{left}{note}",
                     speech::clock(done),
                     speech::clock(total)
                 )

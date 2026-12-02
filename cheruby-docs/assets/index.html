@@ -507,7 +507,8 @@ async function follow(key) {
   }
   if (d.state === "running") {
     const left = d.left ? `, about ${Math.ceil(d.left / 60)} min left` : "";
-    out.innerHTML = `<p>Transcribing: ${mmss(d.done)} of ${mmss(d.total)} done${left}.</p>`;
+    out.innerHTML = `<p>Transcribing on ${esc(d.on)}: ${mmss(d.done)} of ${mmss(d.total)} done${left}.</p>`
+      + (d.note ? `<p class="warn">${esc(d.note)}</p>` : "");
   } else if (d.state === "queued") {
     out.innerHTML = `<p>Waiting behind ${d.ahead} other recording(s).</p>`;
   } else {

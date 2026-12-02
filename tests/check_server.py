@@ -967,11 +967,14 @@ def speech_checks(base):
     yield "speech: save_to in a read-only folder is refused before any work", result, \
         error_with("Documents is read-only")(result) and SPEECH["parts"] == parts
     SPEECH["delay"] = 30
-    REMOTE_SPEECH.update(calls=0)
+    REMOTE_SPEECH.update(refuse=True, calls=0)
     start = time.time()
-    result = tool("transcribe_file", path="Documents/Dictées/lent.wav")
+    result = tool("transcribe_file", path="Documents/Dictées/lent.wav", engine="desktop")
+    REMOTE_SPEECH.update(refuse=False)
     yield "speech: a long one says how far it is within 25 s, and that it is not an error", result, \
         result[0] == "ok" and "This is not an error" in result[1] and time.time() - start < 28
+    yield "speech: and where it runs, with the desktop's refusal once it has left it", result, \
+        "transcribing on the Pi" in result[1] and "The desktop failed (the remote server answered 401" in result[1]
     listed = tool("list_folder", path="Documents/Dictées")
     yield "speech: the listing says which recordings are transcribed or going, with times", listed, \
         listed[0] == "ok" and re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d  Documents/Dictées/lent\.wav  \(transcribing\)$",
@@ -979,7 +982,8 @@ def speech_checks(base):
         and re.search(r"réunion\.wav  \(transcribed\)$", listed[1], re.M) \
         and re.search(r"allemand\.wav$", listed[1], re.M) is not None
     parts = SPEECH["parts"]
-    result = tool("transcribe_file", path="Documents/Dictées/lent.wav", engine="desktop")
+    REMOTE_SPEECH.update(calls=0)
+    result = tool("transcribe_file", path="Documents/Dictées/lent.wav")
     SPEECH["delay"] = 0
     yield "speech: another engine follows the job going, not a second one", (result, REMOTE_SPEECH), \
         result[0] == "ok" and "transcribed on the Pi" in result[1] and REMOTE_SPEECH["calls"] == 0 \

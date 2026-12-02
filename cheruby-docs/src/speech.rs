@@ -230,6 +230,10 @@ pub enum Look {
         done: f64,
         total: f64,
         left: Option<Duration>,
+        /// Where it runs, as `name` says it; empty while it waits.
+        on: String,
+        /// The transcript's note so far: the desktop's refusal once it has left it.
+        note: String,
     },
     /// Failed at `at` seconds; tried again only when asked.
     Failed {
@@ -263,6 +267,8 @@ struct Running {
     /// Where this run started, to say how long the rest takes.
     from: f64,
     since: Instant,
+    on: String,
+    note: String,
 }
 
 pub struct Speech {
@@ -582,6 +588,8 @@ impl Speech {
                         done: r.done,
                         total: r.total,
                         left,
+                        on: r.on,
+                        note: r.note,
                     }
                 }
                 None => Look::Busy {
@@ -590,6 +598,8 @@ impl Speech {
                     done: saved.done_until,
                     total: saved.duration,
                     left: None,
+                    on: String::new(),
+                    note: String::new(),
                 },
             };
         }
@@ -686,21 +696,23 @@ impl Speech {
         }
     }
 
-    fn progress(&self, key: &str, done: f64, total: f64, from: Option<f64>) {
+    /// Where a running job stands: `t` as saved so far, on the engine `on`.
+    fn progress(&self, key: &str, t: &Transcript, on: Engine) {
         let mut jobs = self.jobs.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((_, r)) = jobs.iter_mut().find(|(k, _)| k == key) {
-            match r {
-                Some(r) => r.done = done,
-                None => {
-                    *r = Some(Running {
-                        done,
-                        total,
-                        from: from.unwrap_or(done),
-                        since: Instant::now(),
-                    })
-                }
-            }
-        }
+        let Some((_, r)) = jobs.iter_mut().find(|(k, _)| k == key) else {
+            return;
+        };
+        let r = r.get_or_insert_with(|| Running {
+            done: t.done_until,
+            total: t.duration,
+            from: t.done_until,
+            since: Instant::now(),
+            on: String::new(),
+            note: String::new(),
+        });
+        r.done = t.done_until;
+        r.on = self.name(on);
+        r.note.clone_from(&t.note);
     }
 
     fn transcribe(&self, http: &reqwest::blocking::Client, job: Job) -> Result<(), String> {
@@ -752,7 +764,7 @@ impl Speech {
             t.language = job.language.clone();
         }
         let mut engine = job.engine;
-        self.progress(&job.key, t.done_until, t.duration, None);
+        self.progress(&job.key, &t, engine);
         for part in cuts.windows(2) {
             let (from, to) = (part[0], part[1]);
             let start_s = from as f64 / RATE as f64;
@@ -773,6 +785,7 @@ impl Speech {
                         .trim()
                         .to_string();
                         engine = Engine::Pi;
+                        self.progress(&job.key, &t, engine);
                         self.pi(http, &audio, &t.language)
                             .map(|a| (a, self.name(Engine::Pi)))
                     }
@@ -795,7 +808,7 @@ impl Speech {
             }));
             t.done_until = to as f64 / RATE as f64;
             self.save(&job.key, &t)?;
-            self.progress(&job.key, t.done_until, t.duration, None);
+            self.progress(&job.key, &t, engine);
         }
         t.done = true;
         self.save(&job.key, &t)
@@ -994,12 +1007,16 @@ pub fn look_json(look: Look) -> Value {
             done,
             total,
             left,
+            on,
+            note,
         } => json!({
             "state": if running { "running" } else { "queued" },
             "ahead": ahead,
             "done": done,
             "total": total,
             "left": left.map(|d| d.as_secs()),
+            "on": on,
+            "note": note,
         }),
         Look::Failed { error, at } => json!({"state": "failed", "error": error, "done": at}),
         Look::Stopped { done, total } => json!({"state": "stopped", "done": done, "total": total}),
