@@ -1,5 +1,5 @@
 # The project's checks, run and tracked by
-# ~/.claude/skills/project-architecture/tools/checks.py (see its docstring).
+# ~/.claude/skills/testing/tools/checks.py (see its docstring).
 # Tier 1 runs before each commit, tier 2 before each push, tier 3 after each
 # install or upgrade on the server, tier 4 by hand from the skill's recipe.
 # A check is due when a file it covers changes, comments aside.

@@ -1,3 +1,3 @@
 #!/bin/sh
 # Runs the tier-2 checks the pushed work has made due (tests/checks.toml).
-exec python3 ~/.claude/skills/project-architecture/tools/checks.py run --tier 2 --stale
+exec python3 ~/.claude/skills/testing/tools/checks.py run --tier 2 --stale
