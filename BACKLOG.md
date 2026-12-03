@@ -55,6 +55,14 @@ transcript's segments.
 
 ## Tests
 
+### T-M-8 · scans are read by the vision model and found by search
+
+`todo` `playtest` `filed 2026-11-28`
+
+**Last:** 2026-12-03 at `6c92695`, on 0.21.0~ynh1: Read scans now from the page asked an index run and the OCR pass, answered done, the quiet hours aside; the pass read 0 pages, the 3 still waiting all failed with `docs-ocr` on 2026-11-29 (2 cut at the length limit, 1 looping), so the desktop was not asked. Before, 2026-11-28 at `84bdf65`: see Closed.
+
+**Check:** the skill's T-M-8, with a new scan, so a page is read.
+
 ### T-P-2 · backup and restore keep the tokens
 
 `todo` `playtest` `filed 2026-12-03`
@@ -100,7 +108,7 @@ its last result, none of which reopened it. Disruptive: ask first.
 
 ### T-P-8 · the page moves with change-url
 
-`todo` `playtest` `filed 2026-11-27`
+`todo` `playtest` `filed 2026-11-28`
 
 **Last:** 2026-11-29 at `72b02d2`, 0.19.0~ynh1, in part: moved to `/docs-test`, nginx held only the new path, it sent an anonymous visit to the portal login, the page API answered on loopback, a Config save held and search found the electricity bills; no token in the operation's log; moved back, tile kept. Not done: a portal login in a browser, the old path's 404 for a logged-in user.
 
@@ -114,6 +122,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `T-P-7` done `playtest` 2026-12-03 at `6c92695` · on 0.21.0~ynh1: Read scans now on the Status tab in Chromium at 1280 and 390 wide, beside the two Run now, no console error; a click answered "A run has started.", the run then the OCR pass ran and answered done
 - `F-M-31` done `small` 2026-12-03 · "Read scans now" on the page's Status tab: an index run then the OCR pass at once, quiet hours lifted; a Run now no longer drops the night's pass when both are asked together. 0.21.0~ynh1
 - `F-P-16` done `medium` 2026-12-03 · checks declared in `tests/checks.toml` by tier, run by the git hooks and after each install, due again only when a file they cover changes; the pilot became the shared `testing` skill
 - `T-M-2` done `playtest` 2026-12-03 at `c9887f5` · on 0.20.4~ynh1, EmbeddingGemma: 15 of 17 in the top 5, mean reciprocal rank 0.84, 4.3 s at most, 3.5 s a search. The wool query fell to 7th: "by hand" pulls the bread notes ahead, and without it `Lessive.md` is found. The publications list still missed. The plant-shop query's expected path updated after the CV moved to `Old/Jardinerie/`
