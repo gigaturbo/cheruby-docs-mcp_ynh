@@ -31,8 +31,9 @@ portal:
 
 - **Status**: how the last index run went and what the index holds, whether
   the embedding and ranking servers answer, and which folders can be read
-  or written. "Run now" starts a run at once, even in the quiet hours, and
-  "Run now on the desktop" has the desktop embed it.
+  or written. "Run now" starts a run at once, even in the quiet hours,
+  "Run now on the desktop" has the desktop embed it, and "Read scans now"
+  follows the run with the reading of the waiting scans.
 - **Search**: the same search as `search_documents`, the best passage of
   each file.
 - **Transcribe**: a recording from a folder, or sent from the browser, made
@@ -92,7 +93,7 @@ not confine the app, applied at once with no restart:
   See below.
 - **Read scans**: when the waiting scans go to the desktop, as a cron line.
 
-Status starts a run: "Run now", and "Run now on the desktop".
+Status starts a run: "Run now", "Run now on the desktop", and "Read scans now".
 
 They are kept in `/var/lib/cheruby-docs-mcp/settings.json`, backed up with
 the app.

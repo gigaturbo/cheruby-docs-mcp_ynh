@@ -14,13 +14,14 @@ use crate::{index, tools::Docs};
 
 /// Asks for a full run of each user's index, unless a run is going: a timer
 /// firing during its run did nothing either. kind is "schedule", "ocr", or
-/// "now" and "remote" for the page's Run now, which lifts the quiet hours.
+/// "now", "remote" and "scans" for the page's Run now, Run now on the desktop
+/// and Read scans now, which lift the quiet hours.
 pub(crate) fn ask(docs: &Docs, kind: &str, why: &str) -> Result<(), String> {
     if index::running(&docs.index_dir) {
         return Err("A run is already going.".into());
     }
     let spool = docs.index_dir.join("requests");
-    let what = if kind == "ocr" {
+    let what = if kind == "ocr" || kind == "scans" {
         "index run and OCR pass"
     } else {
         "index run"
@@ -29,6 +30,10 @@ pub(crate) fn ask(docs: &Docs, kind: &str, why: &str) -> Result<(), String> {
     for user in docs.live().users.keys() {
         let (name, body) = match kind {
             "ocr" => (format!("ocr-{user}"), json!({"user": user, "ocr": true})),
+            "scans" => (
+                format!("ocr-{user}"),
+                json!({"user": user, "ocr": true, "now": true}),
+            ),
             "now" | "remote" => (
                 format!("now-{user}"),
                 json!({"user": user, "now": true, "remote": kind == "remote"}),

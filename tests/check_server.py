@@ -856,6 +856,16 @@ def page_checks(base):
     for name in os.listdir(spool):
         if name.startswith("now-"):
             os.remove(f"{spool}/{name}")
+    r = page("api/run", body={"ocr": True})
+    made = json.load(open(f"{spool}/ocr-alice.json")) if os.path.exists(f"{spool}/ocr-alice.json") else None
+    yield "page: Read scans now leaves its request", (r.text, made), \
+        r.status_code == 200 and made == {"user": "alice", "ocr": True, "now": True}
+    for name in os.listdir(spool):
+        if name.startswith("ocr-"):
+            os.remove(f"{spool}/{name}")
+    r = page("api/run", body={"ocr": True, "remote": True})
+    yield "page: Read scans now and on the desktop together are refused", r.text, \
+        r.status_code == 400 and not os.listdir(spool)
     r = page("api/search", body={"query": "conseil syndical"}, site=None)
     yield "page: a POST without the page's mark gets 403", r.status_code, r.status_code == 403
     r = page("api/search", body={"query": "conseil syndical"}, site="cross-site")

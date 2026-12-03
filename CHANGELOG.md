@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0~ynh1
+
+- [x] **FEAT** Read scans now, on the page's Status tab, runs the index then reads the waiting scans at once, even in the quiet hours
+- [x] **FIX** a Run now asked at the same time as the night's reading of scans no longer skips the reading
+
 ## 0.20.4~ynh1
 
 - [x] **FIX** the time left on a transcription falls while a part decodes, instead of growing

@@ -140,10 +140,13 @@ ul.lines{margin:0;padding-left:var(--s-5)}
     <div class="actions">
       <button class="main" type="button" data-run="now">Run now</button>
       <button type="button" data-run="remote">Run now on the desktop</button>
+      <button type="button" data-run="ocr">Read scans now</button>
     </div>
     <p class="muted">A run at once, even in the quiet hours. Each run reads
     only the files that changed. On the desktop, its GPU embeds the passages;
-    the run stays here if the desktop does not answer.</p>
+    the run stays here if the desktop does not answer. Read scans now runs,
+    then sends the scans waiting to the vision model on the desktop, which
+    is woken only when a page waits.</p>
     <p class="saved" id="run-saved" aria-live="polite"></p>
   </section>
   <section class="panel">
@@ -401,7 +404,7 @@ for (const b of document.querySelectorAll("[data-run]")) b.addEventListener("cli
     const r = await fetch("api/run", {
       method: "POST",
       headers: {"content-type": "application/json"},
-      body: JSON.stringify({remote: b.dataset.run === "remote"}),
+      body: JSON.stringify({remote: b.dataset.run === "remote", ocr: b.dataset.run === "ocr"}),
     });
     const d = await r.json().catch(() => ({error: `the server answered ${r.status}`}));
     if (!r.ok) { out.className = "saved bad"; out.textContent = d.error || r.status; return; }

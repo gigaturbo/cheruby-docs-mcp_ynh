@@ -114,7 +114,7 @@ covers = ["cheruby-docs/src/speech.rs", "config_panel.toml", "scripts/config"]
 [check.ocr]
 tier = 4
 id = "T-M-8"
-covers = ["cheruby-docs/src/ocr.rs", "cheruby-docs/src/text.rs", "config_panel.toml", "scripts/config"]
+covers = ["cheruby-docs/src/ocr.rs", "cheruby-docs/src/text.rs", "cheruby-docs/src/schedule.rs", "config_panel.toml", "scripts/config"]
 
 [check.agent-edits]
 tier = 4

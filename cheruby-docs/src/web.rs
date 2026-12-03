@@ -287,12 +287,20 @@ async fn save_settings(State(page): State<Page>, Json(settings): Json<Settings>)
 struct RunArgs {
     #[serde(default)]
     remote: bool,
+    #[serde(default)]
+    ocr: bool,
 }
 
 /// Run now: a full run at once, quiet hours or not, on the desktop when
-/// remote. The index unit's path unit starts it, as for the schedule.
+/// remote, followed by reading the scans when ocr. The index unit's path
+/// unit starts it, as for the schedule.
 async fn run_now(State(page): State<Page>, Json(a): Json<RunArgs>) -> Response {
-    let (kind, why) = if a.remote {
+    if a.remote && a.ocr {
+        return refused("Run now on the desktop or Read scans now, not both.");
+    }
+    let (kind, why) = if a.ocr {
+        ("scans", "to read scans, from the page")
+    } else if a.remote {
         ("remote", "on the desktop, from the page")
     } else {
         ("now", "from the page")
