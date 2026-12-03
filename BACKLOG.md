@@ -114,7 +114,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
-- `F-M-31` done `small` 2026-12-03 · "Read scans now" on the page's Status tab: an index run then the OCR pass at once, quiet hours lifted; a Run now no longer drops the night's pass when both are asked together. Unreleased: 0.21.0
+- `F-M-31` done `small` 2026-12-03 · "Read scans now" on the page's Status tab: an index run then the OCR pass at once, quiet hours lifted; a Run now no longer drops the night's pass when both are asked together. 0.21.0~ynh1
 - `F-P-16` done `medium` 2026-12-03 · checks declared in `tests/checks.toml` by tier, run by the git hooks and after each install, due again only when a file they cover changes; the pilot became the shared `testing` skill
 - `T-M-2` done `playtest` 2026-12-03 at `c9887f5` · on 0.20.4~ynh1, EmbeddingGemma: 15 of 17 in the top 5, mean reciprocal rank 0.84, 4.3 s at most, 3.5 s a search. The wool query fell to 7th: "by hand" pulls the bread notes ahead, and without it `Lessive.md` is found. The publications list still missed. The plant-shop query's expected path updated after the CV moved to `Old/Jardinerie/`
 - `T-P-3` done 2026-12-03 · automated as the checks `mcp-token` (read-only, after each upgrade) and `mcp-token-rotate` (disruptive, on request); the folder scope stays in `check_server.py`
