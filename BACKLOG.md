@@ -68,17 +68,6 @@ transcript's segments.
 
 ## Tests
 
-### T-M-2 · search finds documents by meaning
-
-`todo` `playtest` `filed 2026-12-03`
-
-Owed since the indexing, passage and embedding code changed in 11 commits
-after its last result, none of which reopened it.
-
-**Last:** 2026-11-21 at `ed08fb3`, on 0.11.0: 16 of 17 in the top 5, mean reciprocal rank 0.88, 4.1 s at most, 3.5 s a search, as on 2026-11-18; the publications list still missed; the same on an index embedded on the desktop
-
-**Check:** the skill's T-M-2; record it with `checks.py pass search-quality`.
-
 ### T-P-2 · backup and restore keep the tokens
 
 `todo` `playtest` `filed 2026-12-03`
@@ -138,6 +127,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `T-M-2` done `playtest` 2026-12-03 at `c9887f5` · on 0.20.4~ynh1, EmbeddingGemma: 15 of 17 in the top 5, mean reciprocal rank 0.84, 4.3 s at most, 3.5 s a search. The wool query fell to 7th: "by hand" pulls the bread notes ahead, and without it `Lessive.md` is found. The publications list still missed. The plant-shop query's expected path updated after the CV moved to `Old/Jardinerie/`
 - `T-P-3` done 2026-12-03 · automated as the checks `mcp-token` (read-only, after each upgrade) and `mcp-token-rotate` (disruptive, on request); the folder scope stays in `check_server.py`
 - `T-P-1` done 2026-12-03 · automated as the check `sandbox`, 18 probes on the installed app; the indexer's mounts and `::1` left to `check_units.py`
 - `T-M-1` done 2026-12-03 · automated as the checks `unit` (before each commit) and `offline`, `audit` (before each push)
