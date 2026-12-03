@@ -42,6 +42,19 @@ for 2026-12-10; the YunoHost package follows it.
 
 ## Features
 
+### F-P-16 · checks run themselves and reopen only when what they test changes
+
+`wip` `medium` `filed 2026-12-03`
+
+The pilot of the new check scheme: `tests/checks.toml` declares every check
+with its tier and the files it covers, the shared `checks.py` runs them and
+says which are due, by a fingerprint that ignores comments. Tiers 1 and 2
+run from the git hooks, tier 3 after each install or upgrade.
+
+**Do:** after a week of commits, compare how many checks went due with how
+many the old table in the skill would have reopened; then roll the scheme
+out through `project-architecture`.
+
 ### F-M-22 · speaker labels in transcripts
 
 `todo` `medium` `filed 2026-11-25`
@@ -54,6 +67,28 @@ run on the 1080 Ti.
 transcript's segments.
 
 ## Tests
+
+### T-M-2 · search finds documents by meaning
+
+`todo` `playtest` `filed 2026-12-03`
+
+Owed since the indexing, passage and embedding code changed in 11 commits
+after its last result, none of which reopened it.
+
+**Last:** 2026-11-21 at `ed08fb3`, on 0.11.0: 16 of 17 in the top 5, mean reciprocal rank 0.88, 4.1 s at most, 3.5 s a search, as on 2026-11-18; the publications list still missed; the same on an index embedded on the desktop
+
+**Check:** the skill's T-M-2; record it with `checks.py pass search-quality`.
+
+### T-P-2 · backup and restore keep the tokens
+
+`todo` `playtest` `filed 2026-12-03`
+
+Owed since `scripts/backup` and `scripts/restore` changed in 3 commits after
+its last result, none of which reopened it. Disruptive: ask first.
+
+**Last:** 2026-11-26 at `a414cc6`, on 0.16.0~ynh1, nothing to autoremove: backup, remove (command gone), restore; `mcp_token` fingerprint and `settings.json` the same, the app's, 600; no `whoopy_*` or `token_<user>`; the token lists nine tools; the token in neither the CLI log's new lines nor the operation logs
+
+**Check:** the skill's T-P-2; record it with `checks.py pass backup-restore`.
 
 ### T-P-6 · the index runs on the schedule chosen on the page
 
@@ -97,10 +132,15 @@ transcript's segments.
 cheruby-docs-mcp -d <domain> -p /docs-test`. Through the portal the new
 path asks for the login and the old one is gone; as the docs user the page
 opens, Search finds the electricity bills and a Config save holds; the
-panel token is in no log of the operation. Move back to `/docs`.
+panel token is in no log of the operation. Move back to `/docs`. The
+check `portal` (run after each upgrade) then covers the login wall and a
+logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `T-P-3` done 2026-12-03 · automated as the checks `mcp-token` (read-only, after each upgrade) and `mcp-token-rotate` (disruptive, on request); the folder scope stays in `check_server.py`
+- `T-P-1` done 2026-12-03 · automated as the check `sandbox`, 18 probes on the installed app; the indexer's mounts and `::1` left to `check_units.py`
+- `T-M-1` done 2026-12-03 · automated as the checks `unit` (before each commit) and `offline`, `audit` (before each push)
 - `T-M-1` done `spec` 2026-12-02 at `2030a51` · `tests/check_server.py` 312 of 312 against the binary; `cargo test` 45 of 45, fmt, clippy and audit clean
 - `B-M-11` fixed `low` 2026-12-02 · a transcription's time left counts the part under way at the rate of the parts done, less its time so far, so it falls while a part decodes. Unreleased: 0.20.4
 - `B-P-11` fixed `low` 2026-12-02 · a run that fails before writing a user's status (a bad `settings.json`, the folders file, the embedding server down) writes it failed, with the error, so the page and the panel no longer show the run before. Unreleased: 0.20.4
@@ -139,7 +179,6 @@ panel token is in no log of the operation. Move back to `/docs`.
 - `F-M-21` done `medium` 2026-11-26 · the speech engine's remote, never, on request or always, through Whoopy's `speaches/*` route (Whoopy F-W-1), which wakes the desktop; a desktop that fails leaves the rest to the Pi; `engine` on `transcribe_file` (0.15.0~ynh1, checked on 0.16.0~ynh1)
 - `B-P-7` closed 2026-11-26 · the panel's example speech model was not installed on the desktop; it is now `speaches/deepdml/faster-whisper-large-v3-turbo-ct2`, and the help says to take an installed one
 - `F-P-14` done `medium` 2026-11-26 · one MCP token (`DOCS_TOKEN`, `DOCS_USER`, `DOCS_TOKEN_FOLDERS`, empty opens none) for any client on the server; `whoopy_folders` moved to `mcp_folders`, `token_<user>` deleted; the panel's "MCP access" and the docs name Whoopy and LiteLLM as examples; the remote embedding and speech server named generically (0.16.0~ynh1, installed 2026-11-26)
-- `T-P-2` done `playtest` 2026-11-26 at `a414cc6` · on 0.16.0~ynh1, nothing to autoremove: backup, remove (command gone), restore; `mcp_token` fingerprint and `settings.json` the same, the app's, 600; no `whoopy_*` or `token_<user>`; the token lists nine tools; the token in neither the CLI log's new lines nor the operation logs
 - `B-M-5` closed 2026-11-26 · a transcript cached with one model was given after a switch to another; the key now holds the engine and its model
 - `B-M-4` closed 2026-11-26 · a word whisper cut between two segments read as two ("fact ures"); a segment starting without a space is now joined to the one before
 - `T-M-1` done `spec` 2026-11-26 at `1dcd6ee` · `tests/check_server.py` 266 of 266 against the binary, a transcript on another model included; `cargo test` 36 of 36
@@ -156,7 +195,6 @@ panel token is in no log of the operation. Move back to `/docs`.
 - `F-P-8` done 2026-11-25 · the README, `doc/mcp.md`, the config panel, the New token message and `token --new` say to add the server `docs` on Whoopy's status page and to change its token in Whoopy's admin page
 - `F-P-7` done 2026-11-22 · `sudo cheruby-docs-mcp token [--new]` and the gateway token named `mcp_token`, as in the other MCP apps; the read and status commands pass to the binary (0.11.0~ynh2, installed 2026-11-22)
 - `F-M-18` done `small` 2026-11-22 · each tool, its arguments and its limits in `doc/mcp.md`, in the layout the other MCP apps share; the README keeps a short list and the commands name the tool each mirrors; `search_documents`' `before` documented as inclusive
-- `T-M-2` done `playtest` 2026-11-21 at `ed08fb3` · on 0.11.0: 16 of 17 in the top 5, mean reciprocal rank 0.88, 4.1 s at most, 3.5 s a search, as on 2026-11-18; the publications list still missed; the same on an index embedded on the desktop
 - `T-P-5` done `playtest` 2026-11-21 at `ed08fb3` · no `nextcloud` group; a wrong app password refused at save, with no failed login counted; a PDF in Notes read, found and searched; an unchanged run sent one PROPFIND; a revoked password refused once each by the server, the indexer and the panel, then nothing sent, the panel naming it; a new one brought Notes back; no password in the logs. No share from another account to try
 - `F-M-17` done `medium` 2026-11-21 · `run_index` asks the index unit through a request in `requests/` and a path unit, for some files or everything; each request answered in the status file; refused in the quiet hours, past 50 files or 20 waiting requests, for one waiting 5 minutes, and for everything within 15 minutes of the last full run (0.11.0)
 - `F-P-6` done `large` 2026-11-21 · the tool server, the indexer and their commands one Rust binary, release `cheruby-docs-0.11.0`, with PDFium chromium/8076, the build pypdfium2 shipped; the same passages as the Python on 401 files; the upgrade kept the index (model, 4,833 passages, 428 files unchanged) and search answered by meaning in 3 s (0.11.0)
