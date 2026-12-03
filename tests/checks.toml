@@ -1,0 +1,156 @@
+# The project's checks, run and tracked by
+# ~/.claude/skills/project-architecture/tools/checks.py (see its docstring).
+# Tier 1 runs before each commit, tier 2 before each push, tier 3 after each
+# install or upgrade on the server, tier 4 by hand from the skill's recipe.
+# A check is due when a file it covers changes, comments aside.
+
+# Tier 1: no build, no network, no install.
+
+[check.unit]
+tier = 1
+id = "T-M-1"
+run = "cd cheruby-docs && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
+covers = ["cheruby-docs/src/**", "cheruby-docs/Cargo.*", "cheruby-docs/rust-toolchain.toml"]
+
+[check.scripts]
+tier = 1
+run = "set -e; for f in scripts/* build/*.sh; do bash -n \"$f\"; done; echo every script parses"
+covers = ["scripts/*", "build/*.sh"]
+
+[check.units]
+tier = 1
+run = "python3 -I tests/check_units.py"
+covers = ["conf/*.service"]
+
+# Tier 2: the release binary and the network.
+
+[check.audit]
+tier = 2
+run = "cd cheruby-docs && cargo audit"
+covers = ["cheruby-docs/Cargo.lock"]
+
+[check.offline]
+tier = 2
+id = "T-M-1"
+run = "(cd cheruby-docs && cargo build --release) && .venv/bin/python tests/check_server.py"
+covers = ["cheruby-docs/src/**", "cheruby-docs/assets/**", "cheruby-docs/Cargo.*"]
+
+# Tier 3: the installed app, read-only unless marked disruptive.
+
+[check.sandbox]
+tier = 3
+id = "T-P-1"
+run = ".venv/bin/python tests/live/sandbox.py"
+covers = ["installed:/etc/systemd/system/cheruby-docs-mcp*.service",
+          "installed:/etc/nftables.d/cheruby-docs-mcp.conf",
+          "installed:/var/www/cheruby-docs-mcp/bin/cheruby-docs",
+          "conf/*.service", "conf/nftables.conf", "scripts/*", "tests/check_server.py"]
+
+[check.mcp-token]
+tier = 3
+id = "T-P-3"
+run = ".venv/bin/python tests/live/mcp_token.py"
+covers = ["installed:/usr/local/bin/cheruby-docs-mcp",
+          "installed:/var/www/cheruby-docs-mcp/docs.env",
+          "conf/cheruby-docs-mcp", "config_panel.toml", "scripts/config", "scripts/_common.sh",
+          "tests/check_server.py"]
+
+[check.mcp-token-rotate]
+tier = 3
+id = "T-P-3"
+disruptive = true
+run = ".venv/bin/python tests/live/mcp_token.py --rotate"
+covers = ["installed:/usr/local/bin/cheruby-docs-mcp",
+          "conf/cheruby-docs-mcp", "config_panel.toml", "scripts/config", "scripts/_common.sh",
+          "tests/check_server.py"]
+
+[check.portal]
+tier = 3
+id = "T-P-8"
+run = "PLAYWRIGHT_BROWSERS_PATH=/var/cache/ms-playwright uv run -q --no-project --with playwright==1.62.0 python -I tests/live/portal.py"
+# conf.json holds every app's permissions: any permission change makes it due.
+covers = ["installed:/etc/nginx/conf.d/*.d/cheruby-docs-mcp.conf", "installed:/etc/ssowat/conf.json",
+          "conf/nginx.conf", "manifest.toml", "scripts/_common.sh"]
+
+# Tier 4: by hand, from the recipe of the same id in cheruby-docs-mcp-kb.
+# Record a pass with: checks.py pass <name> "<result line>"
+
+[check.search-quality]
+tier = 4
+id = "T-M-2"
+covers = ["cheruby-docs/src/index.rs", "cheruby-docs/src/passages.rs", "cheruby-docs/src/text.rs",
+          "cheruby-docs/src/embed.rs", "cheruby-docs/src/tools.rs",
+          "build/llama-server.sh", "manifest.toml", "scripts/_common.sh"]
+
+[check.writes]
+tier = 4
+id = "T-M-3"
+covers = ["cheruby-docs/src/folders.rs", "cheruby-docs/src/tools.rs", "cheruby-docs/src/nextcloud.rs",
+          "conf/systemd.service", "config_panel.toml"]
+
+[check.desktop-index]
+tier = 4
+id = "T-M-4"
+covers = ["cheruby-docs/src/index.rs", "cheruby-docs/src/embed.rs", "cheruby-docs/src/web.rs",
+          "conf/index.service", "config_panel.toml", "scripts/config"]
+
+[check.run-index]
+tier = 4
+id = "T-M-5"
+covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/index.rs", "conf/index.path",
+          "conf/index.service", "conf/systemd.service"]
+
+[check.speech-pi]
+tier = 4
+id = "T-M-6"
+covers = ["cheruby-docs/src/speech.rs", "cheruby-docs/src/tools.rs", "conf/speech.service",
+          "build/whisper-server.sh", "scripts/_common.sh"]
+
+[check.speech-desktop]
+tier = 4
+id = "T-M-7"
+covers = ["cheruby-docs/src/speech.rs", "config_panel.toml", "scripts/config"]
+
+[check.ocr]
+tier = 4
+id = "T-M-8"
+covers = ["cheruby-docs/src/ocr.rs", "cheruby-docs/src/text.rs", "config_panel.toml", "scripts/config"]
+
+[check.agent-edits]
+tier = 4
+id = "T-M-31"
+covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/serve.rs"]
+
+[check.backup-restore]
+tier = 4
+id = "T-P-2"
+disruptive = true
+covers = ["scripts/backup", "scripts/restore", "scripts/_common.sh"]
+
+[check.upgrade-settings]
+tier = 4
+id = "T-P-4"
+covers = ["cheruby-docs/src/settings.rs", "cheruby-docs/src/folders.rs", "config_panel.toml",
+          "scripts/config", "scripts/upgrade", "scripts/_common.sh"]
+
+[check.nextcloud]
+tier = 4
+id = "T-P-5"
+covers = ["cheruby-docs/src/nextcloud.rs", "config_panel.toml", "scripts/config", "scripts/_common.sh"]
+
+[check.schedule]
+tier = 4
+id = "T-P-6"
+covers = ["cheruby-docs/src/schedule.rs", "cheruby-docs/src/calendar.rs", "cheruby-docs/src/status.rs",
+          "cheruby-docs/src/index.rs", "config_panel.toml", "scripts/config"]
+
+[check.page]
+tier = 4
+id = "T-P-7"
+covers = ["cheruby-docs/src/web.rs", "cheruby-docs/assets/**", "conf/nginx.conf", "scripts/_common.sh"]
+
+[check.change-url]
+tier = 4
+id = "T-P-8"
+disruptive = true
+covers = ["scripts/change_url", "conf/nginx.conf", "scripts/_common.sh"]

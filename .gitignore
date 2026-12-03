@@ -2,3 +2,5 @@
 .claude/
 .venv/
 __pycache__/
+.checks.json
+.checks.json.tmp
