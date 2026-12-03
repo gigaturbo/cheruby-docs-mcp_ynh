@@ -41,6 +41,9 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
   a private set of queries (T-M-2).
 - `tests/check_server.py`: the offline check, on throwaway folders, with a
   stand-in embedding server and a stand-in Nextcloud.
+- `tests/checks.toml`: every check, its tier and the files it covers.
+  `tests/check_units.py` reads the units; `tests/live/` checks the installed
+  app (the sandbox, the MCP token, the portal).
 
 ## Architecture
 
@@ -84,15 +87,21 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
 
 ## Commands
 
-Before committing:
+The checks run themselves: tier 1 before each commit, tier 2 before each
+push (`.githooks/`), tier 3 after each install or upgrade (a Claude Code hook
+on this machine). By hand, from the repository root:
 
 ```bash
-(cd cheruby-docs && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && cargo audit)
-(cd cheruby-docs && cargo build --release)
+git config core.hooksPath .githooks          # once per clone
 uv venv .venv --python /usr/bin/python3 && uv pip install --python .venv/bin/python httpx
-.venv/bin/python tests/check_server.py
-for f in scripts/*; do bash -n "$f"; done
+python3 ~/.claude/skills/project-architecture/tools/checks.py status
+python3 ~/.claude/skills/project-architecture/tools/checks.py run --stale
+python3 ~/.claude/skills/project-architecture/tools/checks.py run mcp-token-rotate --allow-disruptive
+python3 ~/.claude/skills/project-architecture/tools/checks.py pass <check> "<result line>"
 ```
+
+Tier 3 needs passwordless sudo and the YunoHost user `portaltest`, whose
+password is in `/root/.config/portal-test/password`.
 
 The offline check loads PDFium from `../cheruby-docs-mcp-target/pdfium/`: unpack
 the manifest's `pdfium` source there once.
@@ -104,6 +113,13 @@ the source paths in panic messages name the home folder), check that
 `cheruby-docs-aarch64-linux` of a release `cheruby-docs-<version>`, then put
 its url and `sha256sum` in the manifest. The toolchain is rustup's, pinned
 by `cheruby-docs/rust-toolchain.toml`.
+
+## Exceptions to project-architecture
+
+A check is due when its fingerprint changes, not when the skill's table of
+files says so: `checks.py status` lists them, and `.checks.json` (untracked)
+keeps each one's last pass. A `T` item stays open in the backlog only for a
+tier-4 check that is due or never run. This is the pilot of F-P-16.
 
 ## Packaging
 
