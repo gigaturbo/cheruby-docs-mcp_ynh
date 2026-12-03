@@ -1205,6 +1205,7 @@ pub fn main(s: &Settings) -> Result<(), String> {
         &quiet,
         wanted,
         requests.as_ref().filter(|_| tools),
+        requests.as_ref().map(|r| &r.ocr),
     );
     // A run that failed before a user's first status write says so there,
     // or the page would show the run before as the last one.
@@ -1274,6 +1275,8 @@ fn run_all(
     quiet: &str,
     wanted: Option<&str>,
     requests: Option<&Requests>,
+    // Taken apart from requests: a Run now drops those but not the scans.
+    ocr: Option<&BTreeSet<String>>,
 ) -> Result<Option<String>, String> {
     let users = folders::load_folders(&s.folders_file, saved.as_ref().map_err(Clone::clone)?)?;
     let nextcloud = Nextcloud::from_env()?;
@@ -1415,7 +1418,7 @@ fn run_all(
         }
         // Scans are read after a full run that went to its end, embedded on the Pi.
         let whole = matches!(&result, Ok((counts, _)) if !counts.contains_key("paused"));
-        if whole && files.is_none() && requests.is_some_and(|r| r.ocr.contains(user)) {
+        if whole && files.is_none() && ocr.is_some_and(|o| o.contains(user)) {
             let run = Run {
                 db: &db,
                 embedder: &local,

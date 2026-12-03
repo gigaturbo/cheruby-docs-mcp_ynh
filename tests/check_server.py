@@ -1346,15 +1346,16 @@ def ocr_checks(base, env):
         f.write(PNG)
     write_folders(f"{base}/scans.json", {"alice": {"Scans": (scans, "local")}})
 
-    def run(name, ask=True, key=REMOTE_KEY, model="ollama/vision", busy=0, cut=False, loop=0):
+    def run(name, ask=True, key=REMOTE_KEY, model="ollama/vision", busy=0, cut=False, loop=0,
+            now=False, settings="open-settings.json"):
         index = f"{base}/ocr-{name}"
         os.makedirs(f"{index}/requests", exist_ok=True)
         if ask:
             with open(f"{index}/requests/ocr-alice.json", "w") as f:
-                json.dump({"user": "alice", "ocr": True}, f)
+                json.dump({"user": "alice", "ocr": True, **({"now": True} if now else {})}, f)
         REMOTE_OCR.update(calls=0, busy=busy, pictures=[], cut=cut, loop=loop)
         out = run_indexer({**env, "DOCS_INDEX_DIR": index, "DOCS_FOLDERS_FILE": f"{base}/scans.json",
-                           "DOCS_SETTINGS_FILE": f"{base}/open-settings.json",
+                           "DOCS_SETTINGS_FILE": f"{base}/{settings}",
                            "DOCS_REMOTE_URL": f"http://127.0.0.1:{REMOTE_PORT}",
                            "DOCS_OCR_MODEL": model, "DOCS_OCR_KEY": key})
         with open(f"{index}/alice.status.json") as f:
@@ -1401,6 +1402,11 @@ def ocr_checks(base, env):
     _, status, _, _, calls = run("none", key="")
     yield "without a key the desktop is never asked", status.get("ocr"), \
         calls == 0 and "No OCR model" in (status["ocr"]["note"] or "")
+    hour = time.localtime().tm_hour
+    write_settings(f"{base}/quiet-now.json", quiet=f"{hour:02}-{(hour + 2) % 24:02}")
+    _, status, _, _, calls = run("now", now=True, settings="quiet-now.json")
+    yield "Read scans now reads them in the quiet hours", (status.get("ocr"), calls), \
+        status.get("ocr", {}).get("read") == 4 and calls == 4 and status["answered"].get("ocr-alice") == "done"
 
 
 def panel_checks():
