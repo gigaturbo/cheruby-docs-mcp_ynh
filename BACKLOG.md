@@ -122,6 +122,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `B-M-33` fixed `medium` 2026-12-04 · the vision model looped at temperature 0 on a grid of one repeated word, a line of `=` and a page photographed sideways, until the length limit or Ollama's repeat check, and the page waited for another model for ever; such a page is now read again with `repeat_penalty` 1.15 and, unless the page's "Turn looping pages" says No, turned a quarter each way, the longest answer kept; the cache's loop failures are cleared once. Unreleased: 0.21.1
 - `T-P-7` done `playtest` 2026-12-03 at `6c92695` · on 0.21.0~ynh1: Read scans now on the Status tab in Chromium at 1280 and 390 wide, beside the two Run now, no console error; a click answered "A run has started.", the run then the OCR pass ran and answered done
 - `F-M-31` done `small` 2026-12-03 · "Read scans now" on the page's Status tab: an index run then the OCR pass at once, quiet hours lifted; a Run now no longer drops the night's pass when both are asked together. 0.21.0~ynh1
 - `F-P-16` done `medium` 2026-12-03 · checks declared in `tests/checks.toml` by tier, run by the git hooks and after each install, due again only when a file they cover changes; the pilot became the shared `testing` skill

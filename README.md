@@ -92,6 +92,9 @@ not confine the app, applied at once with no restart:
   default), or every run, the server taking over when the desktop fails.
   See below.
 - **Read scans**: when the waiting scans go to the desktop, as a cron line.
+- **Turn looping pages**: when the vision model repeats itself on a page, it
+  is read again with a penalty on repeating; with Yes (the default), also
+  turned a quarter each way, which reads a page photographed sideways.
 
 Status starts a run: "Run now", "Run now on the desktop", and "Read scans now".
 

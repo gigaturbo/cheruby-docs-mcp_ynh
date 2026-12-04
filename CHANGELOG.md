@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1~ynh1
+
+- [x] **FIX** a page the vision model repeats itself on is read again with a penalty on repeating, and turned a quarter each way; the longest answer is kept
+- [x] **FIX** the pages that failed that way before are read again once
+- [x] **FEAT** "Turn looping pages" on the page's Config tab: turning can be switched off
+
 ## 0.21.0~ynh1
 
 - [x] **FEAT** Read scans now, on the page's Status tab, runs the index then reads the waiting scans at once, even in the quiet hours
