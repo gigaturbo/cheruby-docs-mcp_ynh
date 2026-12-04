@@ -87,6 +87,7 @@ ul.lines{margin:0;padding-left:var(--s-5)}
 .search{display:flex;gap:var(--s-2);flex-wrap:wrap}
 .search input{flex:1 1 16em}
 .hit{border-top:1px solid var(--line);padding:var(--s-3) 0}
+.panel h3{margin:var(--s-3) 0 0;font-size:1rem;color:var(--main)}
 .hit h3{margin:0;font-size:1rem;color:var(--main)}
 .hit .when{color:var(--muted);font-size:.9rem}
 .hit p{margin:var(--s-2) 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:75ch}
@@ -101,7 +102,6 @@ ul.lines{margin:0;padding-left:var(--s-5)}
 .settings textarea{width:100%;min-height:5em;resize:vertical}
 .settings .row+.help{margin-top:calc(-1*var(--s-2))}
 .saved:empty{display:none}
-.settings h3{margin:var(--s-3) 0 0;font-size:1rem;color:var(--main)}
 [hidden]{display:none!important}
 @media (max-width:40em){
   .band{padding:var(--s-3) var(--s-3) 0}
@@ -135,18 +135,23 @@ ul.lines{margin:0;padding-left:var(--s-5)}
 
 <main class="panels" id="status" data-tab>
   <section class="panel">
-    <h2>Index runs</h2>
+    <h2>Runs</h2>
+    <h3>Index</h3>
     <ul class="lines" id="index"><li>Loading…</li></ul>
     <div class="actions">
       <button class="main" type="button" data-run="now">Run now</button>
       <button type="button" data-run="remote">Run now on the desktop</button>
-      <button type="button" data-run="ocr">Read scans now</button>
     </div>
     <p class="muted">A run at once, even in the quiet hours. Each run reads
     only the files that changed. On the desktop, its GPU embeds the passages;
-    the run stays here if the desktop does not answer. Read scans now runs,
-    then sends the scans waiting to the vision model on the desktop, which
-    is woken only when a page waits.</p>
+    the run stays here if the desktop does not answer.</p>
+    <h3>Scans (OCR)</h3>
+    <ul class="lines" id="scans"><li>Loading…</li></ul>
+    <div class="actions">
+      <button type="button" data-run="ocr">Read scans now</button>
+    </div>
+    <p class="muted">An index run first, then the scans waiting go to the
+    vision model on the desktop, which is woken only when a page waits.</p>
     <p class="saved" id="run-saved" aria-live="polite"></p>
   </section>
   <section class="panel">
@@ -391,6 +396,7 @@ async function refresh() {
     return;
   }
   $("index").innerHTML = s.index.map(line).join("");
+  $("scans").innerHTML = s.scans.map(line).join("");
   $("servers").innerHTML = server("Embedding, for search", s.embed) + server("Ranking of results", s.rerank)
     + server("Speech to text", s.speech);
   showEngines(s.engines);

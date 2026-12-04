@@ -109,6 +109,16 @@ pub fn render(status: &Map<String, Value>, state: &str, next: Option<&str>, unit
         said(&files)
     };
     lines.push(format!("- **The index holds**: {holds}."));
+    if let Some(next) = next {
+        lines.push(format!("- **Next run**: {next}"));
+    }
+    lines.join("\n")
+}
+
+/// The reading of scans, one "- **...**" each: how the last pass ended,
+/// when one was recorded, then next_ocr (when the next comes).
+pub fn scans(status: &Map<String, Value>, next_ocr: &str) -> String {
+    let mut lines = Vec::new();
     if let Some(pass) = status.get("ocr").filter(|v| v.is_object()) {
         let note = pass["note"]
             .as_str()
@@ -122,9 +132,7 @@ pub fn render(status: &Map<String, Value>, state: &str, next: Option<&str>, unit
             pass["waiting"]
         ));
     }
-    if let Some(next) = next {
-        lines.push(format!("- **Next run**: {next}"));
-    }
+    lines.push(format!("- **Next reading of scans**: {next_ocr}"));
     lines.join("\n")
 }
 
@@ -190,12 +198,12 @@ mod tests {
         let status = json!({"result": "done", "started": "a", "ended": "b",
                             "ocr": {"ended": "2026-11-28 22:04", "read": 3, "failed": 1, "waiting": 2,
                                     "note": "paused for the quiet hours 01-06."}});
-        assert!(
-            render(status.as_object().unwrap(), "inactive", None, "x").ends_with(
-                "- **Scans last read**: 2026-11-28 22:04, 3 pages read, 1 failed, 2 still waiting. \
-                 paused for the quiet hours 01-06."
-            )
+        assert_eq!(
+            scans(status.as_object().unwrap(), "Sat 2026-11-28 22:00"),
+            "- **Scans last read**: 2026-11-28 22:04, 3 pages read, 1 failed, 2 still waiting. \
+             paused for the quiet hours 01-06.\n- **Next reading of scans**: Sat 2026-11-28 22:00"
         );
+        assert!(!render(status.as_object().unwrap(), "inactive", None, "x").contains("Scans"));
     }
 
     #[test]

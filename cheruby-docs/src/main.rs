@@ -244,19 +244,9 @@ fn run(cli: Cli) -> Result<(), String> {
             let state = status::systemd(&format!("{unit}.service"), "ActiveState");
             let next = status::next_run(&settings, state == "activating");
             let watching = status::systemd(&format!("{unit}.path"), "ActiveState");
-            println!(
-                "{}",
-                status::render(
-                    &index::read_status(&index_dir.join(&user)),
-                    &state,
-                    Some(&next),
-                    &unit
-                )
-            );
-            println!(
-                "- **Next reading of scans**: {}",
-                status::next_ocr(&settings)
-            );
+            let run = index::read_status(&index_dir.join(&user));
+            println!("{}", status::render(&run, &state, Some(&next), &unit));
+            println!("{}", status::scans(&run, &status::next_ocr(&settings)));
             // run_index's requests wait for the path unit.
             if !watching.is_empty() && watching != "active" {
                 println!(

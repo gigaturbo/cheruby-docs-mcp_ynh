@@ -854,6 +854,9 @@ def page_checks(base):
     yield "page: and which are writable", s["folders"], \
         {f["label"]: f["writable"] for f in s["folders"]} == {"Documents": False, "Notes": True, "Cloud": True}
     yield "page: the embedding server answers", s, s["embed"] is True and not s["running"] and s["index"]
+    yield "page: Status lists the scans apart, with their next reading", s["scans"], \
+        s["scans"][-1].startswith("- **Next reading of scans**") \
+        and not any("Scans" in l or "reading of scans" in l for l in s["index"])
     import fcntl
     with open(f"{base}/index/run.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

@@ -240,6 +240,9 @@ async fn status_json(State(page): State<Page>) -> Json<Value> {
         "user": grant.user,
         "running": running,
         "index": lines.lines().collect::<Vec<_>>(),
+        "scans": status::scans(&run, &status::next_ocr(&ctx.live.settings))
+            .lines()
+            .collect::<Vec<_>>(),
         "embed": up(&docs.http, &docs.embed_url).await,
         "rerank": up(&docs.http, &docs.rerank_url).await,
         "speech": match &docs.speech {
