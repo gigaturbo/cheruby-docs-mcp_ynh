@@ -7,7 +7,7 @@ name = "Cheruby Docs"
 description.en = "MCP tools that let a user's AI agents list, find, read and search that user's folders, and write where allowed"
 description.fr = "Outils MCP : les agents IA d'un utilisateur listent, cherchent, lisent et fouillent ses dossiers, et écrivent là où c'est permis"
 
-version = "0.21.1~ynh1"
+version = "0.21.2~ynh1"
 
 maintainers = ["gigaturbo"]
 
@@ -52,8 +52,8 @@ ram.runtime = "4000M"
     # The tool server, the indexer and their commands, built from cheruby-docs/
     # on the Pi and published as a release of this repository.
     [resources.sources.cheruby_docs]
-    url = "https://github.com/gigaturbo/cheruby-docs-mcp_ynh/releases/download/cheruby-docs-0.21.1/cheruby-docs-aarch64-linux"
-    sha256 = "2fcb3d76045041c7cdb57a91b814528d292bdad9a9aef0c032d7b5a44e90dc4f"
+    url = "https://github.com/gigaturbo/cheruby-docs-mcp_ynh/releases/download/cheruby-docs-0.21.2/cheruby-docs-aarch64-linux"
+    sha256 = "068a5b3fdc096aaab8aaa54d97dc060dd749688cb62268fea7cc0df54cc97139"
     extract = false
     rename = "cheruby-docs"
 
