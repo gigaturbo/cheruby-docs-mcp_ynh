@@ -77,7 +77,8 @@ so a check with the schedule's period alerts when runs stop.
 ## The page
 
 The app's page, at its domain and path behind the portal, opens for the
-docs user only. Status shows the index runs, the servers and the folders;
+docs user only. Status shows the index runs and, apart, the reading of
+scans with its next time, then the servers and the folders;
 Search finds documents as the agents' search does. Config holds what does
 not confine the app, applied at once with no restart:
 

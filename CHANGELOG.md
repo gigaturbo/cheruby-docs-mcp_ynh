@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.2~ynh1
+
+- [x] **FEAT** the page's Status tab shows the reading of scans under its own subtitle, apart from the index runs, with the next reading
+
 ## 0.21.1~ynh1
 
 - [x] **FIX** a page the vision model repeats itself on is read again with a penalty on repeating, and turned a quarter each way; the longest answer is kept
