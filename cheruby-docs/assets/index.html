@@ -270,6 +270,19 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       panel, Index tab. Empty for never.</p>
       <p><strong>Next reading of scans</strong>: <span id="next-ocr">…</span></p>
       <div class="row">
+        <label for="ocr-turn">Turn looping pages</label>
+        <select id="ocr-turn" name="ocr-turn">
+          <option value="yes">Yes: also try them turned a quarter each way</option>
+          <option value="no">No: only try them again upright</option>
+        </select>
+      </div>
+      <p class="help">The vision model sometimes repeats itself on a page
+      until it is stopped: a line of <code>=</code>, a word written many
+      times, a page photographed sideways. Such a page is read again with a
+      penalty on repeating. With Yes, it is also read turned a quarter each
+      way, and the longest answer is kept: that reads a sideways photo, at
+      the cost of two more requests to the desktop for each such page.</p>
+      <div class="row">
         <label for="embed">Embed on the desktop</label>
         <select id="embed" name="embed">
           <option value="pi">Never: always on this server</option>
@@ -576,6 +589,7 @@ function showSettings(d) {
   $("ocr").value = saved.ocr;
   $("next-ocr").textContent = d.next_ocr;
   $("embed").value = saved.embed;
+  $("ocr-turn").value = saved.ocr_turn ? "yes" : "no";
   showCron();
   const sources = [...new Set([...d.sources, ...Object.keys(saved.filters)])];
   $("filters").innerHTML = sources.map(src => {
@@ -622,7 +636,7 @@ async function save(ev, out) {
   }
   const body = {schedule: $("schedule").value, cron: $("cron").value.trim(),
                 quiet: $("quiet").value.trim(), ocr: $("ocr").value.trim(),
-                embed: $("embed").value, filters};
+                ocr_turn: $("ocr-turn").value === "yes", embed: $("embed").value, filters};
   button.disabled = true;
   out.className = "saved";
   out.textContent = "Saving…";

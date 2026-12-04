@@ -63,7 +63,8 @@ REMOTE = {"calls": 0, "left": -1, "skew": False, "gone": 503}
 SPEECH_PORT = 18778
 SPEECH = {"languages": [], "parts": 0, "fail": False, "delay": 0}
 REMOTE_SPEECH = {"calls": 0, "busy": 0, "refuse": False}
-REMOTE_OCR = {"calls": 0, "busy": 0, "pictures": [], "cut": False, "loop": 0, "max_tokens": None}
+REMOTE_OCR = {"calls": 0, "busy": 0, "pictures": [], "cut": False, "loop": 0, "max_tokens": None,
+              "penalties": [], "sizes": []}
 PAGE_PORT = 18779
 PANEL_TOKEN = "p" * 48
 PAGE_ENV = {"DOCS_PAGE_PORT": str(PAGE_PORT), "DOCS_PANEL_TOKEN": PANEL_TOKEN}
@@ -276,6 +277,9 @@ class FakeRemote(FakeEmbedder):
                 self.end_headers()
                 return
             REMOTE_OCR["max_tokens"] = body.get("max_tokens")
+            url = body["messages"][0]["content"][1]["image_url"]["url"]
+            REMOTE_OCR["penalties"].append(body.get("repeat_penalty"))
+            REMOTE_OCR["sizes"].append(jpeg_size(base64.b64decode(url.split(",", 1)[1])))
             if REMOTE_OCR["loop"] > 0:
                 # What LiteLLM passes on when Ollama stops a model repeating itself.
                 REMOTE_OCR["loop"] -= 1
@@ -285,10 +289,12 @@ class FakeRemote(FakeEmbedder):
                 self.end_headers()
                 self.wfile.write(data)
                 return
-            REMOTE_OCR["pictures"].append(body["messages"][0]["content"][1]["image_url"]["url"][:23])
+            REMOTE_OCR["pictures"].append(url[:23])
+            # Shorter with the penalty, so a turned retry is the longest answer.
+            text = "Quittance" if body.get("repeat_penalty") else "Quittance de loyer numerisee"
             data = json.dumps({"choices": [{"finish_reason": "length" if REMOTE_OCR["cut"] else "stop",
                                "message": {"role": "assistant",
-                                           "content": "<think>une page</think>Quittance de loyer numerisee"}}]}).encode()
+                                           "content": f"<think>une page</think>{text}"}}]}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
@@ -502,7 +508,18 @@ def write_folders(path, folders):
         json.dump({user: {label: entry(*e) for label, e in entries.items()} for user, entries in folders.items()}, f)
 
 
-def write_settings(path, filters=None, schedule="never", quiet="", cron="", ocr="", embed=None):
+def jpeg_size(data):
+    """A JPEG's (width, height), from its frame header."""
+    i = 2
+    while i < len(data):
+        marker, length = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+        if 0xC0 <= marker <= 0xC3:
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        i += 2 + length
+    return None
+
+
+def write_settings(path, filters=None, schedule="never", quiet="", cron="", ocr="", embed=None, ocr_turn=None):
     """The page's settings: {source: (only, skip)}. Never by default, so no
     scheduled request lands in the middle of a check. No embed, as a file
     saved before the choice existed."""
@@ -510,6 +527,8 @@ def write_settings(path, filters=None, schedule="never", quiet="", cron="", ocr=
                 "filters": {src: {"only": o, "skip": k} for src, (o, k) in (filters or {}).items()}}
     if embed is not None:
         settings["embed"] = embed
+    if ocr_turn is not None:
+        settings["ocr_turn"] = ocr_turn
     with open(path, "w") as f:
         json.dump(settings, f)
 
@@ -1031,7 +1050,7 @@ def speech_checks(base):
 
 
 def settings_body(filters=FILTERS, **fields):
-    return {"schedule": "never", "cron": "", "quiet": "", "ocr": "", "embed": "demand",
+    return {"schedule": "never", "cron": "", "quiet": "", "ocr": "", "ocr_turn": True, "embed": "demand",
             "filters": {src: {"only": o, "skip": k} for src, (o, k) in filters.items()}, **fields}
 
 
@@ -1062,6 +1081,9 @@ def settings_checks(base, env):
     r = page("api/settings", body=settings_body(ocr="0 3 * * *", quiet="01-06"))
     yield "settings: scans in the quiet hours are kept, never coming", r.text[:200], \
         r.status_code == 200 and r.json()["next_ocr"].startswith("none: the quiet hours")
+    r = page("api/settings", body=settings_body(ocr_turn=False))
+    yield "settings: turning looping pages off is saved", r.text[:200], \
+        r.status_code == 200 and page("api/settings").json()["settings"]["ocr_turn"] is False
     r = page("api/settings", body=settings_body())
     yield "settings: reading scans off", r.text[:200], \
         r.status_code == 200 and r.json()["next_ocr"] == "none: reading scans is off."
@@ -1363,7 +1385,7 @@ def ocr_checks(base, env):
         if ask:
             with open(f"{index}/requests/ocr-alice.json", "w") as f:
                 json.dump({"user": "alice", "ocr": True, **({"now": True} if now else {})}, f)
-        REMOTE_OCR.update(calls=0, busy=busy, pictures=[], cut=cut, loop=loop)
+        REMOTE_OCR.update(calls=0, busy=busy, pictures=[], cut=cut, loop=loop, penalties=[], sizes=[])
         out = run_indexer({**env, "DOCS_INDEX_DIR": index, "DOCS_FOLDERS_FILE": f"{base}/scans.json",
                            "DOCS_SETTINGS_FILE": f"{base}/{settings}",
                            "DOCS_REMOTE_URL": f"http://127.0.0.1:{REMOTE_PORT}",
@@ -1402,13 +1424,25 @@ def ocr_checks(base, env):
         and calls == 1
     _, status, files, _, calls = run("cut", cut=True)
     yield "an answer cut at the length limit fails its page, not kept as empty", (status.get("ocr"), files), \
-        status["ocr"]["failed"] == 4 and status["ocr"]["read"] == 0 and files["Scans/image.png"][0] == "needs_ocr"
+        status["ocr"]["failed"] == 4 and status["ocr"]["read"] == 0 and files["Scans/image.png"][0] == "needs_ocr" \
+        and calls == 16
     _, status, _, _, calls = run("cut")
     yield "a page failed is not sent again to the same model", (status.get("ocr"), calls), calls == 0
     _, status, _, read, calls = run("loop", loop=1)
-    yield "a page the model loops on fails alone, at once, and the pass goes on", (status.get("ocr"), calls), \
-        status["ocr"]["failed"] == 1 and status["ocr"]["read"] == 3 and calls == 4 and status["ocr"]["note"] is None \
-        and REMOTE_OCR["max_tokens"] == 4096
+    sizes = REMOTE_OCR["sizes"]
+    yield "a page the model loops on is read again with a penalty and turned, the longest kept", \
+        (status.get("ocr"), calls, REMOTE_OCR["penalties"], sizes), \
+        status["ocr"]["failed"] == 0 and status["ocr"]["read"] == 4 and calls == 7 \
+        and REMOTE_OCR["penalties"][:4] == [None, 1.15, None, None] and sizes[1] == sizes[0] \
+        and sizes[2] == sizes[3] == sizes[0][::-1] and sizes[0][0] != sizes[0][1] \
+        and REMOTE_OCR["max_tokens"] == 4096 and read == every
+    _, status, _, _, calls = run("loops", loop=4)
+    yield "a page the model loops on every way fails alone, and the pass goes on", (status.get("ocr"), calls), \
+        status["ocr"]["failed"] == 1 and status["ocr"]["read"] == 3 and calls == 7 and status["ocr"]["note"] is None
+    write_settings(f"{base}/no-turn.json", ocr_turn=False)
+    _, status, _, _, calls = run("no-turn", loop=1, settings="no-turn.json")
+    yield "with turning off, a looping page is read again upright only", (status.get("ocr"), calls), \
+        status["ocr"]["read"] == 4 and calls == 5 and REMOTE_OCR["penalties"][:2] == [None, 1.15]
     _, status, _, _, calls = run("none", key="")
     yield "without a key the desktop is never asked", status.get("ocr"), \
         calls == 0 and "No OCR model" in (status["ocr"]["note"] or "")

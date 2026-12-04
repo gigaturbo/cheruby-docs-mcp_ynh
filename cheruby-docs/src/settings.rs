@@ -50,6 +50,9 @@ pub struct Settings {
     /// A cron line: when scans and images waiting are read on the desktop.
     /// Empty for never.
     pub ocr: String,
+    /// When the vision model loops on a page, also read it turned a quarter
+    /// each way and keep the longest answer (ocr::Reader::read_page).
+    pub ocr_turn: bool,
     /// Where index runs embed: pi, demand (Run now on the desktop only) or
     /// always (every full run, the Pi when the desktop fails).
     pub embed: String,
@@ -71,6 +74,7 @@ impl Default for Settings {
             quiet: "01-06".into(),
             filters: BTreeMap::new(),
             ocr: "0 22 * * *".into(),
+            ocr_turn: true,
             embed: "demand".into(),
         }
     }
@@ -322,6 +326,7 @@ mod tests {
         // A file saved before the choice existed embeds as before.
         let old: Settings = serde_json::from_str(r#"{"schedule": "6h"}"#).unwrap();
         assert_eq!(old.embed, "demand");
+        assert!(old.ocr_turn);
         assert!(refused(filtered(&["/"], &[])));
         assert!(refused(filtered(&[], &["a\nb"])));
         let mut other = filtered(&[], &[]);

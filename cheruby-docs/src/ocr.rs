@@ -32,6 +32,12 @@ const TIMEOUT: Duration = Duration::from_secs(300);
 /// About twice a dense page: a model repeating itself stops there, its page
 /// failed, instead of running into TIMEOUT.
 const MAX_TOKENS: u32 = 4096;
+/// Ollama's own option, which LiteLLM passes on: 1.15 read every looping page
+/// tried on 2026-12-04.
+const REPEAT_PENALTY: f64 = 1.15;
+/// The two ways a model looping on a page ends; read_page tries such a page again.
+const CUT: &str = "the answer was cut at the model's length limit.";
+const REPEATING: &str = "the model kept repeating itself on this page.";
 /// Refused before decoding: far above a page or a phone's photo.
 const MAX_IMAGE_SIDE: u32 = 20_000;
 const MAX_DECODE_BYTES: u64 = 256 << 20;
@@ -59,6 +65,15 @@ impl Cache {
         let db = Connection::open(path)?;
         db.busy_timeout(Duration::from_secs(10))?;
         db.execute_batch(SCHEMA)?;
+        // Once: pages failed on a loop before read_page tried them again (B-M-33)
+        // are read again by the same model.
+        if db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? == 0 {
+            db.execute(
+                "DELETE FROM pages WHERE error IN (?, ?)",
+                params![CUT, REPEATING],
+            )?;
+            db.execute_batch("PRAGMA user_version = 1")?;
+        }
         Ok(Cache { db })
     }
 
@@ -137,9 +152,9 @@ pub fn jpeg(picture: DynamicImage) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// An image file's bytes as jpeg() sends them. Its size is judged from its
-/// header, so a small file that unpacks into gigabytes is refused unread.
-pub fn image_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
+/// An image file's bytes as a picture, upright by its EXIF. Its size is judged
+/// from its header, so a small file that unpacks into gigabytes is refused unread.
+pub fn image_picture(data: &[u8]) -> Result<DynamicImage, String> {
     let mut reader = ImageReader::new(Cursor::new(data))
         .with_guessed_format()
         .map_err(|e| e.to_string())?;
@@ -154,14 +169,16 @@ pub fn image_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
     let turn = decoder.orientation().map_err(unreadable)?;
     let mut picture = DynamicImage::from_decoder(decoder).map_err(unreadable)?;
     picture.apply_orientation(turn);
-    jpeg(picture)
+    Ok(picture)
 }
 
-/// Why a page was not read: this page only, or the pass stops and every
-/// page waits for the next one.
+/// Why a page was not read: this page only, the model looping on this page
+/// (read_page tries it again), or the pass stops and every page waits for
+/// the next one.
 #[derive(Debug, PartialEq)]
 pub enum Failure {
     Page(String),
+    Loop(String),
     Stop(String),
 }
 
@@ -170,15 +187,18 @@ pub struct Reader {
     url: String,
     pub model: String,
     key: String,
+    /// After a loop, also read the page turned a quarter each way (the page's `ocr_turn`).
+    turn: bool,
     http: reqwest::blocking::Client,
 }
 
 impl Reader {
-    pub fn new(url: &str, model: &str, key: &str) -> Reader {
+    pub fn new(url: &str, model: &str, key: &str, turn: bool) -> Reader {
         Reader {
             url: format!("{}/v1/chat/completions", url.trim_end_matches('/')),
             model: model.into(),
             key: key.into(),
+            turn,
             http: reqwest::blocking::Client::builder()
                 .timeout(TIMEOUT)
                 .no_proxy()
@@ -187,10 +207,58 @@ impl Reader {
         }
     }
 
-    /// The text of one JPEG, retried while the desktop wakes.
-    pub fn read(&self, jpeg: &[u8]) -> Result<String, Failure> {
+    /// The text of one page. When the model loops on it, the page is read
+    /// again upright with a repeat penalty and, with `turn`, a quarter turned
+    /// each way; the longest answer that ends is kept. A grid of the same
+    /// word or a line of `=` loops at temperature 0 and reads whole with the
+    /// penalty; a page photographed sideways loops and reads whole turned,
+    /// but with the penalty the model makes up dates and places. The model
+    /// cannot say which way is up, and turned the wrong way it may end with
+    /// made-up text, shorter than the page's (measured on 2026-12-04, B-M-33).
+    /// The penalty is never the first try: it makes the model swap in
+    /// synonyms for words handwriting repeats.
+    pub fn read_page(&self, picture: &DynamicImage) -> Result<String, Failure> {
+        let send = |p: DynamicImage, extra: Value| {
+            jpeg(p)
+                .map_err(Failure::Page)
+                .and_then(|j| self.read(&j, extra))
+        };
+        let looped = match send(picture.clone(), json!({})) {
+            Err(Failure::Loop(why)) => why,
+            answer => return answer,
+        };
+        let mut tries = vec![(picture.clone(), json!({"repeat_penalty": REPEAT_PENALTY}))];
+        if self.turn {
+            tries.push((picture.rotate90(), json!({})));
+            tries.push((picture.rotate270(), json!({})));
+        }
+        let mut best: Option<String> = None;
+        for (p, extra) in tries {
+            match send(p, extra) {
+                Ok(text)
+                    if best
+                        .as_ref()
+                        .is_none_or(|b| text.chars().count() > b.chars().count()) =>
+                {
+                    best = Some(text)
+                }
+                Err(Failure::Stop(why)) => return Err(Failure::Stop(why)),
+                _ => {}
+            }
+        }
+        best.ok_or_else(|| {
+            let how = if self.turn { ", and turned" } else { "" };
+            Failure::Page(format!(
+                "{looped} So it did again with a repeat penalty{how}."
+            ))
+        })
+    }
+
+    /// The text of one JPEG, retried while the desktop wakes. `extra` joins
+    /// the request's fields.
+    fn read(&self, jpeg: &[u8], extra: Value) -> Result<String, Failure> {
         let picture = base64::engine::general_purpose::STANDARD.encode(jpeg);
-        let body = json!({
+        let mut body = json!({
             "model": self.model,
             "temperature": 0,
             "max_tokens": MAX_TOKENS,
@@ -199,6 +267,9 @@ impl Reader {
                 {"type": "image_url", "image_url": {"url": format!("data:image/jpeg;base64,{picture}")}},
             ]}],
         });
+        if let (Some(body), Value::Object(extra)) = (body.as_object_mut(), extra) {
+            body.extend(extra);
+        }
         let until = Instant::now() + RETRY_FOR;
         loop {
             let sent = self
@@ -214,9 +285,7 @@ impl Reader {
                     let choice = &answer["choices"][0];
                     // Cut short, an answer would be kept as the page's whole text.
                     if choice["finish_reason"] == "length" {
-                        return Err(Failure::Page(
-                            "the answer was cut at the model's length limit.".into(),
-                        ));
+                        return Err(Failure::Loop(CUT.into()));
                     }
                     return match choice["message"]["content"].as_str() {
                         Some(text)
@@ -235,9 +304,7 @@ impl Reader {
                     // Ollama stops a model repeating itself with a 500: this page's
                     // fault, not a desktop waking. Only the body says which.
                     500 if resp.text().is_ok_and(|t| t.contains("repeat limit")) => {
-                        return Err(Failure::Page(
-                            "the model kept repeating itself on this page.".into(),
-                        ));
+                        return Err(Failure::Loop(REPEATING.into()));
                     }
                     code @ (401 | 403) => {
                         return Err(Failure::Stop(format!(
@@ -315,6 +382,31 @@ mod tests {
     }
 
     #[test]
+    fn pages_failed_on_a_loop_are_read_again_once() {
+        let dir = std::env::temp_dir().join(format!("ocr-loops-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("alice.ocr.sqlite");
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch(SCHEMA).unwrap();
+        for (page, error) in [(1, CUT), (2, REPEATING), (3, "no answer within 300 s.")] {
+            old.execute(
+                "INSERT INTO pages VALUES ('abc', ?, NULL, 'qwen3-vl', '2026-11-29 22:01', ?)",
+                params![page, error],
+            )
+            .unwrap();
+        }
+        drop(old);
+        let cache = Cache::open(&path).unwrap();
+        assert!(cache.pending("abc", 1, "qwen3-vl"));
+        assert!(cache.pending("abc", 2, "qwen3-vl"));
+        assert!(!cache.pending("abc", 3, "qwen3-vl"));
+        cache.keep("abc", 1, "qwen3-vl", &Err(CUT.into())).unwrap();
+        drop(cache);
+        assert!(!Cache::open(&path).unwrap().pending("abc", 1, "qwen3-vl"));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn pictures_are_sent_small_and_bombs_refused() {
         let big = DynamicImage::new_rgba8(4000, 1000);
         let sent = image::load_from_memory(&jpeg(big).unwrap()).unwrap();
@@ -326,7 +418,7 @@ mod tests {
             .unwrap();
         png[16..20].copy_from_slice(&100_000u32.to_be_bytes());
         png[20..24].copy_from_slice(&100_000u32.to_be_bytes());
-        assert!(image_jpeg(&png).is_err());
+        assert!(image_picture(&png).is_err());
     }
 
     #[test]

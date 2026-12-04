@@ -851,15 +851,14 @@ fn read_scans(
             // One page drawn at a time; a reader's bug fails that page only.
             let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 if image {
-                    ocr::image_jpeg(&data)
+                    ocr::image_picture(&data)
                 } else {
                     pdf_render(std::io::Cursor::new(data.clone()), n, ocr::SIDE as i32)
-                        .and_then(ocr::jpeg)
                 }
             }))
             .unwrap_or_else(|_| Err("the reader stopped on this page.".into()));
             let answer = match (drawn, reader) {
-                (Ok(jpeg), Some(reader)) => reader.read(&jpeg),
+                (Ok(picture), Some(reader)) => reader.read_page(&picture),
                 (Err(e), _) => Err(ocr::Failure::Page(e)),
                 (Ok(_), None) => break,
             };
@@ -868,7 +867,7 @@ fn read_scans(
                     cache.keep(&digest, n, model, &Ok(text))?;
                     read += 1;
                 }
-                Err(ocr::Failure::Page(e)) => {
+                Err(ocr::Failure::Page(e) | ocr::Failure::Loop(e)) => {
                     eprintln!("{shown}, page {n}: {e}");
                     cache.keep(&digest, n, model, &Err(e))?;
                     failed += 1;
@@ -1299,8 +1298,9 @@ fn run_all(
     let remote = s.remote();
     let started = Instant::now();
     // None until a model and a key are saved.
+    let turn = saved.as_ref().is_ok_and(|v| v.ocr_turn);
     let reader = (!s.ocr_model.is_empty() && !s.ocr_key.is_empty())
-        .then(|| ocr::Reader::new(&s.remote_url, &s.ocr_model, &s.ocr_key));
+        .then(|| ocr::Reader::new(&s.remote_url, &s.ocr_model, &s.ocr_key, turn));
     if !local.wait_ready() {
         return Err("the embedding server does not answer.".into());
     }
