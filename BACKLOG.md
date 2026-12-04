@@ -55,14 +55,6 @@ transcript's segments.
 
 ## Tests
 
-### T-M-8 · scans are read by the vision model and found by search
-
-`todo` `playtest` `filed 2026-11-28`
-
-**Last:** 2026-12-03 at `6c92695`, on 0.21.0~ynh1: Read scans now from the page asked an index run and the OCR pass, answered done, the quiet hours aside; the pass read 0 pages, the 3 still waiting all failed with `docs-ocr` on 2026-11-29 (2 cut at the length limit, 1 looping), so the desktop was not asked. Before, 2026-11-28 at `84bdf65`: see Closed.
-
-**Check:** the skill's T-M-8, with a new scan, so a page is read.
-
 ### T-P-2 · backup and restore keep the tokens
 
 `todo` `playtest` `filed 2026-12-03`
@@ -153,7 +145,7 @@ logged-in user who is not the docs user, at the current path.
 - `F-P-13` done `medium` 2026-11-28 · the page's "Embed on the desktop" sends no run, Run now on the desktop only, or every full run to the remote server; the check passages wait for a run's first passage, so a run with nothing new never wakes the desktop, and a `run_index` of a few files stays on the Pi. The "Allowed remote host" for another machine was dropped: Whoopy on loopback already reaches the desktop (0.19.0~ynh1)
 - `B-P-10` closed 2026-11-28 · cargo builds into `../cheruby-docs-mcp-target` (set in `cheruby-docs/.cargo/config.toml`); the upgrade copied a 132 MB folder instead of 7.9 GB, in about a second, and took 43 s in all
 - `B-M-8` wontfix 2026-11-28 · voice detection took minutes per part for one evening, then recovered on its own with no cause found and has not come back
-- `T-M-8` done `playtest` 2026-11-28 at `84bdf65` · on 0.18.1~ynh1 with `ollama/qwen3-vl-8b-48k:latest`: the page's time left the request each time; 116 pages read, clean French with its layout, files waiting for OCR 89 to 2; a looping page fails alone (B-M-9); four questions aimed at scans found one first or second, from the vision model's text only; a second pass read nothing; Rebuild then the scheduled run (no Run now) brought back 427 indexed and 2 waiting from the cache, its 119 pages unchanged, nothing sent to the desktop; the key in no log. qwen3.5-9B read alike but cut 4 of 12 pages and took 110 s a page against 25: qwen3-vl kept
+- `T-M-8` done `playtest` 2026-12-04 at `123ba64` · on 0.21.1~ynh1 with `docs-ocr`: the three pages that looped since 2026-11-29 were cleared once from the cache and read (OCR read 4 pages, 0 failed, 0 waiting); `lettre_2` p3 holds its grid of bisous and the closing line, the two certificates, the sideways photo among them, come 1st and 3rd for a certificate question, the letter's page 1st for a descriptive one, though not for its closing line alone. Before, 2026-11-28 at `84bdf65` on 0.18.1~ynh1: 116 pages read, looping pages failed alone (B-M-9), qwen3-vl kept over qwen3.5-9B.
 - `B-M-9` closed 2026-11-28 · a page qwen3-vl repeats itself on no longer stops the reading of scans: Ollama's "token repeat limit" 500 fails that page alone instead of being retried as a desktop waking, and `max_tokens` 4096 ends a loop before the 300 s timeout (0.18.1~ynh1)
 - `F-M-6` done `medium` 2026-11-28 · scans, the pages without text of PDFs, and images read by a vision model on the desktop through Whoopy at the time the page sets ("Read scans", 22:00 by default), after an index run, and indexed on the Pi; what is read is kept by file sha256 and page in `<user>.ocr.sqlite`, so Rebuild and a new embedding model keep it; the desktop is asked nothing when nothing waits (0.18.0~ynh1)
 - `T-M-7` done `playtest` 2026-11-28 at `32f5771` · on 0.17.0~ynh2, on Whoopy's `froaky-speaches/*` route (B-P-9), faster-whisper-medium: the 17:26 Bouygues call in 71 s, then from asleep (`froaky suspend`) in 60 s, the header naming the model; the model set to the old `speaches/...` name got a 403 and left the whole 16:50 ZOOM0001 to the Pi (3 min 40 s), the header naming the model, then set back; with the desktop unplugged a 503 left it to the Pi in 8 min; the key in neither `yunohost-cli.log`'s new lines, the 5 operation logs since nor the journal. The forced-language runs left `en` transcripts of both recordings in the cache
