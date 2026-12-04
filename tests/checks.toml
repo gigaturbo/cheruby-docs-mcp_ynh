@@ -32,7 +32,8 @@ covers = ["cheruby-docs/Cargo.lock"]
 [check.offline]
 tier = 2
 id = "T-M-1"
-run = "(cd cheruby-docs && cargo build --release) && .venv/bin/python tests/check_server.py"
+# Same flags as a release build: this writes the binary a release uploads.
+run = '(cd cheruby-docs && RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --release) && .venv/bin/python tests/check_server.py'
 covers = ["cheruby-docs/src/**", "cheruby-docs/assets/**", "cheruby-docs/Cargo.*"]
 
 # Tier 3: the installed app, read-only unless marked disruptive.
