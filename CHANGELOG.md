@@ -3,6 +3,7 @@
 ## 0.21.3~ynh1
 
 - [x] **FIX** a write the folder's permissions refuse names the folder or file that blocks it and asks for the admin, instead of "Permission denied"
+- [x] **FIX** serde_json 1.0.157: a deeply nested request can no longer overflow the stack (RUSTSEC-2026-0650)
 
 ## 0.21.2~ynh1
 
