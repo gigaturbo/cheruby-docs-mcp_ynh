@@ -114,6 +114,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `B-M-34` fixed `low` 2026-12-08 · a write refused by the folder's modes said only "Permission denied", and an agent with a shell wrote the file as root instead; it now names the folder or file that blocks by its tool path, says it lacks group write (chmod g+w), sends the agent to the admin and tells it not to write another way. Nextcloud's 403 says the same without chmod. 0.21.3~ynh1
 - `B-M-33` fixed `medium` 2026-12-04 · the vision model looped at temperature 0 on a grid of one repeated word, a line of `=` and a page photographed sideways, until the length limit or Ollama's repeat check, and the page waited for another model for ever; such a page is now read again with `repeat_penalty` 1.15 and, unless the page's "Turn looping pages" says No, turned a quarter each way, the longest answer kept; the cache's loop failures are cleared once. 0.21.1~ynh1
 - `T-P-7` done `playtest` 2026-12-05 at `d991f72` · on 0.21.2~ynh1: the live Status tab in Chromium at 1366 and 390 wide, `check_page.py` 0 faults; the Runs panel shows Index and Scans (OCR) under their own subtitles, with live data in both. Before, 2026-12-03 on 0.21.0~ynh1: Read scans now beside the two Run now, a click started the run then the OCR pass, which answered done
 - `F-M-31` done `small` 2026-12-03 · "Read scans now" on the page's Status tab: an index run then the OCR pass at once, quiet hours lifted; a Run now no longer drops the night's pass when both are asked together. 0.21.0~ynh1

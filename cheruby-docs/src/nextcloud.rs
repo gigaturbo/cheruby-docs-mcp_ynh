@@ -329,7 +329,9 @@ impl Nextcloud {
         let code = resp.status().as_u16();
         if code == 403 {
             return Err(Error::User(
-                "Nextcloud does not let the app's account change it.".into(),
+                "Nextcloud does not let this server's account change it. Ask the user to have \
+                 the admin give that account write access. Do not write it another way."
+                    .into(),
             ));
         }
         // A lock no client can write past: Text keeps one on every file opened

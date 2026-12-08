@@ -20,7 +20,7 @@ use nix::{
     errno::Errno,
     fcntl::{AtFlags, OFlag, RenameFlags, openat, renameat2},
     sys::stat::{Mode, fstat, fstatat, mkdirat},
-    unistd::{Gid, UnlinkatFlags, fchown, unlinkat},
+    unistd::{AccessFlags, Gid, UnlinkatFlags, faccessat, fchown, unlinkat},
 };
 use serde_json::Value;
 
@@ -83,6 +83,25 @@ impl From<io::Error> for Error {
 impl From<Errno> for Error {
     fn from(e: Errno) -> Self {
         Error::from(io::Error::from(e))
+    }
+}
+
+/// A write's OS error, with what refused it named by its tool path `shown`
+/// when it is a permission. Never the real path, the source or the group,
+/// and the agent is told not to go around it: one with a shell once wrote
+/// the file as root.
+fn write_refused(shown: &str, e: Errno) -> Error {
+    match e {
+        Errno::EACCES | Errno::EPERM => Error::User(format!(
+            "{shown} is read-only for this server: it lacks group write permission. \
+             Ask the user to have the server's admin make it group-writable (chmod g+w). \
+             Do not write it another way."
+        )),
+        Errno::EROFS => Error::User(format!(
+            "{shown} is not mounted writable on this server. \
+             Ask the user to have the server's admin check the app's configuration."
+        )),
+        e => e.into(),
     }
 }
 
@@ -679,9 +698,12 @@ impl<'a> Tree<'a> {
                 Err(Errno::ELOOP) => {
                     return Err(Error::User("is a link; it is not replaced.".into()));
                 }
-                Err(e) => return Err(e.into()),
+                Err(e) => return Err(write_refused(&shown, e)),
             },
-            Err(e) => return Err(e.into()),
+            Err(e) => {
+                let up = shown.rsplit_once('/').map_or(label, |(up, _)| up);
+                return Err(write_refused(up, e));
+            }
         };
         let st = fstat(&fd)?;
         if st.st_mode & libc_s_ifmt() != libc_s_ifreg() {
@@ -857,7 +879,22 @@ impl Tree<'_> {
             Err(Errno::EEXIST) => Err(Error::User(format!(
                 "{shown} already exists; nothing is replaced."
             ))),
-            Err(e) => Err(e.into()),
+            // Name the folder that refuses, the source's when neither test
+            // does (a sticky folder refuses the file, not the folder).
+            Err(e) => {
+                let writable =
+                    |fd: &OwnedFd| faccessat(fd, ".", AccessFlags::W_OK, AtFlags::empty()).is_ok();
+                let up = if writable(&src) && !writable(&dst) {
+                    to_up
+                } else {
+                    from_up
+                };
+                let up = std::iter::once(label)
+                    .chain(up.iter().map(String::as_str))
+                    .collect::<Vec<_>>()
+                    .join("/");
+                Err(write_refused(&up, e))
+            }
         }
     }
 }
@@ -885,7 +922,7 @@ fn open_folders(
             made = match mkdirat(&d, name.as_str(), Mode::from_bits_truncate(0o770)) {
                 Ok(()) => true,
                 Err(Errno::EEXIST) => false,
-                Err(e) => return Err(e.into()),
+                Err(e) => return Err(write_refused(&shown_upto(n), e)),
             };
         }
         let flags = OFlag::O_RDONLY | OFlag::O_DIRECTORY | OFlag::O_NOFOLLOW | OFlag::O_CLOEXEC;

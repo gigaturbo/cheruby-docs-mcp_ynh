@@ -29,6 +29,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -53,7 +54,7 @@ RERANK = {"favour": None, "down": False, "docs": []}
 DAV_PORT = 18773
 DAV_PASSWORD = "n" * 72
 DAV_LOG = []
-DAV = {"root": "", "down": False, "fail": None, "locked": set(), "bob": ""}
+DAV = {"root": "", "down": False, "fail": None, "locked": set(), "readonly": set(), "bob": ""}
 BIN = os.environ.get("DOCS_BIN", "../cheruby-docs-mcp-target/release/cheruby-docs")
 PDFIUM = os.environ.get("DOCS_PDFIUM", "../cheruby-docs-mcp-target/pdfium/lib/libpdfium.so")
 EMBEDDED = []
@@ -446,6 +447,10 @@ class FakeNextcloud(BaseHTTPRequestHandler):
         if real is None:
             return
         if self.locked():
+            return
+        if urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)[len(self.base):] in DAV["readonly"]:
+            self.send_response(403)
+            self.end_headers()
             return
         existed = os.path.exists(real)
         with open(real, "wb") as f:
@@ -1592,6 +1597,46 @@ def write_checks(base):
     yield from move_checks(base)
 
 
+def permission_checks(base):
+    """A write the folder's modes refuse names what blocks it by its tool path,
+    never the real one. Root ignores modes, so these need an ordinary user."""
+    if os.geteuid() == 0:
+        return
+    notes = f"{base}/notes"
+    os.makedirs(f"{notes}/Fige")
+    with open(f"{notes}/Fige/ancien.md", "w") as f:
+        f.write("figé")
+    os.chmod(f"{notes}/Fige/ancien.md", 0o444)
+    os.chmod(f"{notes}/Fige", 0o555)
+    folder = ("Notes/Fige is read-only for this server", "lacks group write", "chmod g+w",
+              "Do not write it another way")
+    file = ("Notes/Fige/ancien.md is read-only for this server",) + folder[1:]
+    results = []
+    for name, call_args, needles in [
+            ("a new file in a folder without write", ("write_file", dict(path="Notes/Fige/neuf.md", content="x")),
+             folder),
+            ("a folder in it", ("create_folder", dict(path="Notes/Fige/Sous")), folder),
+            ("a file whose folder it must make", ("write_file", dict(path="Notes/Fige/Sous/x.md", content="x")),
+             folder),
+            ("a file without write", ("write_file", dict(path="Notes/Fige/ancien.md", content="x")), file),
+            ("edit_file on it", ("edit_file", dict(path="Notes/Fige/ancien.md", old="figé", new="x")),
+             ("Not changed: ",) + file),
+            ("a move out of it", ("move_file", dict(source="Notes/Fige/ancien.md", destination="Notes/ancien.md")),
+             folder),
+            ("a move into it", ("move_file", dict(source="Notes/long.md", destination="Notes/Fige/long.md")),
+             folder)]:
+        result = tool(call_args[0], **call_args[1])
+        results.append(result)
+        yield f"permission: {name} names what blocks", result, error_with(*needles)(result)
+    yield "permission: no real path and no OS text", None, \
+        not any(base in r[1] or "Permission denied" in r[1] for r in results)
+    yield "permission: nothing changed", sorted(os.listdir(f"{notes}/Fige")), \
+        os.listdir(f"{notes}/Fige") == ["ancien.md"] and open(f"{notes}/Fige/ancien.md").read() == "figé" \
+        and os.path.isfile(f"{notes}/long.md")
+    os.chmod(f"{notes}/Fige", 0o755)
+    shutil.rmtree(f"{notes}/Fige")
+
+
 def move_checks(base):
     """move_file on disk and in Nextcloud, after write_checks, which made the files."""
     notes, cloud = f"{base}/notes", f"{base}/nextcloud/Partage"
@@ -1646,6 +1691,12 @@ def move_checks(base):
     result = tool("move_file", source="Cloud/compte-rendu.md", destination="Cloud/cr.md")
     yield "and is not moved", result, error_with("Text editor")(result)
     DAV["locked"] = set()
+    DAV["readonly"] = {"/Partage/compte-rendu.md"}
+    result = tool("write_file", path="Cloud/compte-rendu.md", content="x")
+    yield "a Nextcloud refusal asks for the admin", result, \
+        error_with("does not let this server's account change it", "Do not write it another way")(result)
+    DAV["readonly"] = set()
+    yield from permission_checks(base)
     # Back where the checks after these expect them.
     os.remove(f"{notes}/interne.md")
     for source, destination in [("Notes/Projets/idees.md", "Notes/idees.md"), ("Notes/Potager", "Notes/Jardin"),
