@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.3~ynh1
+
+- [x] **FIX** a write the folder's permissions refuse names the folder or file that blocks it and asks for the admin, instead of "Permission denied"
+
 ## 0.21.2~ynh1
 
 - [x] **FEAT** the page's Status tab shows the reading of scans under its own subtitle, apart from the index runs, with the next reading
