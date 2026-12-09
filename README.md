@@ -20,7 +20,7 @@ through an MCP gateway.
 - `run_index`: an index run of some files or of everything, so search finds
   what changed.
 - `transcribe_file`: the text of a recording, with its times, transcribed
-  on the server or on the desktop's GPU.
+  locally or on a remote server's GPU.
 
 Each tool, its arguments and its limits: [MCP tools](doc/mcp.md).
 
@@ -32,7 +32,7 @@ portal:
 - **Status**: how the last index run went and what the index holds, whether
   the embedding and ranking servers answer, and which folders can be read
   or written. "Run now" starts a run at once, even in the quiet hours,
-  "Run now on the desktop" has the desktop embed it, and "Read scans now"
+  "Run now on the remote server" has the remote server embed it, and "Read scans now"
   follows the run with the reading of the waiting scans.
 - **Search**: the same search as `search_documents`, the best passage of
   each file.
@@ -45,7 +45,7 @@ Paths start with a folder's label, such as `Documents/Factures`.
 
 The install asks for one user. The rest is in the config panel, in three
 tabs: Access (the user, the MCP token, the folders), Index (the embedding
-model, the desktop server, reading scans, monitoring, Rebuild) and Speech.
+model, the remote server, reading scans, monitoring, Rebuild) and Speech.
 
 The folders come from three sources, each turned on or off:
 
@@ -89,15 +89,15 @@ not confine the app, applied at once with no restart:
 - **Filters**: per source, "Only these files" and "Leave out" patterns, such
   as `*.pdf`, `Archives` or `Documents/Old`. What they leave out cannot be
   listed, found, read or searched.
-- **Embed on the desktop**: never, with "Run now on the desktop" only (the
-  default), or every run, the server taking over when the desktop fails.
+- **Embed on the remote server**: never, with "Run now on the remote server"
+  only (the default), or every run, done locally when the remote server fails.
   See below.
-- **Read scans**: when the waiting scans go to the desktop, as a cron line.
+- **Read scans**: when the waiting scans go to the remote server, as a cron line.
 - **Turn looping pages**: when the vision model repeats itself on a page, it
   is read again with a penalty on repeating; with Yes (the default), also
   turned a quarter each way, which reads a page photographed sideways.
 
-Status starts a run: "Run now", "Run now on the desktop", and "Read scans now".
+Status starts a run: "Run now", "Run now on the remote server", and "Read scans now".
 
 They are kept in `/var/lib/cheruby-docs-mcp/settings.json`, backed up with
 the app.
@@ -108,28 +108,28 @@ each in a Q8 and a smaller Q4. Only the chosen one is downloaded. A change
 makes the next run read every file again; until then search matches
 keywords only.
 
-"Desktop server", on the Index tab, is the address of an OpenAI-compatible
+"Remote server", on the Index tab, is the address of an OpenAI-compatible
 server on this one (an AI gateway, for example) that reaches another
 machine's GPU. Embedding, reading scans and speech each go through it with
 their own model and a key allowed that model only.
 
-"Run now on the desktop", on the page's Status tab, is for a first index of
-many files, which takes hours on the server. It reads the files on the
-server but has the desktop turn the passages into vectors. Under "Desktop
+"Run now on the remote server", on the page's Status tab, is for a first
+index of many files, which takes hours locally. It reads the files locally
+but has the remote server turn the passages into vectors. Under "Remote
 embedding", give the model as that server names it and a key. Search still
-turns each question into a vector on the server, so the run first does about
-20 passages both ways and keeps to the server unless they agree. When that
-server stops answering, the run carries on on the server. "Embed on the
-desktop" on the app's page can send every run there too: a run with nothing
-new never wakes the desktop, one with new files does, and a `run_index` of a
-few files stays on the server.
+turns each question into a vector locally, so the run first does about 20
+passages both ways and stays local unless they agree. When the remote
+server stops answering, the run carries on locally. "Embed on the remote
+server" on the app's page can send every run there too: a run with nothing
+new never wakes the remote server, one with new files does, and a
+`run_index` of a few files stays local.
 
 "Reading scans" makes scanned PDFs, the pages without text of other PDFs,
 and images searchable. Every day at the time set on the app's page (22:00
 by default), after an index run, the pages waiting go to a vision model on
-the desktop through the same server, and what it reads is indexed here.
+the remote server, and what it reads is indexed locally.
 Give the model as that server names it, best an alias kept for this job
-such as `docs-ocr`, and a key allowed that model only. The desktop is woken only when a page waits, and what is read is
+such as `docs-ocr`, and a key allowed that model only. The remote server is woken only when a page waits, and what is read is
 kept, so a Rebuild or a new embedding model never sends a page again.
 
 The Speech tab picks whisper small (the default), which does an hour of
@@ -137,11 +137,11 @@ speech in about 15 minutes on the Pi 5, or large-v3-turbo, which takes
 about an hour for an hour but gets the punctuation, the capitals and more
 of the words right. Both come
 from whisper.cpp, built for the Pi 5 by this repository, with Silero VAD to
-skip the silences; ffmpeg decodes the recordings. "Use the desktop" lets
-transcriptions go to the desktop's GPU through the same server, never, on
-request or always: give the speech model as it names it (an alias such as
-`docs-transcribe`) and a key allowed that model only. A desktop that does not wake
-within three minutes leaves the rest to the server. The models take about
+skip the silences; ffmpeg decodes the recordings. "Use the remote server"
+lets transcriptions go to the remote server's GPU, never, on request or
+always: give the speech model as it names it (an alias such as
+`docs-transcribe`) and a key allowed that model only. A remote server that
+does not wake within three minutes leaves the rest to be done locally. The models take about
 0.6 GB of memory for small and 1.2 GB for large-v3-turbo.
 
 The server listens on `http://127.0.0.1:<port>/mcp` (Streamable HTTP).
@@ -180,5 +180,5 @@ Each command that does what a tool does is named beside it.
   user and its folders' groups, as the service runs.
 - **`run-index [path...]`**: asks for an index run, as `run_index` does.
 - **`status`**: the index runs, as the panel shows them.
-- **`check-desktop`**: whether the desktop's vectors, through the remote server, agree
-  with the server's, without starting a run.
+- **`check-remote`**: whether the remote server's vectors agree with the
+  local ones, without starting a run.

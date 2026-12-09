@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0~ynh1
+
+- [x] **FEAT** the tools, page, panel and docs say "local" and "remote" instead of naming the machines
+- [x] **FEAT** `transcribe_file`'s `engine` takes `local` or `remote`; `pi` and `desktop` are refused, and a transcript cached before is made again when asked again
+- [x] **FEAT** the page's "Embed on the remote server" and the panel's "Use the remote server" store `local` for never; the upgrade rewrites a stored `pi`
+- [x] **FEAT** the command `check-desktop` is now `check-remote`
+
 ## 0.21.3~ynh1
 
 - [x] **FIX** a write the folder's permissions refuse names the folder or file that blocks it and asks for the admin, instead of "Permission denied"

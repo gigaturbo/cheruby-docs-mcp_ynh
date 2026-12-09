@@ -41,7 +41,7 @@ Paths start with a folder's label, such as `Documents/Factures`.
   has it open.
 - **Only the token's folders.** Search keeps to them too.
 - **Scans and images are searched once read.** When the config panel sets
-  up "Reading scans", a vision model on the desktop reads them once a day;
+  up "Reading scans", a vision model on the remote server reads them once a day;
   until then `find_files` finds them by name. `read_file` returns an image
   as the picture, and gives no text of a scan.
 - **Bounded reads.** 20 pages of a PDF or 20,000 characters at a time.
@@ -181,8 +181,8 @@ Changes no file.
 
 The text of a recording: mp3, m4a, aac, wav, ogg, opus, flac, webm, mka,
 amr, 3gp or mp4 (its sound only). It is cut in parts of about ten minutes,
-each ending at a pause, and transcribed by whisper on the server or, when
-the config panel allows it, by the desktop's GPU through the
+each ending at a pause, and transcribed by whisper locally or, when
+the config panel allows it, by the GPU behind the remote
 OpenAI-compatible server set there. The
 language is detected on the first part and kept for the rest.
 
@@ -202,7 +202,7 @@ changes no file unless `save_to` is given: save the cleaned text with
 | Argument | Default | Effect |
 |---|---|---|
 | `path` | | Such as `Notes/Dictaphone/réunion.m4a`. |
-| `engine` | the panel's | Best left empty. `pi` for this server, `desktop` for the desktop's GPU when set up. A desktop that does not answer within three minutes leaves the rest to the server. |
+| `engine` | the panel's | Best left empty. `local` for whisper on this server, `remote` for the remote server's GPU when set up. A remote server that does not answer within three minutes leaves the rest to be done locally. `pi` and `desktop`, the values before 0.22.0, are refused. |
 | `language` | detected | Such as `fr` or `french`. |
 | `timestamps` | true | Each line starts with its time, `[1:02:05]`; false gives paragraphs split at pauses. |
 | `retry` | false | Try again a recording that failed. Without it, the failure is said again, with where it happened. |

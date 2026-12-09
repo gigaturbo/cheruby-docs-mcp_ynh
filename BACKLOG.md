@@ -1,8 +1,9 @@
 # BACKLOG
 
-A YunoHost app on the homelab that lets one user's AI agents, through any
-MCP client on the server, list, find, read and then search by meaning that user's own
-folders, and write only where the user allows, without waking the desktop.
+A YunoHost app that lets one user's AI agents, through any MCP client on
+the server, list, find, read and then search by meaning that user's own
+folders, and write only where the user allows, with the slow work sent to a
+remote server only when asked.
 
 ## Categories
 
@@ -74,7 +75,7 @@ its last result, none of which reopened it. Disruptive: ask first.
 
 **Check:** the skill's T-P-6.
 
-### T-M-4 · a first index embedded on the desktop agrees with the Pi
+### T-M-4 · a first index embedded on the remote server agrees with the local one
 
 `todo` `playtest` `filed 2026-11-19`
 
@@ -90,7 +91,7 @@ its last result, none of which reopened it. Disruptive: ask first.
 
 **Check:** the skill's T-M-5, and a request for everything after a run of files, within 15 minutes of a full run: refused (B-M-10).
 
-### T-M-6 · a recording is transcribed on the Pi
+### T-M-6 · a recording is transcribed locally
 
 `todo` `playtest` `filed 2026-11-26`
 
@@ -114,6 +115,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `F-M-32` done `medium` 2026-12-09 · the tools, page, panel, commands and docs say "local" and "remote" instead of the machines: `transcribe_file`'s `engine` takes `local` or `remote` (the old values refused), `embedded_on` answers them, the page's `embed` and `speech_engine` store `local`, rewritten from `pi` by the upgrade; `check-desktop` became `check-remote`. 0.22.0~ynh1
 - `B-M-34` fixed `low` 2026-12-08 · a write refused by the folder's modes said only "Permission denied", and an agent with a shell wrote the file as root instead; it now names the folder or file that blocks by its tool path, says it lacks group write (chmod g+w), sends the agent to the admin and tells it not to write another way. Nextcloud's 403 says the same without chmod. 0.21.3~ynh1
 - `B-M-33` fixed `medium` 2026-12-04 · the vision model looped at temperature 0 on a grid of one repeated word, a line of `=` and a page photographed sideways, until the length limit or Ollama's repeat check, and the page waited for another model for ever; such a page is now read again with `repeat_penalty` 1.15 and, unless the page's "Turn looping pages" says No, turned a quarter each way, the longest answer kept; the cache's loop failures are cleared once. 0.21.1~ynh1
 - `T-P-7` done `playtest` 2026-12-05 at `d991f72` · on 0.21.2~ynh1: the live Status tab in Chromium at 1366 and 390 wide, `check_page.py` 0 faults; the Runs panel shows Index and Scans (OCR) under their own subtitles, with live data in both. Before, 2026-12-03 on 0.21.0~ynh1: Read scans now beside the two Run now, a click started the run then the OCR pass, which answered done
