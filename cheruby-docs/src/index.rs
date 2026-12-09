@@ -17,14 +17,14 @@
 //!     DOCS_REMOTE_KEY     a key of that server allowed that model only
 //!
 //! The page's `embed` setting says which runs send the passages to the
-//! remote server instead of the embedding server on the Pi: none (pi), a
+//! remote server instead of the local embedding server: none (local), a
 //! now-<user> request with "remote", left by the page's "Run now on the
-//! desktop" (demand), or every full run (always). A run of the files
-//! run_index named stays on the Pi. The vectors are stored under the Pi's
-//! model id, since search embeds queries on the Pi: so at its first passage
-//! the run embeds CHECK_PASSAGES on both and keeps to the Pi unless every
+//! remote server" (demand), or every full run (always). A run of the files
+//! run_index named stays local. The vectors are stored under the local
+//! model id, since search embeds queries locally: so at its first passage
+//! the run embeds CHECK_PASSAGES both ways and stays local unless every
 //! pair agrees to MIN_COSINE. A run with nothing to embed never wakes the
-//! desktop. When the remote server stops answering, the run goes on on the Pi.
+//! remote server. When it stops answering, the run goes on locally.
 //!
 //! Each run walks the folders and redoes only the files whose size or dates
 //! changed; a moved file keeps its passages, a deleted one loses them, and so
@@ -51,8 +51,8 @@
 //!
 //! A request ocr-<user>, left at the time the page sets for reading scans,
 //! adds a pass after the full run: the pages without text are sent to the
-//! vision model on the desktop (ocr.rs), and each file read is indexed again.
-//! The desktop is asked nothing when no page waits.
+//! vision model on the remote server (ocr.rs), and each file read is indexed
+//! again. The remote server is asked nothing when no page waits.
 
 use std::{
     cell::{Cell, RefCell},
@@ -85,7 +85,7 @@ pub const MIN_COSINE: f32 = 0.995;
 const SERVER_REFUSED: &[u16] = &[401, 403, 429, 502, 503, 504];
 const PUBLISH_EVERY_S: u64 = 600;
 
-/// Embedded on the Pi and on the desktop before a remote run. Generic text in
+/// Embedded locally and on the remote server before a remote run. Generic text in
 /// both languages and the shapes the folders hold: prose, a list, a table,
 /// code, a heading line, a long paragraph.
 const CHECK_PASSAGES: &[&str] = &[
@@ -307,51 +307,51 @@ impl From<rusqlite::Error> for RunError {
     }
 }
 
-/// The desktop, through the remote server, for one run. Asked only once the
+/// The remote server, for one run. Asked only once the
 /// run has passages to embed, so a run with nothing new never wakes it.
-struct Desktop<'a> {
+struct RemoteRun<'a> {
     remote: &'a Embedder,
-    /// None until the check passages are compared; false once the run keeps
-    /// to the Pi.
+    /// None until the check passages are compared; false once the run stays
+    /// local.
     on: Cell<Option<bool>>,
-    /// Why the run keeps to the Pi, for the status file.
+    /// Why the run stays local, for the status file.
     note: RefCell<Option<String>>,
 }
 
 /// What a run does with one file: its outcome, the file left as it was on error.
 struct Run<'a> {
     db: &'a Connection,
-    /// The Pi's embedding server.
+    /// The local embedding server.
     embedder: &'a Embedder,
-    /// The desktop, when this run may embed there.
-    desktop: Option<&'a Desktop<'a>>,
+    /// The remote server, when this run may embed there.
+    remote_run: Option<&'a RemoteRun<'a>>,
     family: &'a str,
     /// What the vision model read of scans and images, by content and page.
     scans: Option<&'a ocr::Cache>,
 }
 
 impl Run<'_> {
-    /// Whether passages go to the desktop now.
-    fn on_desktop(&self) -> bool {
-        self.desktop.is_some_and(|d| d.on.get() == Some(true))
+    /// Whether passages go to the remote server now.
+    fn on_remote(&self) -> bool {
+        self.remote_run.is_some_and(|d| d.on.get() == Some(true))
     }
 
-    /// The passages' vectors, from the desktop once its check passages agree
-    /// with the Pi's, else from the Pi.
+    /// The passages' vectors, from the remote server once its check passages
+    /// agree with the local ones, else local.
     fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, EmbedError> {
-        if let Some(d) = self.desktop
+        if let Some(d) = self.remote_run
             && d.on.get().is_none()
         {
-            let why = match desktop_check(self.embedder, d.remote, self.family)? {
+            let why = match remote_check(self.embedder, d.remote, self.family)? {
                 Ok(lowest) if lowest >= MIN_COSINE => None,
                 Ok(lowest) => Some(format!(
-                    "The desktop's vectors differ from this server's (cosine {lowest:.4}, under {MIN_COSINE}): embedded on this server."
+                    "The remote server's vectors differ from the local ones (cosine {lowest:.4}, under {MIN_COSINE}): embedded locally."
                 )),
                 Err(why) => Some(why),
             };
             match &why {
                 None => println!(
-                    "Embedding on the desktop through the remote server, {}.",
+                    "Embedding on the remote server, {}.",
                     d.remote.model.as_deref().unwrap_or("")
                 ),
                 Some(why) => println!("{why}"),
@@ -359,8 +359,8 @@ impl Run<'_> {
             d.on.set(Some(why.is_none()));
             *d.note.borrow_mut() = why;
         }
-        match self.desktop {
-            Some(d) if self.on_desktop() => d.remote.embed(texts),
+        match self.remote_run {
+            Some(d) if self.on_remote() => d.remote.embed(texts),
             _ => self.embedder.embed(texts),
         }
     }
@@ -649,7 +649,7 @@ fn step(
     let outcome = match one_file(db, tree, run, item, row, gone, reused) {
         Ok(outcome) => outcome,
         Err(FileError::Embed(EmbedError::Status(code)))
-            if !SERVER_REFUSED.contains(&code) && !run.on_desktop() =>
+            if !SERVER_REFUSED.contains(&code) && !run.on_remote() =>
         {
             failed(db, item, row, &EmbedError::Status(code).to_string())?
         }
@@ -742,7 +742,7 @@ fn index_files(
     Ok(Some((counts, unreachable)))
 }
 
-/// One user's scans and images read on the desktop, after a full run: the
+/// One user's scans and images read on the remote server, after a full run: the
 /// pages without text the vision model has not read. A file is indexed
 /// again whenever the cache holds text its index lacks, read now or before
 /// (a copy of a file read, a run stopped mid-file). The status file's "ocr"
@@ -938,7 +938,7 @@ struct Requests {
     names: BTreeMap<String, String>,
     /// Users whose scans are read after their run.
     ocr: BTreeSet<String>,
-    /// Some when the page's Run now asked, true for the desktop.
+    /// Some when the page's Run now asked, true for the remote server.
     now: Option<bool>,
 }
 
@@ -1071,9 +1071,9 @@ fn one_file(
     run.index_file(item, f, &digest)
 }
 
-/// The lowest cosine between the Pi's and the remote server's vectors of the check
-/// passages, or why the remote server gave none. An error from the Pi is the run's.
-pub fn desktop_check(
+/// The lowest cosine between the local and the remote server's vectors of the
+/// check passages, or why the remote server gave none. A local error is the run's.
+pub fn remote_check(
     local: &Embedder,
     remote: &Embedder,
     family: &str,
@@ -1095,10 +1095,11 @@ pub fn desktop_check(
                 .fold(f32::INFINITY, f32::min))
         }
         Ok(_) => Err(
-            "The remote server's vectors are not the size of this server's: embedded on this server.".into(),
+            "The remote server's vectors are not the size of the local ones: embedded locally."
+                .into(),
         ),
         Err(EmbedError::Status(code)) => Err(format!(
-            "The remote server answered {code} to the check passages: embedded on this server."
+            "The remote server answered {code} to the check passages: embedded locally."
         )),
         Err(e) => {
             let kind = match e {
@@ -1106,7 +1107,7 @@ pub fn desktop_check(
                 _ => "ValueError",
             };
             Err(format!(
-                "The remote server did not embed the check passages ({kind}): embedded on this server."
+                "The remote server did not embed the check passages ({kind}): embedded locally."
             ))
         }
     })
@@ -1304,20 +1305,18 @@ fn run_all(
     if !local.wait_ready() {
         return Err("the embedding server does not answer.".into());
     }
-    // Run now on the desktop, or every full run when the page says always.
+    // Run now on the remote server, or every full run when the page says always.
     let engine = saved.as_ref().map(|v| v.embed.as_str()).unwrap_or("demand");
     let asked = wanted == Some("remote");
     let mut note: Option<String> = None;
-    let mut desktop = None;
-    if engine == "pi" && asked {
-        note = Some("The page keeps embedding on this server.".into());
+    let mut remote_run = None;
+    if engine == "local" && asked {
+        note = Some("The page keeps embedding locally.".into());
     } else if engine == "always" || asked {
         if s.remote_key.is_empty() || s.remote_model.is_empty() {
-            note = Some(
-                "No remote key or model is saved in the panel: embedded on this server.".into(),
-            );
+            note = Some("No remote key or model is saved in the panel: embedded locally.".into());
         } else {
-            desktop = Some(Desktop {
+            remote_run = Some(RemoteRun {
                 remote: &remote,
                 on: Cell::new(None),
                 note: RefCell::new(None),
@@ -1327,8 +1326,8 @@ fn run_all(
     if let Some(note) = &note {
         println!("{note}");
     }
-    // Where passages go and why not the desktop, as the status file says it.
-    let place = |d: Option<&Desktop>| match d {
+    // Where passages go and why not the remote server, as the status file says it.
+    let place = |d: Option<&RemoteRun>| match d {
         Some(d) => (d.on.get() == Some(true), d.note.borrow().clone()),
         None => (false, note.clone()),
     };
@@ -1344,9 +1343,9 @@ fn run_all(
                 None => continue,
             },
         };
-        // A run of the files run_index named stays on the Pi: waking the
-        // desktop takes longer than a few files take here.
-        let mine = desktop.as_ref().filter(|_| files.is_none());
+        // A run of the files run_index named stays local: waking the remote
+        // server takes longer than a few files take here.
+        let mine = remote_run.as_ref().filter(|_| files.is_none());
         let base = s.index_dir.join(user);
         let db = connect(&base.with_extension("work.sqlite"), false)
             .map_err(|e| format!("{user}: {e}"))?;
@@ -1355,7 +1354,7 @@ fn run_all(
         let (on, why) = place(mine);
         let begun = now();
         let mut fields = json!({"started": begun, "ended": null, "result": "running", "run": {}, "error": null,
-                                "embedded_on": [if on { "desktop" } else { "pi" }], "remote_note": why});
+                                "embedded_on": [if on { "remote" } else { "local" }], "remote_note": why});
         // run_index's gap between full runs: a run of files must not reset it.
         if files.is_none() {
             fields["full_started"] = json!(begun);
@@ -1365,7 +1364,7 @@ fn run_all(
             let run = Run {
                 db: &db,
                 embedder: &local,
-                desktop: mine,
+                remote_run: mine,
                 family: &s.family,
                 scans: Some(&scans),
             };
@@ -1384,12 +1383,12 @@ fn run_all(
         let (on, why) = place(mine);
         write_status(
             &base,
-            json!({"embedded_on": [if on { "desktop" } else { "pi" }], "remote_note": why}),
+            json!({"embedded_on": [if on { "remote" } else { "local" }], "remote_note": why}),
         );
         if let Some(d) = mine.filter(|_| on)
             && let Err(RunError::Embed(e)) = &result
         {
-            // Each file done is committed: the Pi carries on from there.
+            // Each file done is committed: the local run carries on from there.
             if !db.is_autocommit() {
                 let _ = db.execute_batch("ROLLBACK");
             }
@@ -1397,32 +1396,31 @@ fn run_all(
                 EmbedError::Transport(_) => "TransportError",
                 _ => "HTTPStatusError",
             };
-            let why = format!(
-                "The remote server stopped answering ({kind}): the run went on on this server."
-            );
+            let why =
+                format!("The remote server stopped answering ({kind}): the run went on locally.");
             eprintln!("{user}: {why}");
             write_status(
                 &base,
-                json!({"embedded_on": ["desktop", "pi"], "remote_note": why}),
+                json!({"embedded_on": ["remote", "local"], "remote_note": why}),
             );
             d.on.set(Some(false));
             *d.note.borrow_mut() = Some(why);
             let run = Run {
                 db: &db,
                 embedder: &local,
-                desktop: None,
+                remote_run: None,
                 family: &s.family,
                 scans: Some(&scans),
             };
             result = index_user(&db, own, nextcloud.as_ref(), &run, &model, &base, quiet);
         }
-        // Scans are read after a full run that went to its end, embedded on the Pi.
+        // Scans are read after a full run that went to its end, embedded locally.
         let whole = matches!(&result, Ok((counts, _)) if !counts.contains_key("paused"));
         if whole && files.is_none() && ocr.is_some_and(|o| o.contains(user)) {
             let run = Run {
                 db: &db,
                 embedder: &local,
-                desktop: None,
+                remote_run: None,
                 family: &s.family,
                 scans: Some(&scans),
             };
@@ -1571,7 +1569,7 @@ mod tests {
         let run = Run {
             db: &db,
             embedder: &embedder,
-            desktop: None,
+            remote_run: None,
             family: "embeddinggemma",
             scans: None,
         };
@@ -1585,7 +1583,7 @@ mod tests {
     }
 
     #[test]
-    fn a_run_with_nothing_to_embed_never_asks_the_desktop() {
+    fn a_run_with_nothing_to_embed_never_asks_the_remote_server() {
         let dir = std::env::temp_dir().join(format!("cheruby-docs-quiet-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("notes")).unwrap();
         std::fs::write(dir.join("notes/empty.md"), "").unwrap();
@@ -1601,7 +1599,7 @@ mod tests {
         // Nothing listens on either: a run that embedded anything would fail.
         let embedder = Embedder::local("http://127.0.0.1:9");
         let remote = Embedder::remote("http://127.0.0.1:9", "m", "k");
-        let desktop = Desktop {
+        let remote_run = RemoteRun {
             remote: &remote,
             on: Cell::new(None),
             note: RefCell::new(None),
@@ -1609,7 +1607,7 @@ mod tests {
         let run = Run {
             db: &db,
             embedder: &embedder,
-            desktop: Some(&desktop),
+            remote_run: Some(&remote_run),
             family: "embeddinggemma",
             scans: None,
         };
@@ -1617,7 +1615,7 @@ mod tests {
             panic!("the run failed");
         };
         assert_eq!(counts, Counts::from([("empty".to_string(), 1)]));
-        assert_eq!(desktop.on.get(), None);
+        assert_eq!(remote_run.on.get(), None);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

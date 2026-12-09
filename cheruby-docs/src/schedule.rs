@@ -14,8 +14,8 @@ use crate::{index, tools::Docs};
 
 /// Asks for a full run of each user's index, unless a run is going: a timer
 /// firing during its run did nothing either. kind is "schedule", "ocr", or
-/// "now", "remote" and "scans" for the page's Run now, Run now on the desktop
-/// and Read scans now, which lift the quiet hours.
+/// "now", "remote" and "scans" for the page's Run now, Run now on the remote
+/// server and Read scans now, which lift the quiet hours.
 pub(crate) fn ask(docs: &Docs, kind: &str, why: &str) -> Result<(), String> {
     if index::running(&docs.index_dir) {
         return Err("A run is already going.".into());

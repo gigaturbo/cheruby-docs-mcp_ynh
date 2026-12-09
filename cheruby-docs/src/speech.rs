@@ -2,15 +2,15 @@
 //!
 //! One recording at a time, on a thread of its own: ffmpeg decodes it to
 //! 16 kHz mono, the audio is cut in parts of about ten minutes at a quiet
-//! point, and each part goes to whisper-server on the Pi or to Speaches on
-//! the desktop through an OpenAI-compatible server. The language is detected on the first part,
+//! point, and each part goes to whisper-server here or to Speaches through an
+//! OpenAI-compatible remote server. The language is detected on the first part,
 //! then fixed. Each part done is saved in <index dir>/transcripts/<key>.json,
 //! so a restart resumes after it and a second call is answered from there.
 //! Settings, from docs.env:
 //!
 //!     DOCS_SPEECH_URL          whisper-server, e.g. http://127.0.0.1:8776; unset, no transcription
 //!     DOCS_SPEECH_MODEL        its model's name, shown with each transcript
-//!     DOCS_SPEECH_ENGINE       pi (default), demand or always: when the desktop is used
+//!     DOCS_SPEECH_ENGINE       local (default), demand or always: when the remote server is used
 //!     DOCS_SPEECH_REMOTE_URL   an OpenAI-compatible server, e.g. http://127.0.0.1:4000
 //!     DOCS_SPEECH_REMOTE_MODEL the Speaches model as that server names it
 //!     DOCS_SPEECH_REMOTE_KEY   a key of that server allowed that model
@@ -41,7 +41,7 @@ pub const AUDIO_SUFFIXES: &[&str] = &[
 ];
 /// Samples per second, as whisper takes them.
 const RATE: usize = 16_000;
-/// About ten minutes a part: whisper's memory and a desktop request stay small.
+/// About ten minutes a part: whisper's memory and a remote request stay small.
 const PART_S: usize = 600;
 /// A part ends at the quietest tenth of a second of its last minute.
 const SEARCH_S: usize = 60;
@@ -52,7 +52,8 @@ pub const MAX_AUDIO_S: usize = 4 * 3600;
 pub const MAX_AUDIO_BYTES: i64 = 1 << 30;
 /// A transcript not asked for again within this is dropped.
 const KEEP_DAYS: u64 = 30;
-/// The desktop wakes within about two minutes: the remote server answers 5xx meanwhile.
+/// The remote server may take about two minutes to wake its GPU machine, and
+/// answers 5xx meanwhile.
 const RETRY_EVERY: Duration = Duration::from_secs(10);
 const RETRY_FOR: Duration = Duration::from_secs(180);
 /// Recordings waiting or running at once: an agent sweeping a folder must
@@ -61,7 +62,7 @@ pub const MAX_JOBS: usize = 5;
 /// The scratch files sit on the disk the photos share: decoding needs at
 /// least this much room above write_file's floor.
 const PCM_ROOM: u64 = (MAX_AUDIO_S * RATE * 2) as u64;
-/// One part on the Pi: large-v3-turbo may take most of it.
+/// One part done locally: large-v3-turbo may take most of it.
 const PART_TIMEOUT: Duration = Duration::from_secs(1800);
 
 const DEMUXERS: &str = "mov,mp3,wav,ogg,flac,matroska,aac,amr,caf,aiff,w64";
@@ -69,7 +70,7 @@ const DECODERS: &str = "aac,aac_fixed,aac_latm,alac,amrnb,amrwb,flac,mp2,mp2floa
     opus,libopus,vorbis,libvorbis,pcm_alaw,pcm_mulaw,pcm_f32le,pcm_s16be,pcm_s16le,pcm_s24le,\
     pcm_s32le,pcm_u8,adpcm_ima_wav";
 
-/// whisper's languages: a desktop answer may name one in full.
+/// whisper's languages: a remote answer may name one in full.
 const LANGUAGES: &[(&str, &str)] = &[
     ("english", "en"),
     ("chinese", "zh"),
@@ -184,8 +185,8 @@ pub fn language_code(given: &str) -> Option<&'static str> {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Engine {
-    Pi,
-    Desktop,
+    Local,
+    Remote,
 }
 
 struct Remote {
@@ -232,7 +233,7 @@ pub enum Look {
         left: Option<Duration>,
         /// Where it runs, as `name` says it; empty while it waits.
         on: String,
-        /// The transcript's note so far: the desktop's refusal once it has left it.
+        /// The transcript's note so far: the remote server's refusal once it has left it.
         note: String,
     },
     /// Failed at `at` seconds; tried again only when asked.
@@ -287,10 +288,10 @@ impl Running {
 }
 
 pub struct Speech {
-    pi_url: String,
-    pi_model: String,
+    local_url: String,
+    local_model: String,
     remote: Option<Remote>,
-    /// The desktop unless the call asks for the Pi.
+    /// The remote server unless the call asks for local.
     always: bool,
     dir: PathBuf,
     /// Keys queued, in order; the first is running once started.
@@ -501,8 +502,8 @@ impl Speech {
     /// None when DOCS_SPEECH_URL is unset: no transcription is offered.
     pub fn from_env(index_dir: &std::path::Path) -> Result<Option<Speech>, String> {
         let var = |k: &str| std::env::var(k).unwrap_or_default();
-        let pi_url = var("DOCS_SPEECH_URL");
-        if pi_url.is_empty() {
+        let local_url = var("DOCS_SPEECH_URL");
+        if local_url.is_empty() {
             return Ok(None);
         }
         let engine = var("DOCS_SPEECH_ENGINE");
@@ -513,20 +514,20 @@ impl Speech {
         })
         .filter(|r| !r.url.is_empty() && !r.model.is_empty() && !r.key.is_empty());
         let always = match engine.as_str() {
-            "" | "pi" => false,
+            "" | "local" => false,
             "demand" => false,
             "always" => true,
             other => {
                 return Err(format!(
-                    "DOCS_SPEECH_ENGINE: {} is not pi, demand or always.",
+                    "DOCS_SPEECH_ENGINE: {} is not local, demand or always.",
                     crate::folders::py_repr(other)
                 ));
             }
         };
         let remote = remote.filter(|_| matches!(engine.as_str(), "demand" | "always"));
         Ok(Some(Speech {
-            pi_url,
-            pi_model: var("DOCS_SPEECH_MODEL"),
+            local_url,
+            local_model: var("DOCS_SPEECH_MODEL"),
             always: always && remote.is_some(),
             remote,
             dir: index_dir.join("transcripts"),
@@ -535,28 +536,28 @@ impl Speech {
         }))
     }
 
-    pub fn pi_url(&self) -> &str {
-        &self.pi_url
+    pub fn local_url(&self) -> &str {
+        &self.local_url
     }
 
     /// The engines a call may ask for, the default first.
     pub fn engines(&self) -> Vec<&'static str> {
         match (&self.remote, self.always) {
-            (None, _) => vec!["pi"],
-            (Some(_), true) => vec!["desktop", "pi"],
-            (Some(_), false) => vec!["pi", "desktop"],
+            (None, _) => vec!["local"],
+            (Some(_), true) => vec!["remote", "local"],
+            (Some(_), false) => vec!["local", "remote"],
         }
     }
 
-    /// The engine a call asks for: "pi", "desktop", or empty for the default.
+    /// The engine a call asks for: "local", "remote", or empty for the default.
     pub fn engine(&self, asked: &str) -> Result<Engine, String> {
         match asked {
-            "" if self.always => Ok(Engine::Desktop),
-            "" | "pi" => Ok(Engine::Pi),
-            "desktop" if self.remote.is_some() => Ok(Engine::Desktop),
-            "desktop" => Err("the desktop is not set up for transcription; use the Pi.".into()),
+            "" if self.always => Ok(Engine::Remote),
+            "" | "local" => Ok(Engine::Local),
+            "remote" if self.remote.is_some() => Ok(Engine::Remote),
+            "remote" => Err("the remote server is not set up for transcription; use local.".into()),
             other => Err(format!(
-                "engine: {} is not pi or desktop.",
+                "engine: {} is not local or remote.",
                 crate::folders::py_repr(other)
             )),
         }
@@ -790,26 +791,26 @@ impl Speech {
             }
             let audio = wav(&read(from, to).map_err(|e| crate::folders::io_message(&e))?);
             let answer = match engine {
-                Engine::Desktop => match self.desktop(http, &audio, &t.language) {
-                    Ok(a) => Ok((a, self.name(Engine::Desktop))),
+                Engine::Remote => match self.on_remote(http, &audio, &t.language) {
+                    Ok(a) => Ok((a, self.name(Engine::Remote))),
                     Err(e) => {
-                        eprintln!("transcription on the desktop failed: {e}");
+                        eprintln!("transcription on the remote server failed: {e}");
                         t.note = format!(
-                            "{} The desktop failed ({e}); the rest, from {}, was done on the Pi.",
+                            "{} Remote transcription failed ({e}); the rest, from {}, was done locally.",
                             t.note,
                             clock(start_s)
                         )
                         .trim()
                         .to_string();
-                        engine = Engine::Pi;
+                        engine = Engine::Local;
                         self.progress(&job.key, &t, engine);
-                        self.pi(http, &audio, &t.language)
-                            .map(|a| (a, self.name(Engine::Pi)))
+                        self.on_local(http, &audio, &t.language)
+                            .map(|a| (a, self.name(Engine::Local)))
                     }
                 },
-                Engine::Pi => self
-                    .pi(http, &audio, &t.language)
-                    .map(|a| (a, self.name(Engine::Pi))),
+                Engine::Local => self
+                    .on_local(http, &audio, &t.language)
+                    .map(|a| (a, self.name(Engine::Local))),
             };
             let ((segments, language), name) = answer?;
             if t.language.is_empty() {
@@ -835,17 +836,17 @@ impl Speech {
     /// part of the cache key, so another model gives another transcript.
     pub fn name(&self, engine: Engine) -> String {
         match engine {
-            Engine::Pi if self.pi_model.is_empty() => "the Pi".into(),
-            Engine::Pi => format!("the Pi ({})", self.pi_model),
-            Engine::Desktop => {
+            Engine::Local if self.local_model.is_empty() => "the local server".into(),
+            Engine::Local => format!("the local server ({})", self.local_model),
+            Engine::Remote => {
                 let model = self.remote.as_ref().map(|r| r.model.as_str()).unwrap_or("");
-                format!("the desktop ({model})")
+                format!("the remote server ({model})")
             }
         }
     }
 
     /// One part on whisper-server, which detects the language when told "auto".
-    fn pi(
+    fn on_local(
         &self,
         http: &reqwest::blocking::Client,
         audio: &[u8],
@@ -866,7 +867,10 @@ impl Speech {
             audio,
         );
         let resp = http
-            .post(format!("{}/inference", self.pi_url.trim_end_matches('/')))
+            .post(format!(
+                "{}/inference",
+                self.local_url.trim_end_matches('/')
+            ))
             .header("content-type", kind)
             .body(body)
             .send()
@@ -879,14 +883,17 @@ impl Speech {
         parse_answer(&data)
     }
 
-    /// One part on the desktop through the remote server, retried while the desktop wakes.
-    fn desktop(
+    /// One part on the remote server, retried while it wakes.
+    fn on_remote(
         &self,
         http: &reqwest::blocking::Client,
         audio: &[u8],
         language: &str,
     ) -> Result<(Vec<Segment>, String), String> {
-        let remote = self.remote.as_ref().ok_or("the desktop is not set up.")?;
+        let remote = self
+            .remote
+            .as_ref()
+            .ok_or("the remote server is not set up.")?;
         let mut fields = vec![
             ("model", remote.model.as_str()),
             ("response_format", "verbose_json"),

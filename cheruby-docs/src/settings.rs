@@ -30,7 +30,7 @@ const PRESETS: [(&str, &str); 3] = [
     ("nightly", "20 23 * * *"),
 ];
 /// Where index runs embed, as `embed` names them.
-const EMBED_ENGINES: [&str; 3] = ["pi", "demand", "always"];
+const EMBED_ENGINES: [&str; 3] = ["local", "demand", "always"];
 const MAX_CRON_CHARS: usize = 100;
 const MAX_PATTERN_CHARS: usize = 200;
 const MAX_PATTERNS: usize = 100;
@@ -47,14 +47,14 @@ pub struct Settings {
     pub quiet: String,
     /// By source: what a folder of that source keeps and leaves out.
     pub filters: BTreeMap<String, Filter>,
-    /// A cron line: when scans and images waiting are read on the desktop.
+    /// A cron line: when scans and images waiting are read on the remote server.
     /// Empty for never.
     pub ocr: String,
     /// When the vision model loops on a page, also read it turned a quarter
     /// each way and keep the longest answer (ocr::Reader::read_page).
     pub ocr_turn: bool,
-    /// Where index runs embed: pi, demand (Run now on the desktop only) or
-    /// always (every full run, the Pi when the desktop fails).
+    /// Where index runs embed: local, demand (Run now on the remote server
+    /// only) or always (every full run, local when the remote server fails).
     pub embed: String,
 }
 
@@ -130,7 +130,7 @@ impl Settings {
             );
         }
         if !EMBED_ENGINES.contains(&self.embed.as_str()) {
-            return Err("Embedding is pi, demand or always.".into());
+            return Err("Embedding is local, demand or always.".into());
         }
         for (source, filter) in &self.filters {
             if !SOURCES.contains(&source.as_str()) {
@@ -311,10 +311,12 @@ mod tests {
             .check()
             .is_ok()
         );
-        assert!(refused(Settings {
-            embed: "desktop".into(),
-            ..Settings::default()
-        }));
+        for old in ["pi", "desktop"] {
+            assert!(refused(Settings {
+                embed: old.into(),
+                ..Settings::default()
+            }));
+        }
         assert!(
             Settings {
                 embed: "always".into(),

@@ -463,8 +463,8 @@ impl Tools {
         Waits up to 25 seconds, then says how far it is. That is not an error: do\n\
         other steps, then call again with the same path; what is done is kept. Once done, the text comes back at once, read by\n\
         character like read_file (offset, max_chars up to 20000).\n\
-        engine: leave empty for the default; \"pi\" or \"desktop\" (the desktop's GPU, when\n\
-        set up) only when the user asks for one.\n\
+        engine: leave empty for the default; \"local\" or \"remote\" (the remote server's\n\
+        GPU, when set up) only when the user asks for one.\n\
         language: such as \"fr\"; empty detects it on the first minutes.\n\
         timestamps: each line starts with its time, [1:02:05]; false gives paragraphs.\n\
         retry: try again a recording that failed; otherwise the failure is said again.\n\

@@ -246,7 +246,7 @@ async fn status_json(State(page): State<Page>) -> Json<Value> {
         "embed": up(&docs.http, &docs.embed_url).await,
         "rerank": up(&docs.http, &docs.rerank_url).await,
         "speech": match &docs.speech {
-            Some(s) => up(&docs.http, s.pi_url()).await,
+            Some(s) => up(&docs.http, s.local_url()).await,
             None => None,
         },
         "engines": docs.speech.as_ref().map(|s| s.engines()).unwrap_or_default(),
@@ -294,17 +294,17 @@ struct RunArgs {
     ocr: bool,
 }
 
-/// Run now: a full run at once, quiet hours or not, on the desktop when
-/// remote, followed by reading the scans when ocr. The index unit's path
+/// Run now: a full run at once, quiet hours or not, on the remote server
+/// when remote, followed by reading the scans when ocr. The index unit's path
 /// unit starts it, as for the schedule.
 async fn run_now(State(page): State<Page>, Json(a): Json<RunArgs>) -> Response {
     if a.remote && a.ocr {
-        return refused("Run now on the desktop or Read scans now, not both.");
+        return refused("Run now on the remote server or Read scans now, not both.");
     }
     let (kind, why) = if a.ocr {
         ("scans", "to read scans, from the page")
     } else if a.remote {
-        ("remote", "on the desktop, from the page")
+        ("remote", "on the remote server, from the page")
     } else {
         ("now", "from the page")
     };

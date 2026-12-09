@@ -81,18 +81,18 @@ pub fn render(status: &Map<String, Value>, state: &str, next: Option<&str>, unit
     }
     let on: Vec<String> = match get("embedded_on") {
         Value::Array(a) => a.iter().map(text).collect(),
-        _ => vec!["pi".into()],
+        _ => vec!["local".into()],
     };
     let note = match get("remote_note") {
         Value::Null | Value::Bool(false) => None,
         n => Some(text(&n)),
     };
-    if on != ["pi"] || note.is_some() {
+    if on != ["local"] || note.is_some() {
         let places: Vec<&str> = on
             .iter()
             .map(|p| match p.as_str() {
-                "desktop" => "the desktop",
-                "pi" => "this server",
+                "remote" => "the remote server",
+                "local" => "the local server",
                 _ => "null",
             })
             .collect();
@@ -180,7 +180,7 @@ mod tests {
     fn a_done_run() {
         let status = json!({"started": "2026-11-21 10:20", "ended": "2026-11-21 10:21", "result": "done",
                             "run": {"unchanged": 3}, "files": {"indexed": 2, "needs_ocr": 1},
-                            "embedded_on": ["pi"], "remote_note": null});
+                            "embedded_on": ["local"], "remote_note": null});
         assert_eq!(
             render(
                 status.as_object().unwrap(),

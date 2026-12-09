@@ -1,10 +1,10 @@
-//! Reading scans and images on the desktop (F-M-6). Pages are drawn on the
-//! Pi, sent as JPEG to a vision model behind an OpenAI-compatible server on
+//! Reading scans and images on the remote server (F-M-6). Pages are drawn
+//! locally, sent as JPEG to a vision model behind an OpenAI-compatible server on
 //! loopback (an AI gateway), and what it reads is kept in <user>.ocr.sqlite by the
 //! file's sha256 and page. That file is not the index: a Rebuild or a new
 //! embedding model never sends a page again.
 //!
-//!     DOCS_REMOTE_URL   the server, as for embedding on the desktop
+//!     DOCS_REMOTE_URL   the server, as for remote embedding
 //!     DOCS_OCR_MODEL    the vision model there, as that server names it
 //!     DOCS_OCR_KEY      a key of that server allowed that model only
 
@@ -25,14 +25,15 @@ pub const SIDE: u32 = 1600;
 pub const MAX_PAGES: usize = 300;
 /// Pages of one PDF ever read: past it, a long scan stays partly unread.
 pub const MAX_FILE_PAGES: i64 = 100;
-/// The desktop wakes within about two minutes: the remote server answers 5xx meanwhile.
+/// The remote server may take about two minutes to wake its GPU machine, and
+/// answers 5xx meanwhile.
 const RETRY_EVERY: Duration = Duration::from_secs(10);
 const RETRY_FOR: Duration = Duration::from_secs(180);
 const TIMEOUT: Duration = Duration::from_secs(300);
 /// About twice a dense page: a model repeating itself stops there, its page
 /// failed, instead of running into TIMEOUT.
 const MAX_TOKENS: u32 = 4096;
-/// Ollama's own option, which LiteLLM passes on: 1.15 read every looping page
+/// The model server's own option, which LiteLLM passes on: 1.15 read every looping page
 /// tried on 2026-12-04.
 const REPEAT_PENALTY: f64 = 1.15;
 /// The two ways a model looping on a page ends; read_page tries such a page again.
@@ -55,7 +56,7 @@ CREATE TABLE IF NOT EXISTS pages (
 
 /// What the vision model read, by file content and page (0 for an image).
 /// A page that failed is tried again only with another model, so one bad
-/// page does not wake the desktop every day.
+/// page does not wake the remote server every day.
 pub struct Cache {
     db: Connection,
 }
@@ -182,7 +183,7 @@ pub enum Failure {
     Stop(String),
 }
 
-/// The vision model on the desktop, through the remote server.
+/// The vision model on the remote server.
 pub struct Reader {
     url: String,
     pub model: String,
@@ -254,7 +255,7 @@ impl Reader {
         })
     }
 
-    /// The text of one JPEG, retried while the desktop wakes. `extra` joins
+    /// The text of one JPEG, retried while the remote server wakes. `extra` joins
     /// the request's fields.
     fn read(&self, jpeg: &[u8], extra: Value) -> Result<String, Failure> {
         let picture = base64::engine::general_purpose::STANDARD.encode(jpeg);
@@ -301,8 +302,8 @@ impl Reader {
                     };
                 }
                 Ok(resp) => match resp.status().as_u16() {
-                    // Ollama stops a model repeating itself with a 500: this page's
-                    // fault, not a desktop waking. Only the body says which.
+                    // The model server stops a model repeating itself with a 500: this
+                    // page's fault, not the remote server waking. Only the body says which.
                     500 if resp.text().is_ok_and(|t| t.contains("repeat limit")) => {
                         return Err(Failure::Loop(REPEATING.into()));
                     }
@@ -334,7 +335,7 @@ impl Reader {
             };
             if Instant::now() + RETRY_EVERY > until {
                 return Err(Failure::Stop(format!(
-                    "{} The desktop did not answer for {} minutes.",
+                    "{} The remote server did not answer for {} minutes.",
                     again,
                     RETRY_FOR.as_secs() / 60
                 )));

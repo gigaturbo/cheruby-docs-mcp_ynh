@@ -260,8 +260,8 @@ class FakeWhisper(BaseHTTPRequestHandler):
 class FakeRemote(FakeEmbedder):
     """The remote OpenAI-compatible server: 401 without its key and model, then the stand-in embedder's vectors,
     or those of each text reversed when skewed, and "gone" (503, or 500 as LiteLLM
-    answers for a desktop out of reach) once "left" batches are spent.
-    Its speech route answers 503 while "busy" lasts, as while the desktop
+    answers when its GPU machine is out of reach) once "left" batches are spent.
+    Its speech route answers 503 while "busy" lasts, as while the remote server
     wakes, 401 when refusing, and names the language in full."""
 
     def do_POST(self):
@@ -878,7 +878,7 @@ def page_checks(base):
         r.status_code == 403 and not os.path.exists(f"{spool}/now-alice.json")
     r = page("api/run", body={"remote": True})
     made = json.load(open(f"{spool}/now-alice.json")) if os.path.exists(f"{spool}/now-alice.json") else None
-    yield "page: Run now on the desktop leaves its request", (r.text, made), \
+    yield "page: Run now on the remote server leaves its request", (r.text, made), \
         r.status_code == 200 and made == {"user": "alice", "now": True, "remote": True}
     for name in os.listdir(spool):
         if name.startswith("now-"):
@@ -891,7 +891,7 @@ def page_checks(base):
         if name.startswith("ocr-"):
             os.remove(f"{spool}/{name}")
     r = page("api/run", body={"ocr": True, "remote": True})
-    yield "page: Read scans now and on the desktop together are refused", r.text, \
+    yield "page: Read scans now and on the remote server together are refused", r.text, \
         r.status_code == 400 and not os.listdir(spool)
     r = page("api/search", body={"query": "conseil syndical"}, site=None)
     yield "page: a POST without the page's mark gets 403", r.status_code, r.status_code == 403
@@ -938,8 +938,8 @@ def speech_checks(base):
         f.write(wav_bytes(2))
     result = tool("transcribe_file", path="Documents/Dictées/réunion.wav")
     lines = result[1].splitlines()
-    yield "speech: a recording is transcribed on the Pi", result, result[0] == "ok" and lines[0] == \
-        "Documents/Dictées/réunion.wav: 21:00 of audio, language fr, transcribed on the Pi (fake-small)."
+    yield "speech: a recording is transcribed locally", result, result[0] == "ok" and lines[0] == \
+        "Documents/Dictées/réunion.wav: 21:00 of audio, language fr, transcribed on the local server (fake-small)."
     yield "speech: cut at the pauses, each part's time shifted", lines[2:], \
         lines[2:] == ["[0:00] Partie.", "[9:30] Partie.", "[19:15] Partie."]
     yield "speech: the language found on the first part is sent after", SPEECH["languages"], \
@@ -961,8 +961,9 @@ def speech_checks(base):
         error_with("not a recording")(tool("transcribe_file", path="Documents/bail.pdf"))
     yield "speech: .. is refused", None, \
         error_with("not allowed")(tool("transcribe_file", path="Documents/../notes/memo.wav"))
-    yield "speech: an unknown engine is refused", None, \
-        error_with("is not pi or desktop")(tool("transcribe_file", path="Documents/Dictées/court.wav", engine="gpu"))
+    for engine in ("gpu", "pi", "desktop"):
+        yield f"speech: the engine {engine} is refused", None, \
+            error_with("is not local or remote")(tool("transcribe_file", path="Documents/Dictées/court.wav", engine=engine))
     yield "speech: a scoped token cannot reach the others", None, \
         error_with("no folder named")(scoped("transcribe_file", path="Documents/Dictées/court.wav"))
     SPEECH["fail"] = True
@@ -977,22 +978,22 @@ def speech_checks(base):
     result = tool("transcribe_file", path="Documents/Dictées/panne.wav", retry=True)
     yield "speech: retry tries again", result, result[0] == "ok" and "[0:00] Partie." in result[1]
     REMOTE_SPEECH.update(busy=2, calls=0)
-    result = tool("transcribe_file", path="Documents/Dictées/bureau.wav", engine="desktop")
-    yield "speech: the desktop is retried while it wakes", (result, REMOTE_SPEECH), \
+    result = tool("transcribe_file", path="Documents/Dictées/bureau.wav", engine="remote")
+    yield "speech: the remote server is retried while it wakes", (result, REMOTE_SPEECH), \
         result[0] == "ok" and REMOTE_SPEECH["calls"] == 3 \
-        and "language fr, transcribed on the desktop (docs-transcribe-fake)." in result[1] and "[0:00] Bureau." in result[1]
+        and "language fr, transcribed on the remote server (docs-transcribe-fake)." in result[1] and "[0:00] Bureau." in result[1]
     REMOTE_SPEECH.update(refuse=True, calls=0)
     parts = SPEECH["parts"]
-    result = tool("transcribe_file", path="Documents/Dictées/court.wav", engine="desktop")
+    result = tool("transcribe_file", path="Documents/Dictées/court.wav", engine="remote")
     REMOTE_SPEECH.update(refuse=False)
-    yield "speech: a desktop that refuses leaves the rest to the Pi", result, \
+    yield "speech: a remote server that refuses leaves the rest to local", result, \
         result[0] == "ok" and REMOTE_SPEECH["calls"] == 1 and SPEECH["parts"] == parts + 1 \
-        and "The desktop failed (the remote server answered 401: it refused the key, or the key is not allowed the model 'docs-transcribe-fake'" in result[1] and "[0:00] Partie." in result[1]
+        and "Remote transcription failed (the remote server answered 401: it refused the key, or the key is not allowed the model 'docs-transcribe-fake'" in result[1] and "[0:00] Partie." in result[1]
     REMOTE_SPEECH.update(calls=0)
-    result = tool("transcribe_file", path="Documents/Dictées/réunion.wav", engine="desktop")
-    yield "speech: another model transcribes again, not from the Pi's cache", (result, REMOTE_SPEECH), \
+    result = tool("transcribe_file", path="Documents/Dictées/réunion.wav", engine="remote")
+    yield "speech: another model transcribes again, not from the local cache", (result, REMOTE_SPEECH), \
         result[0] == "ok" and REMOTE_SPEECH["calls"] == 3 \
-        and "transcribed on the desktop (docs-transcribe-fake)." in result[1] and "Partie." not in result[1]
+        and "transcribed on the remote server (docs-transcribe-fake)." in result[1] and "Partie." not in result[1]
     result = tool("transcribe_file", path="Documents/Dictées/court.wav", save_to="Notes/court.md")
     saved = open(f"{base}/notes/court.md").read() if os.path.exists(f"{base}/notes/court.md") else ""
     yield "speech: save_to writes the transcript and gives its start", (result, saved), \
@@ -1006,12 +1007,12 @@ def speech_checks(base):
     SPEECH["delay"] = 30
     REMOTE_SPEECH.update(refuse=True, calls=0)
     start = time.time()
-    result = tool("transcribe_file", path="Documents/Dictées/lent.wav", engine="desktop")
+    result = tool("transcribe_file", path="Documents/Dictées/lent.wav", engine="remote")
     REMOTE_SPEECH.update(refuse=False)
     yield "speech: a long one says how far it is within 25 s, and that it is not an error", result, \
         result[0] == "ok" and "This is not an error" in result[1] and time.time() - start < 28
-    yield "speech: and where it runs, with the desktop's refusal once it has left it", result, \
-        "transcribing on the Pi" in result[1] and "The desktop failed (the remote server answered 401" in result[1]
+    yield "speech: and where it runs, with the remote server's refusal once it has left it", result, \
+        "transcribing on the local server" in result[1] and "Remote transcription failed (the remote server answered 401" in result[1]
     listed = tool("list_folder", path="Documents/Dictées")
     yield "speech: the listing says which recordings are transcribed or going, with times", listed, \
         listed[0] == "ok" and re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d  Documents/Dictées/lent\.wav  \(transcribing\)$",
@@ -1023,11 +1024,11 @@ def speech_checks(base):
     result = tool("transcribe_file", path="Documents/Dictées/lent.wav")
     SPEECH["delay"] = 0
     yield "speech: another engine follows the job going, not a second one", (result, REMOTE_SPEECH), \
-        result[0] == "ok" and "transcribed on the Pi" in result[1] and REMOTE_SPEECH["calls"] == 0 \
+        result[0] == "ok" and "transcribed on the local server" in result[1] and REMOTE_SPEECH["calls"] == 0 \
         and SPEECH["parts"] == parts
     s = page("api/status").json()
     yield "page: Status shows the speech server and both engines", s, \
-        s["speech"] is True and s["engines"] == ["pi", "desktop"]
+        s["speech"] is True and s["engines"] == ["local", "remote"]
     r = page("api/transcribe", body={"path": "Documents/Dictées/réunion.wav"})
     key = r.json().get("key", "")
     d = page(f"api/transcribe/{key}").json() if key else {}
@@ -1080,9 +1081,10 @@ def settings_checks(base, env):
     yield "settings: an unknown source is refused", r.text[:200], r.status_code == 400
     r = page("api/settings", body={**settings_body(), "remote_url": "http://example.org"})
     yield "settings: unknown fields refused", r.status_code, r.status_code >= 400
-    r = page("api/settings", body=settings_body(embed="desktop"))
-    yield "settings: an unknown embedding choice is refused", r.text[:200], \
-        r.status_code == 400 and "Embedding is pi, demand or always" in r.text
+    for embed in ("desktop", "pi"):
+        r = page("api/settings", body=settings_body(embed=embed))
+        yield f"settings: the embedding choice {embed} is refused", r.text[:200], \
+            r.status_code == 400 and "Embedding is local, demand or always" in r.text
     r = page("api/settings", body=settings_body(ocr="22h"))
     yield "settings: a bad time for reading scans is refused", r.text[:200], \
         r.status_code == 400 and "Reading scans" in r.text
@@ -1308,7 +1310,7 @@ def index_checks(base, env, first):
 
 
 def remote_checks(base, env):
-    """Run now on the desktop, each run on a fresh index against the stand-in remote server."""
+    """Run now on the remote server, each run on a fresh index against the stand-in remote server."""
     def run(name, asked, key=REMOTE_KEY, left=-1, skew=False, gone=503, embed=None):
         index = f"{base}/remote-{name}"
         os.makedirs(index, exist_ok=True)
@@ -1330,34 +1332,34 @@ def remote_checks(base, env):
         return out, status, rows, REMOTE["calls"]
 
     _, local, rows, calls = run("timer", None)
-    yield "the timer never calls the remote server", calls, calls == 0 and local["embedded_on"] == ["pi"]
+    yield "the timer never calls the remote server", calls, calls == 0 and local["embedded_on"] == ["local"]
     _, status, _, calls = run("now", "")
-    yield "Run now never calls the remote server", calls, calls == 0 and status["embedded_on"] == ["pi"]
-    out, status, remote, calls = run("desktop", "remote")
-    yield "Run now on the desktop embeds there, the same vectors", (out[-300:], status), \
-        status["embedded_on"] == ["desktop"] and calls > 1 and remote == rows and status["result"] == "done"
+    yield "Run now never calls the remote server", calls, calls == 0 and status["embedded_on"] == ["local"]
+    out, status, remote, calls = run("remote", "remote")
+    yield "Run now on the remote server embeds there, the same vectors", (out[-300:], status), \
+        status["embedded_on"] == ["remote"] and calls > 1 and remote == rows and status["result"] == "done"
     _, status, remote, _ = run("skew", "remote", skew=True)
-    yield "vectors that differ keep the run on this server", status, \
-        status["embedded_on"] == ["pi"] and "differ" in status["remote_note"] and remote == rows
+    yield "vectors that differ keep the run local", status, \
+        status["embedded_on"] == ["local"] and "differ" in status["remote_note"] and remote == rows
     _, status, remote, _ = run("key", "remote", key="wrong")
-    yield "a refused key keeps the run on this server", status, \
-        status["embedded_on"] == ["pi"] and "401" in status["remote_note"] and remote == rows
+    yield "a refused key keeps the run local", status, \
+        status["embedded_on"] == ["local"] and "401" in status["remote_note"] and remote == rows
     _, status, remote, _ = run("drop", "remote", left=3)
-    yield "The remote server gone midway: the run ends on this server, no file failed for it", status, \
-        status["embedded_on"] == ["desktop", "pi"] and "stopped answering" in status["remote_note"] \
+    yield "The remote server gone midway: the run ends locally, no file failed for it", status, \
+        status["embedded_on"] == ["remote", "local"] and "stopped answering" in status["remote_note"] \
         and status["result"] == "done" and remote == rows
     _, status, remote, calls = run("asleep", "remote", left=3, gone=500)
-    yield "a desktop out of reach midway (500): the same, without halving texts", (status, calls), \
-        status["embedded_on"] == ["desktop", "pi"] and status["result"] == "done" and remote == rows and calls == 4
+    yield "a remote GPU machine out of reach midway (500): the same, without halving texts", (status, calls), \
+        status["embedded_on"] == ["remote", "local"] and status["result"] == "done" and remote == rows and calls == 4
     _, status, remote, calls = run("always", None, embed="always")
-    yield "Every run on the page: the timer embeds on the desktop", (status, calls), \
-        status["embedded_on"] == ["desktop"] and calls > 1 and remote == rows
+    yield "Every run on the page: the timer embeds on the remote server", (status, calls), \
+        status["embedded_on"] == ["remote"] and calls > 1 and remote == rows
     _, status, _, calls = run("always", None, embed="always")
-    yield "Every run on the page: a run with nothing new never wakes the desktop", (status, calls), \
+    yield "Every run on the page: a run with nothing new never wakes the remote server", (status, calls), \
         calls == 0 and status["result"] == "done"
-    _, status, remote, calls = run("never", "remote", embed="pi")
-    yield "Never on the page: Run now on the desktop stays here", (status, calls), \
-        calls == 0 and status["embedded_on"] == ["pi"] and "keeps embedding" in status["remote_note"] \
+    _, status, remote, calls = run("never", "remote", embed="local")
+    yield "Never on the page: Run now on the remote server stays local", (status, calls), \
+        calls == 0 and status["embedded_on"] == ["local"] and "keeps embedding" in status["remote_note"] \
         and remote == rows
     os.makedirs(f"{base}/remote-early")
     run_now(f"{base}/remote-early", remote=True)
@@ -1410,7 +1412,7 @@ def ocr_checks(base, env):
     out, status, files, read, calls = run("first", busy=1)
     every = [("Scans/copie.pdf", 1), ("Scans/copie.pdf", 2), ("Scans/image.png", 0), ("Scans/mixte.pdf", 2),
              ("Scans/scan.pdf", 1), ("Scans/scan.pdf", 2)]
-    yield "an OCR pass reads every page without text, after the desktop wakes", (out[-300:], status.get("ocr"), calls), \
+    yield "an OCR pass reads every page without text, after the remote server wakes", (out[-300:], status.get("ocr"), calls), \
         status.get("ocr", {}).get("read") == 4 and status["ocr"]["waiting"] == 0 and calls == 5 \
         and status["answered"].get("ocr-alice") == "done"
     yield "the pages read are searchable, a copy read once, and the text of the mixed PDF kept", (files, read), \
@@ -1419,7 +1421,7 @@ def ocr_checks(base, env):
     yield "a scheduled OCR pass keeps the check green", os.listdir(f"{base}/ocr-first"), \
         os.path.exists(f"{base}/ocr-first/success-ping")
     _, status, _, _, calls = run("first")
-    yield "nothing waiting: the desktop is not asked", (status.get("ocr"), calls), \
+    yield "nothing waiting: the remote server is not asked", (status.get("ocr"), calls), \
         calls == 0 and status["ocr"]["read"] == 0
     os.remove(f"{base}/ocr-first/alice.work.sqlite")
     _, status, files, read, calls = run("first", ask=False)
@@ -1452,7 +1454,7 @@ def ocr_checks(base, env):
     yield "with turning off, a looping page is read again upright only", (status.get("ocr"), calls), \
         status["ocr"]["read"] == 4 and calls == 5 and REMOTE_OCR["penalties"][:2] == [None, 1.15]
     _, status, _, _, calls = run("none", key="")
-    yield "without a key the desktop is never asked", status.get("ocr"), \
+    yield "without a key the remote server is never asked", status.get("ocr"), \
         calls == 0 and "No OCR model" in (status["ocr"]["note"] or "")
     hour = time.localtime().tm_hour
     write_settings(f"{base}/quiet-now.json", quiet=f"{hour:02}-{(hour + 2) % 24:02}")

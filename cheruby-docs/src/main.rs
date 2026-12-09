@@ -1,4 +1,4 @@
-//! cheruby-docs: MCP tools on one user's homelab folders, and their search index.
+//! cheruby-docs: MCP tools on one user's folders, and their search index.
 //!
 //! `serve` is the tool server (cheruby-docs-mcp.service), `index` one index
 //! run (cheruby-docs-mcp-index.service). The other commands are for the
@@ -35,7 +35,7 @@ use clap::{Parser, Subcommand};
 #[derive(Parser)]
 #[command(
     version,
-    about = "MCP tools on a user's homelab folders, and their search index"
+    about = "MCP tools on a user's folders, and their search index"
 )]
 struct Cli {
     /// KEY=VALUE lines to read the DOCS_* settings from; by default the
@@ -105,8 +105,8 @@ enum Command {
     CheckSettings { file: PathBuf },
     /// Print Syncthing's folders from its config.xml, a tab-separated line each.
     SyncthingFolders { config: PathBuf },
-    /// Check that the desktop's vectors, through the remote server, agree with this server's.
-    CheckDesktop,
+    /// Check that the remote server's vectors agree with the local ones.
+    CheckRemote,
 }
 
 fn main() -> ExitCode {
@@ -314,21 +314,21 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
-        Command::CheckDesktop => {
+        Command::CheckRemote => {
             load_env(given, Some("index.env"))?;
             let s = index::Settings::from_env()?;
             if s.remote_key.is_empty() || s.remote_model.is_empty() {
                 return Err("no remote key or model is saved in the panel.".into());
             }
             let local = embed::Embedder::local(&s.embed_url);
-            match index::desktop_check(&local, &s.remote(), &s.family)
-                .map_err(|e| format!("this server's embedding: {e}"))?
+            match index::remote_check(&local, &s.remote(), &s.family)
+                .map_err(|e| format!("the local embedding: {e}"))?
             {
                 Ok(lowest) => {
                     let verdict = if lowest >= index::MIN_COSINE {
-                        "a run on the desktop would use it"
+                        "a run on the remote server would use it"
                     } else {
-                        "a run would stay on this server"
+                        "a run would stay local"
                     };
                     println!(
                         "Lowest cosine {lowest:.4} against {}: {verdict}.",

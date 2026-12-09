@@ -140,18 +140,18 @@ ul.lines{margin:0;padding-left:var(--s-5)}
     <ul class="lines" id="index"><li>Loading…</li></ul>
     <div class="actions">
       <button class="main" type="button" data-run="now">Run now</button>
-      <button type="button" data-run="remote">Run now on the desktop</button>
+      <button type="button" data-run="remote">Run now on the remote server</button>
     </div>
     <p class="muted">A run at once, even in the quiet hours. Each run reads
-    only the files that changed. On the desktop, its GPU embeds the passages;
-    the run stays here if the desktop does not answer.</p>
+    only the files that changed. On the remote server, its GPU embeds the
+    passages; the run stays local if it does not answer.</p>
     <h3>Scans (OCR)</h3>
     <ul class="lines" id="scans"><li>Loading…</li></ul>
     <div class="actions">
       <button type="button" data-run="ocr">Read scans now</button>
     </div>
     <p class="muted">An index run first, then the scans waiting go to the
-    vision model on the desktop, which is woken only when a page waits.</p>
+    vision model on the remote server, which is woken only when a page waits.</p>
     <p class="saved" id="run-saved" aria-live="polite"></p>
   </section>
   <section class="panel">
@@ -188,7 +188,7 @@ ul.lines{margin:0;padding-left:var(--s-5)}
   <section class="panel">
     <h2>From a folder</h2>
     <p>A recording in one of your folders, by its path, as the agents name
-    it. An hour of audio takes up to an hour on this server; the page can be
+    it. An hour of audio takes up to an hour locally; the page can be
     closed meanwhile, and what is done is kept.</p>
     <form class="settings" id="from-folder">
       <div class="row">
@@ -269,8 +269,8 @@ ul.lines{margin:0;padding-left:var(--s-5)}
         <input id="ocr" name="ocr" type="text" maxlength="100" placeholder="0 22 * * *" class="mono">
       </div>
       <p class="help">When the scans and images waiting for OCR go to the
-      vision model on the desktop, as a cron line: <code>0 22 * * *</code> is
-      every day at 22:00. An index run comes first, and the desktop is woken
+      vision model on the remote server, as a cron line: <code>0 22 * * *</code>
+      is every day at 22:00. An index run comes first, and the remote server is woken
       only when a page waits. The model and its key are set in the config
       panel, Index tab. Empty for never.</p>
       <p><strong>Next reading of scans</strong>: <span id="next-ocr">…</span></p>
@@ -286,24 +286,24 @@ ul.lines{margin:0;padding-left:var(--s-5)}
       times, a page photographed sideways. Such a page is read again with a
       penalty on repeating. With Yes, it is also read turned a quarter each
       way, and the longest answer is kept: that reads a sideways photo, at
-      the cost of two more requests to the desktop for each such page.</p>
+      the cost of two more requests to the remote server for each such page.</p>
       <div class="row">
-        <label for="embed">Embed on the desktop</label>
+        <label for="embed">Embed on the remote server</label>
         <select id="embed" name="embed">
-          <option value="pi">Never: always on this server</option>
-          <option value="demand">With Run now on the desktop only</option>
-          <option value="always">Every run, this server when the desktop fails</option>
+          <option value="local">Never: always locally</option>
+          <option value="demand">With Run now on the remote server only</option>
+          <option value="always">Every run, locally when the remote server fails</option>
         </select>
       </div>
       <p class="help">Where an index run turns its passages into vectors. The
-      desktop's GPU does a first index of many files in minutes instead of
+      remote server's GPU does a first index of many files in minutes instead of
       hours. Its server, model and key are set in the config panel, Index
       tab.</p>
-      <p class="help">Each run first checks that the desktop's vectors agree
-      with this server's, and stays here when they do not. A run with nothing
-      new never wakes the desktop. With Every run, a run with new files does,
+      <p class="help">Each run first checks that the remote server's vectors
+      agree with the local ones, and stays local when they do not. A run with
+      nothing new never wakes the remote server. With Every run, a run with new files does,
       which takes up to two minutes. A run_index of a few files stays
-      here.</p>
+      local.</p>
       <button class="main" type="submit">Save</button>
       <p class="saved" id="schedule-saved" aria-live="polite"></p>
     </form>
@@ -329,11 +329,11 @@ ul.lines{margin:0;padding-left:var(--s-5)}
     <ul>
       <li><strong>Access</strong>: the user, the MCP token, the sources and
       their folders, which are writable, and the folders the token opens.</li>
-      <li><strong>Index</strong>: the embedding model, the desktop server and
+      <li><strong>Index</strong>: the embedding model, the remote server and
       its models and keys for embedding and reading scans, the
       healthchecks.io ping, and Rebuild.</li>
       <li><strong>Speech</strong>: the speech model, and when and how the
-      desktop transcribes.</li>
+      remote server transcribes.</li>
     </ul>
     <p><a href="/yunohost/admin/#/apps/cheruby-docs-mcp/config" target="_blank" rel="noopener">Open the config panel<svg class="ext-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none"
       stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
@@ -467,7 +467,7 @@ $("search-form").addEventListener("submit", async ev => {
 });
 
 // The Transcribe tab: a job is queued, then polled until its text comes.
-const ENGINE_NAMES = {pi: "This server", desktop: "The desktop's GPU, through the remote server"};
+const ENGINE_NAMES = {local: "Locally", remote: "The remote server's GPU"};
 let engines = null;
 function showEngines(list) {
   const key = list.join();
