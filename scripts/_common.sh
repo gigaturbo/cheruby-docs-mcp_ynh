@@ -23,7 +23,12 @@ docs_default_settings() {
     ynh_app_setting_set_default --key=remote_model --value=""
     ynh_app_setting_set_default --key=ocr_model --value=""
     ynh_app_setting_set_default --key=speech_model --value=whisper-small-q8
-    ynh_app_setting_set_default --key=speech_engine --value=pi
+    ynh_app_setting_set_default --key=speech_engine --value=local
+    # Stored as pi before 0.22.0.
+    if [ "$speech_engine" = pi ]; then
+        speech_engine=local
+        ynh_app_setting_set --key=speech_engine --value=local
+    fi
     ynh_app_setting_set_default --key=speech_remote_model --value=""
     local key
 
@@ -107,6 +112,9 @@ docs_move_page_settings() {
     mkdir -p "/var/lib/$app"
     chown "$app:$app" "/var/lib/$app"
     chmod 700 "/var/lib/$app"
+    # Saved as pi before 0.22.0, which the page now refuses. As the app, like the page.
+    runuser -u "$app" -- sh -c 'umask 077 && jq -e ".embed == \"pi\"" "$1" > /dev/null 2>&1 || exit 0
+        jq ".embed = \"local\"" "$1" > "$1.new" && mv "$1.new" "$1"' sh "$file"
     [ -n "${index_schedule:-}" ] || return 0
     tmp=$(mktemp)
     # Tags settings hold their values joined by ",".
@@ -528,7 +536,7 @@ docs_configure() {
         echo "DOCS_EMBED_MODEL=$model"
         echo "DOCS_EMBED_NAME=$model_family"
         echo "DOCS_SETTINGS_FILE=/var/lib/$app/settings.json"
-        # Used by the runs the page sends to the desktop.
+        # Used by the runs the page sends to the remote server.
         echo "DOCS_REMOTE_URL=${remote_url:-}"
         echo "DOCS_REMOTE_MODEL=${remote_model:-}"
         echo "DOCS_REMOTE_KEY=$(ynh_app_setting_get --key=remote_key)"
@@ -559,11 +567,11 @@ docs_configure() {
         token=${token:-$(ynh_string_random --length=64)}
         ynh_app_setting_set --key=panel_token --value="$token"
         echo "DOCS_PANEL_TOKEN=$token"
-        # transcribe_file: whisper-server here, and the desktop through the remote server
-        # when the panel allows it.
+        # transcribe_file: whisper-server here, and the remote server when the panel
+        # allows it.
         echo "DOCS_SPEECH_URL=http://127.0.0.1:$port_speech"
         echo "DOCS_SPEECH_MODEL=$speech_name"
-        echo "DOCS_SPEECH_ENGINE=${speech_engine:-pi}"
+        echo "DOCS_SPEECH_ENGINE=${speech_engine:-local}"
         echo "DOCS_SPEECH_REMOTE_URL=${remote_url:-}"
         echo "DOCS_SPEECH_REMOTE_MODEL=${speech_remote_model:-}"
         echo "DOCS_SPEECH_REMOTE_KEY=$(ynh_app_setting_get --key=speech_remote_key)"

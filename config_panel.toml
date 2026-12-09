@@ -233,19 +233,19 @@ Search finds documents by meaning through this index. Each run reads only the fi
         help = "Q4 is smaller and faster, Q8 a little more exact. Qwen3-Embedding is the largest and slowest. jina-embeddings-v5-text-nano is for non-commercial use only (CC-BY-NC-4.0)."
         bind = "settings"
 
-    [index.desktop]
-    name = "Desktop server"
+    [index.remote_server]
+    name = "Remote server"
 
-        [index.desktop.desktop_about]
+        [index.remote_server.remote_server_about]
         ask = '''
-The desktop's GPU can do the slow work: embedding a first index, reading scans, and transcribing speech (Speech tab).
+A remote server with a GPU can do the slow work: embedding a first index, reading scans, and transcribing speech (Speech tab).
 
-The app reaches it through an OpenAI-compatible server on this server, such as an AI gateway. Each job has its own model there. Make one key per job, allowed only that model.
+The app reaches it through an OpenAI-compatible address on this server, such as an AI gateway. Each job has its own model there. Make one key per job, allowed only that model.
 '''
         type = "markdown"
         bind = "null"
 
-        [index.desktop.remote_url]
+        [index.remote_server.remote_url]
         ask = "Address"
         type = "string"
         optional = true
@@ -256,13 +256,13 @@ The app reaches it through an OpenAI-compatible server on this server, such as a
         bind = "settings"
 
     [index.remote]
-    name = "Desktop embedding"
+    name = "Remote embedding"
 
         [index.remote.remote_about]
         ask = '''
-Embeds an index run's passages on the desktop. A first index takes minutes instead of hours.
+Embeds an index run's passages on the remote server. A first index takes minutes instead of hours.
 
-Search still embeds each question here. So a run first checks that about 20 passages come out the same both ways, and stays here if they do not. Which runs use the desktop is set on the app's page.
+Search still embeds each question locally. So a run first checks that about 20 passages come out the same both ways, and stays local if they do not. Which runs use the remote server is set on the app's page.
 '''
         type = "markdown"
         bind = "null"
@@ -272,7 +272,7 @@ Search still embeds each question here. So a run first checks that about 20 pass
         type = "string"
         optional = true
         example = "docs-embed"
-        help = "The embedding model chosen above, as the desktop server names it, best an alias kept for this job. It must run on the desktop, not here. jina-embeddings-v5-text-nano is not in Ollama."
+        help = "The embedding model chosen above, as the remote server names it, best an alias kept for this job. It must run on the remote server's GPU, not locally. jina-embeddings-v5-text-nano is not in Ollama."
         bind = "settings"
 
         # Never shown and never traced: stored by set__remote_key with the trace off.
@@ -290,7 +290,7 @@ Search still embeds each question here. So a run first checks that about 20 pass
         ask = '''
 Scans, images and PDF pages without text cannot be found until a vision model reads them.
 
-At the time set on the app's page (22:00 by default), the waiting pages go to that model on the desktop. The desktop is woken only when a page waits.
+At the time set on the app's page (22:00 by default), the waiting pages go to that model on the remote server. It is woken only when a page waits.
 
 What is read is kept: a rebuild or a new embedding model never sends a page again.
 '''
@@ -302,7 +302,7 @@ What is read is kept: a rebuild or a new embedding model never sends a page agai
         type = "string"
         optional = true
         example = "docs-ocr"
-        help = "As the desktop server names it, best an alias kept for this job. A page this model failed is retried only with another model."
+        help = "As the remote server names it, best an alias kept for this job. A page this model failed is retried only with another model."
         bind = "settings"
 
         # Never shown and never traced: stored by set__ocr_key with the trace off.
@@ -364,13 +364,13 @@ Run now and the run's progress are on the app's page, Status tab.
 name = "Speech"
 
     [speech.on_server]
-    name = "On this server"
+    name = "Locally"
 
         [speech.on_server.speech_about]
         ask = '''
-`transcribe_file` and the page's Transcribe tab turn a recording into text, here or on the desktop (below).
+`transcribe_file` and the page's Transcribe tab turn a recording into text, locally or on the remote server (below).
 
-An hour of audio takes about 15 minutes here with whisper small, about an hour with large-v3-turbo, and a few minutes on the desktop.
+An hour of audio takes about 15 minutes locally with whisper small, about an hour with large-v3-turbo, and a few minutes on the remote server.
 '''
         type = "markdown"
         bind = "null"
@@ -383,36 +383,36 @@ An hour of audio takes about 15 minutes here with whisper small, about an hour w
         help = "small is about four times faster. large-v3-turbo gets more words, punctuation and capitals right. A change downloads the model and restarts the service; a transcription going on carries on."
         bind = "settings"
 
-    [speech.on_desktop]
-    name = "On the desktop"
+    [speech.remote]
+    name = "On the remote server"
 
-        [speech.on_desktop.speech_desktop_about]
+        [speech.remote.speech_remote_about]
         ask = '''
-Through the desktop server set on the Index tab.
+Through the remote server set on the Index tab.
 
-Waking the desktop takes up to two minutes. If it still does not answer, the rest is done here.
+Waking it takes up to two minutes. If it still does not answer, the rest is done locally.
 '''
         type = "markdown"
         bind = "null"
 
-        [speech.on_desktop.speech_engine]
-        ask = "Use the desktop"
+        [speech.remote.speech_engine]
+        ask = "Use the remote server"
         type = "select"
-        choices.pi = "Never: always on this server"
+        choices.local = "Never: always locally"
         choices.demand = "When an agent or the page asks for it"
-        choices.always = "Always, this server when the desktop fails"
+        choices.always = "Always, locally when the remote server fails"
         bind = "settings"
 
-        [speech.on_desktop.speech_remote_model]
+        [speech.remote.speech_remote_model]
         ask = "Speech model there"
         type = "string"
         optional = true
         example = "docs-transcribe"
-        help = "As the desktop server names it, best an alias kept for this job. A model the desktop lacks answers 404 after waking it."
+        help = "As the remote server names it, best an alias kept for this job. A model it lacks answers 404 after waking it."
         bind = "settings"
 
         # Never shown and never traced: stored by set__speech_remote_key with the trace off.
-        [speech.on_desktop.speech_remote_key]
+        [speech.remote.speech_remote_key]
         ask = "API key for speech"
         type = "password"
         optional = true

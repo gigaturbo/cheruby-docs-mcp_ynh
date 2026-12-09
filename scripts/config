@@ -110,10 +110,10 @@ set__speech_remote_key() {
 }
 validate__mcp_folders() { docs_check_folders; }
 
-# The desktop needs its model on the remote server and a key, saved or given now.
+# The remote server needs its speech model and a key, saved or given now.
 docs_check_speech_engine() {
     local has_key=0
-    [ "${speech_engine:-$(ynh_app_setting_get --key=speech_engine)}" != pi ] || return 0
+    [ "${speech_engine:-$(ynh_app_setting_get --key=speech_engine)}" != local ] || return 0
     set +o xtrace
     [[ "${speech_remote_key:-}" == "" || "${speech_remote_key:-}" == "None" ]] \
         || has_key=1
@@ -121,9 +121,9 @@ docs_check_speech_engine() {
     set -o xtrace
     # A shell sends one field alone: the others are the saved ones.
     if [ -z "${speech_remote_model:-$(ynh_app_setting_get --key=speech_remote_model)}" ] || [ "$has_key" = 0 ]; then
-        echo "The desktop needs the speech model on the remote server and a key for speech."
+        echo "The remote server needs the speech model there and a key for speech."
     elif [ -z "${remote_url:-$(ynh_app_setting_get --key=remote_url)}" ]; then
-        echo "The desktop needs the desktop server's address, on the Index tab."
+        echo "The remote server needs its address, on the Index tab."
     fi
 }
 validate__speech_engine() { docs_check_speech_engine; }

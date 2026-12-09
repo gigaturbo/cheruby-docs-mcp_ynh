@@ -16,10 +16,10 @@ fi
 # to the units, run as the app's user.
 case "${1:-}" in
     token) ;;
-    ls|find|read|search|run-index|status|check-desktop|help|--help|-h|--version|-V)
+    ls|find|read|search|run-index|status|check-remote|help|--help|-h|--version|-V)
         exec "__INSTALL_DIR__/bin/cheruby-docs" "$@" ;;
     *)
-        echo "usage: __APP__ token [--new] | ls | find | read | search | run-index | status | check-desktop" >&2
+        echo "usage: __APP__ token [--new] | ls | find | read | search | run-index | status | check-remote" >&2
         exit 2 ;;
 esac
 

@@ -89,7 +89,7 @@ id = "T-M-3"
 covers = ["cheruby-docs/src/folders.rs", "cheruby-docs/src/tools.rs", "cheruby-docs/src/nextcloud.rs",
           "conf/systemd.service", "config_panel.toml"]
 
-[check.desktop-index]
+[check.remote-index]
 tier = 4
 id = "T-M-4"
 covers = ["cheruby-docs/src/index.rs", "cheruby-docs/src/embed.rs", "cheruby-docs/src/web.rs",
@@ -101,13 +101,13 @@ id = "T-M-5"
 covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/index.rs", "conf/index.path",
           "conf/index.service", "conf/systemd.service"]
 
-[check.speech-pi]
+[check.speech-local]
 tier = 4
 id = "T-M-6"
 covers = ["cheruby-docs/src/speech.rs", "cheruby-docs/src/tools.rs", "conf/speech.service",
           "build/whisper-server.sh", "scripts/_common.sh"]
 
-[check.speech-desktop]
+[check.speech-remote]
 tier = 4
 id = "T-M-7"
 covers = ["cheruby-docs/src/speech.rs", "config_panel.toml", "scripts/config"]
