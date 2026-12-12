@@ -83,14 +83,6 @@ its last result, none of which reopened it. Disruptive: ask first.
 
 **Check:** the skill's T-M-4.
 
-### T-M-5 · an agent's run_index reaches the index and nothing else
-
-`todo` `playtest` `filed 2026-11-21`
-
-**Last:** 2026-12-01 at `99225ce`, on 0.20.2~ynh1: `run_index` of one note "done, indexed" in 1 s, a run of that file only, search found its new word; `..`, a hidden name, an unknown folder and `../../etc/passwd` refused; no files within 15 minutes of a full run refused, and let through after a one-file run (B-M-10); in the server's namespace `requests/` and `transcripts/` writable, the index and status file read-only; `requests/` empty, `NRestarts=0`; agent runs skipped the ping. A misnamed argument (`paths`) was ignored and asked a full run
-
-**Check:** the skill's T-M-5, and a request for everything after a run of files, within 15 minutes of a full run: refused (B-M-10).
-
 ### T-P-8 · the page moves with change-url
 
 `todo` `playtest` `filed 2026-11-28`
@@ -107,6 +99,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `T-M-5` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the path unit active: a test note written with a unique word, `run_index` of it waited behind a full local run (16:17 to 17:49, 900 indexed) and said so after 25 s, then ran that one file ("1 indexed") and search found the word; `..`, a hidden name, `.stversions` and an unknown folder refused; with no files, after the one-file run, it answered at once and checked all 972 files; a misnamed `paths` was taken as no files and refused within 15 minutes of that full run (B-M-10); in the server's namespace the index and status file read-only, `requests/` and `transcripts/` writable; `requests/` empty after each run, `NRestarts=0`. A stray empty file in `requests/` started a full run too. The test note deleted by hand
 - `T-M-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, whisper small: `transcribe_file` on a 4:16 Syncthing recording in about 4 min, then a 16:59 one in Nextcloud (31 MB, no Syncthing recording of 20 minutes left untranscribed) in about 12 min beside a full local index run, French, with times; the calls said how far it was, the time left fell (6 then 4 min) once a part was done, though none shows during the first part, nor after a restart until the next part ends; `systemctl restart cheruby-docs-mcp` mid-job: the next call carried on from 9:35; a `.pdf` renamed `.mp3` failed with ffmpeg's message and no real path. On the page through the portal: Transcribe from a folder (4:16, remote) and from an upload from the phone (28:49, remote), both French
 - `F-M-32` done `medium` 2026-12-09 · the tools, page, panel, commands and docs say "local" and "remote" instead of the machines: `transcribe_file`'s `engine` takes `local` or `remote` (the old values refused), `embedded_on` answers them, the page's `embed` and `speech_engine` store `local`, rewritten from `pi` by the upgrade; `check-desktop` became `check-remote`. 0.22.0~ynh1
 - `B-M-34` fixed `low` 2026-12-08 · a write refused by the folder's modes said only "Permission denied", and an agent with a shell wrote the file as root instead; it now names the folder or file that blocks by its tool path, says it lacks group write (chmod g+w), sends the agent to the admin and tells it not to write another way. Nextcloud's 403 says the same without chmod. 0.21.3~ynh1
