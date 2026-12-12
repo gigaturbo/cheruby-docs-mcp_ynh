@@ -74,14 +74,6 @@ transcript's segments.
 
 ## Tests
 
-### T-P-6 · the index runs on the schedule chosen on the page
-
-`todo` `playtest` `filed 2026-11-16`
-
-**Last:** 2026-12-01 at `99225ce`, on 0.20.2~ynh1, from the page's API on loopback: no timer; 6h 00:20 with 01-06 and 01-07, as `status` says; `*/30 8-20` 08:00; `0 3 * * *` and 31 February refused, day-with-weekday refused, never "none"; a custom minute ran "on schedule" and pinged success; in quiet hours Run now ran and a start by hand logged "no run now"; the server stopped across a due minute asked for it at start ("missed while the server was stopped"); back to hourly, 01-06. Not run: Rebuild during a run (declined), the failure ping (B-P-11 open). Before, 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: no timer; 6h gave 18:20 with 01-06 and 01-07; `*/30 8-20` 17:00; `0 3 * * *` refused, never "none", 31 February and day-with-weekday refused; a custom minute ran on schedule and pinged success; Run now showed Running now, again while running "already going"; in quiet hours Run now ran and a start by hand logged "no run now"; Rebuild during a run stopped it, the work copy gone, search still answering, the next run read every file; the server stopped across a due minute asked for the missed run at start; a run failed on a broken `settings.json` (the embedding server is pulled in by `Wants=`, so stopping it fails nothing) sent `/fail`. Back to hourly, 01-06. Found B-P-11
-
-**Check:** the skill's T-P-6.
-
 ### T-M-4 · a first index embedded on the remote server agrees with the local one
 
 `todo` `playtest` `filed 2026-11-19`
@@ -92,6 +84,7 @@ transcript's segments.
 
 ## Closed
 
+- `T-P-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, from the page's API on loopback and the page on the phone: no timer; 6h gave 18:20 with 01-06; `*/30 8-20` 18:00; `0 3 * * *` and 31 February refused, day-with-weekday refused, never "none: the schedule is never."; a custom minute ran "on schedule" and left `success-ping`; Run now during a run said "A run is already going."; in quiet hours Run now ran and a start by hand logged "no run now"; the server stopped across a due minute asked for it at start ("missed while the server was stopped"); Rebuild during a full run stopped it, the work copy gone, search still answering, the next run read every file; a run failed on a broken `settings.json` sent `/fail` and the status said failed with the error (B-P-11), the next run pinged success; back to hourly, 01-06, `*/30 8-20 * * *`
 - `T-P-2` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, nothing to autoremove: backup (398 kB), remove (command and units gone), restore: the MCP token fingerprint and `settings.json` the same, the app's, 600; the healthcheck settings back; no `whoopy_*` or `token_<user>`; the token lists the ten tools; neither the token nor the panel token in `yunohost-cli.log` or the 7 operation logs since; the empty index rebuilt by a run (on the desktop, 3 min). Found B-P-12: the restore cleared the OCR cache and the transcripts with the index
 - `T-P-8` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1: `change-url` to `/docs-test`: an anonymous visit went to the portal login; logged in on the phone as the docs user the page opened there, Search found the GEG electricity bill first and a Config save said "Saved"; the old `/docs/` no longer served the page (the portal); neither the panel token nor the MCP token in the operation's log or `yunohost-cli.log`; moved back to `/docs`, the tile and the permission kept, the check `portal` 4 of 4
 - `T-M-5` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the path unit active: a test note written with a unique word, `run_index` of it waited behind a full local run (16:17 to 17:49, 900 indexed) and said so after 25 s, then ran that one file ("1 indexed") and search found the word; `..`, a hidden name, `.stversions` and an unknown folder refused; with no files, after the one-file run, it answered at once and checked all 972 files; a misnamed `paths` was taken as no files and refused within 15 minutes of that full run (B-M-10); in the server's namespace the index and status file read-only, `requests/` and `transcripts/` writable; `requests/` empty after each run, `NRestarts=0`. A stray empty file in `requests/` started a full run too. The test note deleted by hand
