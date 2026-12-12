@@ -83,22 +83,9 @@ its last result, none of which reopened it. Disruptive: ask first.
 
 **Check:** the skill's T-M-4.
 
-### T-P-8 · the page moves with change-url
-
-`todo` `playtest` `filed 2026-11-28`
-
-**Last:** 2026-11-29 at `72b02d2`, 0.19.0~ynh1, in part: moved to `/docs-test`, nginx held only the new path, it sent an anonymous visit to the portal login, the page API answered on loopback, a Config save held and search found the electricity bills; no token in the operation's log; moved back, tile kept. Not done: a portal login in a browser, the old path's 404 for a logged-in user.
-
-**Check:** upgrade to 0.17.0~ynh2, then `sudo yunohost app change-url
-cheruby-docs-mcp -d <domain> -p /docs-test`. Through the portal the new
-path asks for the login and the old one is gone; as the docs user the page
-opens, Search finds the electricity bills and a Config save holds; the
-panel token is in no log of the operation. Move back to `/docs`. The
-check `portal` (run after each upgrade) then covers the login wall and a
-logged-in user who is not the docs user, at the current path.
-
 ## Closed
 
+- `T-P-8` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1: `change-url` to `/docs-test`: an anonymous visit went to the portal login; logged in on the phone as the docs user the page opened there, Search found the GEG electricity bill first and a Config save said "Saved"; the old `/docs/` no longer served the page (the portal); neither the panel token nor the MCP token in the operation's log or `yunohost-cli.log`; moved back to `/docs`, the tile and the permission kept, the check `portal` 4 of 4
 - `T-M-5` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the path unit active: a test note written with a unique word, `run_index` of it waited behind a full local run (16:17 to 17:49, 900 indexed) and said so after 25 s, then ran that one file ("1 indexed") and search found the word; `..`, a hidden name, `.stversions` and an unknown folder refused; with no files, after the one-file run, it answered at once and checked all 972 files; a misnamed `paths` was taken as no files and refused within 15 minutes of that full run (B-M-10); in the server's namespace the index and status file read-only, `requests/` and `transcripts/` writable; `requests/` empty after each run, `NRestarts=0`. A stray empty file in `requests/` started a full run too. The test note deleted by hand
 - `T-M-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, whisper small: `transcribe_file` on a 4:16 Syncthing recording in about 4 min, then a 16:59 one in Nextcloud (31 MB, no Syncthing recording of 20 minutes left untranscribed) in about 12 min beside a full local index run, French, with times; the calls said how far it was, the time left fell (6 then 4 min) once a part was done, though none shows during the first part, nor after a restart until the next part ends; `systemctl restart cheruby-docs-mcp` mid-job: the next call carried on from 9:35; a `.pdf` renamed `.mp3` failed with ffmpeg's message and no real path. On the page through the portal: Transcribe from a folder (4:16, remote) and from an upload from the phone (28:49, remote), both French
 - `F-M-32` done `medium` 2026-12-09 · the tools, page, panel, commands and docs say "local" and "remote" instead of the machines: `transcribe_file`'s `engine` takes `local` or `remote` (the old values refused), `embedded_on` answers them, the page's `embed` and `speech_engine` store `local`, rewritten from `pi` by the upgrade; `check-desktop` became `check-remote`. 0.22.0~ynh1
