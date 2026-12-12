@@ -14,6 +14,24 @@ remote server only when asked.
 
 ## Bugs
 
+### B-P-12 · a restore throws away the OCR cache and the transcripts
+
+`open` `medium` `filed 2026-12-12`
+
+`scripts/restore` runs `docs_clear_index`, which deletes everything in the
+data dir, and the backup holds only `/var/lib/$app`. So after a restore
+`<user>.ocr.sqlite` and `transcripts/` are gone with the index. On
+2026-12-12 (T-P-2, 0.22.0~ynh1) the first run after the restore found 476
+of 971 files needing OCR again (the scans the desktop's vision model had
+read), and the 30 days of transcripts were lost. The index is cheap to
+rebuild (3 min on the desktop); the OCR text and the transcripts cost GPU
+hours. `app remove` alone keeps the data dir, as YunoHost does without
+`--purge`.
+
+**Fix:** clear only `<user>.sqlite`, `<user>.work.sqlite` and the status
+file on restore, or back up the OCR cache and the transcripts; T-P-2 then
+checks both survive.
+
 ### B-M-3 · a file once opened in Nextcloud's Text refuses writes for days
 
 `open` `medium` `filed 2026-11-25`
@@ -56,17 +74,6 @@ transcript's segments.
 
 ## Tests
 
-### T-P-2 · backup and restore keep the tokens
-
-`todo` `playtest` `filed 2026-12-03`
-
-Owed since `scripts/backup` and `scripts/restore` changed in 3 commits after
-its last result, none of which reopened it. Disruptive: ask first.
-
-**Last:** 2026-11-26 at `a414cc6`, on 0.16.0~ynh1, nothing to autoremove: backup, remove (command gone), restore; `mcp_token` fingerprint and `settings.json` the same, the app's, 600; no `whoopy_*` or `token_<user>`; the token lists nine tools; the token in neither the CLI log's new lines nor the operation logs
-
-**Check:** the skill's T-P-2; record it with `checks.py pass backup-restore`.
-
 ### T-P-6 · the index runs on the schedule chosen on the page
 
 `todo` `playtest` `filed 2026-11-16`
@@ -85,6 +92,7 @@ its last result, none of which reopened it. Disruptive: ask first.
 
 ## Closed
 
+- `T-P-2` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, nothing to autoremove: backup (398 kB), remove (command and units gone), restore: the MCP token fingerprint and `settings.json` the same, the app's, 600; the healthcheck settings back; no `whoopy_*` or `token_<user>`; the token lists the ten tools; neither the token nor the panel token in `yunohost-cli.log` or the 7 operation logs since; the empty index rebuilt by a run (on the desktop, 3 min). Found B-P-12: the restore cleared the OCR cache and the transcripts with the index
 - `T-P-8` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1: `change-url` to `/docs-test`: an anonymous visit went to the portal login; logged in on the phone as the docs user the page opened there, Search found the GEG electricity bill first and a Config save said "Saved"; the old `/docs/` no longer served the page (the portal); neither the panel token nor the MCP token in the operation's log or `yunohost-cli.log`; moved back to `/docs`, the tile and the permission kept, the check `portal` 4 of 4
 - `T-M-5` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the path unit active: a test note written with a unique word, `run_index` of it waited behind a full local run (16:17 to 17:49, 900 indexed) and said so after 25 s, then ran that one file ("1 indexed") and search found the word; `..`, a hidden name, `.stversions` and an unknown folder refused; with no files, after the one-file run, it answered at once and checked all 972 files; a misnamed `paths` was taken as no files and refused within 15 minutes of that full run (B-M-10); in the server's namespace the index and status file read-only, `requests/` and `transcripts/` writable; `requests/` empty after each run, `NRestarts=0`. A stray empty file in `requests/` started a full run too. The test note deleted by hand
 - `T-M-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, whisper small: `transcribe_file` on a 4:16 Syncthing recording in about 4 min, then a 16:59 one in Nextcloud (31 MB, no Syncthing recording of 20 minutes left untranscribed) in about 12 min beside a full local index run, French, with times; the calls said how far it was, the time left fell (6 then 4 min) once a part was done, though none shows during the first part, nor after a restart until the next part ends; `systemctl restart cheruby-docs-mcp` mid-job: the next call carried on from 9:35; a `.pdf` renamed `.mp3` failed with ffmpeg's message and no real path. On the page through the portal: Transcribe from a folder (4:16, remote) and from an upload from the phone (28:49, remote), both French
