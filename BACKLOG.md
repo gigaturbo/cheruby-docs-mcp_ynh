@@ -74,16 +74,11 @@ transcript's segments.
 
 ## Tests
 
-### T-M-4 · a first index embedded on the remote server agrees with the local one
-
-`todo` `playtest` `filed 2026-11-19`
-
-**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: Every run embedded a new note on the desktop (journal and Status say so); a second Run now with nothing new sent Whoopy no request; Never made "Run now on the desktop" embed here with "The page keeps embedding on this server"; back to With Run now. Rebuild then Run now on the desktop: the whole index (445 files) in 2 min 40 s; T-M-2 on it 16 of 17 in the top 5, mean reciprocal rank 0.85, the publications list still missed, as on the Pi. The key, the token and the panel token in no log. 2026-12-01 at `99225ce`, on 0.20.2~ynh1: the desktop put to sleep (`froaky suspend`, no ping), then Run now on the desktop from the page's API: Whoopy woke it and the run embedded the changed note there, done in 16 s, Status "Embedded on: the desktop", search found its word. Not run: Whoopy stopped during a run (declined, it serves other apps)
-
-**Check:** the skill's T-M-4.
+Nothing open.
 
 ## Closed
 
+- `T-M-4` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the index empty after a restore: Run now on the remote server embedded the first index on the desktop in 3 min 15 s ("Embedding on the remote server", Status `remote`), against 1 h 32 min for the full local run the same day; T-M-2 on it 14 of 17 in the top 5, mean reciprocal rank 0.79, 4.0 s a search, the 476 scans waiting for OCR again (B-P-12) and "faire son pain au levain" missed; a second full remote run with Whoopy stopped 20 s at its first minute logged "The remote server stopped answering (TransportError): the run went on locally" and ended done, Status `remote, local`, no file failed for it (the one failed file as before)
 - `T-P-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, from the page's API on loopback and the page on the phone: no timer; 6h gave 18:20 with 01-06; `*/30 8-20` 18:00; `0 3 * * *` and 31 February refused, day-with-weekday refused, never "none: the schedule is never."; a custom minute ran "on schedule" and left `success-ping`; Run now during a run said "A run is already going."; in quiet hours Run now ran and a start by hand logged "no run now"; the server stopped across a due minute asked for it at start ("missed while the server was stopped"); Rebuild during a full run stopped it, the work copy gone, search still answering, the next run read every file; a run failed on a broken `settings.json` sent `/fail` and the status said failed with the error (B-P-11), the next run pinged success; back to hourly, 01-06, `*/30 8-20 * * *`
 - `T-P-2` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, nothing to autoremove: backup (398 kB), remove (command and units gone), restore: the MCP token fingerprint and `settings.json` the same, the app's, 600; the healthcheck settings back; no `whoopy_*` or `token_<user>`; the token lists the ten tools; neither the token nor the panel token in `yunohost-cli.log` or the 7 operation logs since; the empty index rebuilt by a run (on the desktop, 3 min). Found B-P-12: the restore cleared the OCR cache and the transcripts with the index
 - `T-P-8` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1: `change-url` to `/docs-test`: an anonymous visit went to the portal login; logged in on the phone as the docs user the page opened there, Search found the GEG electricity bill first and a Config save said "Saved"; the old `/docs/` no longer served the page (the portal); neither the panel token nor the MCP token in the operation's log or `yunohost-cli.log`; moved back to `/docs`, the tile and the permission kept, the check `portal` 4 of 4
