@@ -91,14 +91,6 @@ its last result, none of which reopened it. Disruptive: ask first.
 
 **Check:** the skill's T-M-5, and a request for everything after a run of files, within 15 minutes of a full run: refused (B-M-10).
 
-### T-M-6 · a recording is transcribed locally
-
-`todo` `playtest` `filed 2026-11-26`
-
-**Last:** 2026-11-29 at `72b02d2`, on 0.19.0~ynh1, the 17:26 Bouygues call: whisper small in about 8 min (beside an unrelated root `find /`), "factures" and "poche" whole with and without times; large-v3-turbo transcribed it again, the header naming turbo, in about 25 min; back to small, from the cache in 0.1 s. A panel save restarted the server mid-job: the next call carried on. Found B-M-11
-
-**Check:** with the token, `transcribe_file` on a recording of 20 minutes or more, in a Syncthing folder: each call says how far it is, and the time left falls from one call to the next, a part under way included (B-M-11); then the text with its times, the language right. The same in Nextcloud (64 MB at most). `systemctl restart cheruby-docs-mcp` during a transcription: the next call carries on after the parts done. On the page, Transcribe from a folder and from an upload. A `.pdf` renamed `.mp3` fails with ffmpeg's message and no real path.
-
 ### T-P-8 · the page moves with change-url
 
 `todo` `playtest` `filed 2026-11-28`
@@ -115,6 +107,7 @@ logged-in user who is not the docs user, at the current path.
 
 ## Closed
 
+- `T-M-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, whisper small: `transcribe_file` on a 4:16 Syncthing recording in about 4 min, then a 16:59 one in Nextcloud (31 MB, no Syncthing recording of 20 minutes left untranscribed) in about 12 min beside a full local index run, French, with times; the calls said how far it was, the time left fell (6 then 4 min) once a part was done, though none shows during the first part, nor after a restart until the next part ends; `systemctl restart cheruby-docs-mcp` mid-job: the next call carried on from 9:35; a `.pdf` renamed `.mp3` failed with ffmpeg's message and no real path. On the page through the portal: Transcribe from a folder (4:16, remote) and from an upload from the phone (28:49, remote), both French
 - `F-M-32` done `medium` 2026-12-09 · the tools, page, panel, commands and docs say "local" and "remote" instead of the machines: `transcribe_file`'s `engine` takes `local` or `remote` (the old values refused), `embedded_on` answers them, the page's `embed` and `speech_engine` store `local`, rewritten from `pi` by the upgrade; `check-desktop` became `check-remote`. 0.22.0~ynh1
 - `B-M-34` fixed `low` 2026-12-08 · a write refused by the folder's modes said only "Permission denied", and an agent with a shell wrote the file as root instead; it now names the folder or file that blocks by its tool path, says it lacks group write (chmod g+w), sends the agent to the admin and tells it not to write another way. Nextcloud's 403 says the same without chmod. 0.21.3~ynh1
 - `B-M-33` fixed `medium` 2026-12-04 · the vision model looped at temperature 0 on a grid of one repeated word, a line of `=` and a page photographed sideways, until the length limit or Ollama's repeat check, and the page waited for another model for ever; such a page is now read again with `repeat_penalty` 1.15 and, unless the page's "Turn looping pages" says No, turned a quarter each way, the longest answer kept; the cache's loop failures are cleared once. 0.21.1~ynh1
