@@ -14,24 +14,6 @@ remote server only when asked.
 
 ## Bugs
 
-### B-P-12 · a restore throws away the OCR cache and the transcripts
-
-`open` `medium` `filed 2026-12-12`
-
-`scripts/restore` runs `docs_clear_index`, which deletes everything in the
-data dir, and the backup holds only `/var/lib/$app`. So after a restore
-`<user>.ocr.sqlite` and `transcripts/` are gone with the index. On
-2026-12-12 (T-P-2, 0.22.0~ynh1) the first run after the restore found 476
-of 971 files needing OCR again (the scans the desktop's vision model had
-read), and the 30 days of transcripts were lost. The index is cheap to
-rebuild (3 min on the desktop); the OCR text and the transcripts cost GPU
-hours. `app remove` alone keeps the data dir, as YunoHost does without
-`--purge`.
-
-**Fix:** clear only `<user>.sqlite`, `<user>.work.sqlite` and the status
-file on restore, or back up the OCR cache and the transcripts; T-P-2 then
-checks both survive.
-
 ### B-M-3 · a file once opened in Nextcloud's Text refuses writes for days
 
 `open` `medium` `filed 2026-11-25`
@@ -74,10 +56,21 @@ transcript's segments.
 
 ## Tests
 
-Nothing open.
+### T-P-2 · backup, remove and restore keep the scans read and the transcripts
+
+`open` `playtest` `last done 2026-12-12 at 87a43ea`
+
+Due again for B-P-12, on 0.22.0~ynh2. Before the backup, note
+`select count(*) from pages` in `<user>.ocr.sqlite` and the files in
+`transcripts/`. Backup, remove, restore: the count and the files the same,
+owned by the app; the first run after the restore reads no scan again. The
+rest as before: the MCP token fingerprint and `settings.json` the same, no
+token in the logs, the index rebuilt by a run. Then a backup with
+`BACKUP_CORE_ONLY` (an upgrade's) holds neither, and its restore keeps them.
 
 ## Closed
 
+- `B-P-12` fixed `medium` 2026-12-13 · a restore deleted the OCR cache and the transcripts with the index (476 scans to read again on 2026-12-12); install and restore now clear the index only, and a backup carries a consistent copy of the OCR cache and the transcripts. 0.22.0~ynh2
 - `T-M-4` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the index empty after a restore: Run now on the remote server embedded the first index on the desktop in 3 min 15 s ("Embedding on the remote server", Status `remote`), against 1 h 32 min for the full local run the same day; T-M-2 on it 14 of 17 in the top 5, mean reciprocal rank 0.79, 4.0 s a search, the 476 scans waiting for OCR again (B-P-12) and "faire son pain au levain" missed; a second full remote run with Whoopy stopped 20 s at its first minute logged "The remote server stopped answering (TransportError): the run went on locally" and ended done, Status `remote, local`, no file failed for it (the one failed file as before)
 - `T-P-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, from the page's API on loopback and the page on the phone: no timer; 6h gave 18:20 with 01-06; `*/30 8-20` 18:00; `0 3 * * *` and 31 February refused, day-with-weekday refused, never "none: the schedule is never."; a custom minute ran "on schedule" and left `success-ping`; Run now during a run said "A run is already going."; in quiet hours Run now ran and a start by hand logged "no run now"; the server stopped across a due minute asked for it at start ("missed while the server was stopped"); Rebuild during a full run stopped it, the work copy gone, search still answering, the next run read every file; a run failed on a broken `settings.json` sent `/fail` and the status said failed with the error (B-P-11), the next run pinged success; back to hourly, 01-06, `*/30 8-20 * * *`
 - `T-P-2` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, nothing to autoremove: backup (398 kB), remove (command and units gone), restore: the MCP token fingerprint and `settings.json` the same, the app's, 600; the healthcheck settings back; no `whoopy_*` or `token_<user>`; the token lists the ten tools; neither the token nor the panel token in `yunohost-cli.log` or the 7 operation logs since; the empty index rebuilt by a run (on the desktop, 3 min). Found B-P-12: the restore cleared the OCR cache and the transcripts with the index

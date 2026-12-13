@@ -9,6 +9,13 @@ chown -R "$app:$app" "/var/lib/$app"
 chmod 700 "/var/lib/$app"
 docs_default_settings
 
+# The scans read and the transcripts, when the archive holds them.
+ynh_restore "$data_dir/transcripts"
+ynh_restore "$data_dir/ocr.backup.sqlite"
+if [ -f "$data_dir/ocr.backup.sqlite" ]; then
+    mv -f "$data_dir/ocr.backup.sqlite" "$data_dir/$docs_user.ocr.sqlite"
+fi
+
 # Needs the network: the binaries and models are fetched again from the
 # pinned sources, not restored. The search index is rebuilt on the schedule.
 ynh_script_progression "Fetching the embedding server and its models..."

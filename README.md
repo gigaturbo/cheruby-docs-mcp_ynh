@@ -130,7 +130,9 @@ by default), after an index run, the pages waiting go to a vision model on
 the remote server, and what it reads is indexed locally.
 Give the model as that server names it, best an alias kept for this job
 such as `docs-ocr`, and a key allowed that model only. The remote server is woken only when a page waits, and what is read is
-kept, so a Rebuild or a new embedding model never sends a page again.
+kept, so a Rebuild or a new embedding model never sends a page again. What
+was read and the transcripts are backed up with the app; the search index
+is not, and the first run after a restore rebuilds it.
 
 The Speech tab picks whisper small (the default), which does an hour of
 speech in about 15 minutes on the Pi 5, or large-v3-turbo, which takes

@@ -70,7 +70,8 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
   password when a folder is in Nextcloud.
 - **The index is the only state**, one SQLite file for the user in
   `/home/yunohost.app/cheruby-docs-mcp`, rebuilt from the folders, never
-  backed up. Its `requests/` folder is the one place there the tool server
+  backed up. Beside it, `<user>.ocr.sqlite` and `transcripts/` are backed up
+  and survive install and restore: they cost GPU hours. Its `requests/` folder is the one place there the tool server
   writes. The settings are the rest: `docs_user`, each source's
   `<source>_enabled`, `_folders`, `_only` and `_skip`,
   `<source>_writable`, `nextcloud_account`, `nextcloud_password`,
@@ -119,6 +120,7 @@ by `cheruby-docs/rust-toolchain.toml`.
 The version is the `cheruby-docs/` crate's, then `~ynhN` for packaging
 changes. The whole repository ships except `CLAUDE.md`, `BACKLOG.md`
 and `TODO.md`.
-Backup holds the unit; the folders and tokens travel in the app settings.
+Backup holds the unit, the page's settings, the OCR cache and the
+transcripts; the folders and tokens travel in the app settings.
 Restore fetches the binary, PDFium, llama-server and the models again, so it
 needs the network; the timer rebuilds the index.

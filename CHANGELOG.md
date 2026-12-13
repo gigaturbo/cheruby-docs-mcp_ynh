@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0~ynh2
+
+- [x] **FIX** a restore, or a reinstall, keeps the scans already read and the transcripts, and a backup now carries them
+
 ## 0.22.0~ynh1
 
 - [x] **FEAT** the tools, page, panel and docs say "local" and "remote" instead of naming the machines

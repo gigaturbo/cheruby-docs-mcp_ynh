@@ -6,9 +6,18 @@ source /usr/share/yunohost/helpers
 # The folders and tokens are app settings, which every Yunohost backup
 # carries; the schedule, quiet hours and filters are the page's settings.json.
 # The binaries and models are fetched again on restore. The search index is
-# left out: the schedule rebuilds it from the folders.
+# left out: the schedule rebuilds it from the folders. The scans read and the
+# transcripts go in, as they cost GPU hours; YunoHost skips them in the backup
+# before an upgrade, which leaves them on disk.
 
 ynh_backup "/etc/systemd/system/$app.service"
 ynh_backup "/var/lib/$app"
+# A run may write the OCR cache now: its copy is taken in one transaction.
+if [ -f "$data_dir/$docs_user.ocr.sqlite" ]; then
+    sqlite3 -cmd ".timeout 60000" "$data_dir/$docs_user.ocr.sqlite" \
+        ".backup '$data_dir/ocr.backup.sqlite'"
+    ynh_backup "$data_dir/ocr.backup.sqlite"
+fi
+[ ! -d "$data_dir/transcripts" ] || ynh_backup "$data_dir/transcripts"
 
 ynh_print_info "Backup script completed for $app."

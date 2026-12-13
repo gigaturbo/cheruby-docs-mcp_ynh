@@ -689,10 +689,13 @@ docs_start() {
 }
 
 # An index left by an earlier install may cover other folders or belong to an
-# older user id; the schedule rebuilds it.
+# older user id; the schedule rebuilds it. The scans read (<user>.ocr.sqlite,
+# by file content) and the transcripts stay: they cost GPU hours, and a failed
+# upgrade's restore runs this too, from an archive without them (B-P-12).
 docs_clear_index() {
     local file
     for file in "$data_dir"/*; do
+        case "$file" in *.ocr.sqlite | "$data_dir/transcripts") continue ;; esac
         [ -e "$file" ] && ynh_safe_rm "$file"
     done
     return 0
