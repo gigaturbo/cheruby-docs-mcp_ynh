@@ -8,28 +8,43 @@ client on the server connects with one token, directly or through a gateway.
 
 ## Features
 
-- **Reads most documents**: text, PDF by page, images as pictures, Word,
-  Excel, PowerPoint, OpenDocument, EPUB and saved emails.
-- **Search by meaning and by keywords**, from an index refreshed on a
-  schedule, never in the quiet hours.
-- **Three sources**: the folders Syncthing syncs, any folder on disk, and
-  Nextcloud folders, each with its own filters.
-- **Writes only where allowed**: text files in the folders marked writable,
-  never a delete.
-- **Recordings transcribed on request**: an agent or the page turns a
-  recording into text with its times, with whisper on this server or on a
-  remote AI server. Transcripts are not added to the search.
-- **Scanned pages made searchable**, read once by a vision model on a
-  remote AI server. Without one, scans are found by name only.
-- **An optional remote AI server**: any OpenAI-compatible server, on the
-  local network or in the cloud, takes the scans and, when asked, the
-  embedding and the speech. The app reaches it through a gateway on this
-  machine, such as [Whoopy](https://github.com/gigaturbo/whoopy_ynh).
-  Everything but the scans runs locally without it.
-- **A page behind the portal**, for the user chosen at install only: the
-  index runs, a search, transcriptions and the schedule.
-- **Confined**: read-only but for the writable folders, loopback only, its
-  code owned by root.
+### MCP tools
+
+What an agent can do, with one token, on the folders it opens:
+
+- **Browse and find**: `list_folder` lists a folder, `find_files` finds
+  files by name.
+- **Read**: `read_file` reads text, PDF by page, Word, Excel, PowerPoint,
+  OpenDocument, EPUB and saved emails, and returns images as pictures.
+- **Search by meaning**: `search_documents` finds the best passage of each
+  matching file, by meaning and by keywords.
+- **Write**: `write_file`, `edit_file`, `create_folder` and `move_file` in
+  the folders marked writable, text files only, never a delete.
+- **Refresh the index**: `run_index` indexes a file just written, or
+  everything.
+- **Transcribe**: `transcribe_file` turns a recording into text with its
+  times. Transcripts are not added to the search.
+
+### The app
+
+- **Folder access**: the folders Syncthing syncs, any folder on disk, and
+  Nextcloud folders, each with its own filters. Read-only, but for the
+  folders marked writable.
+- **A search index**, refreshed on a schedule, never in the quiet hours.
+- **Scans made searchable**: on a schedule, a vision model reads scanned PDFs
+  and images, which then come up in search.
+- **Speech to text** with whisper on this server.
+- **An optional remote AI backend**: any OpenAI-compatible server, on the
+  local network or in the cloud, can take the indexing, the scans and the
+  transcriptions. Scans need one; the rest runs on this server without it.
+  The app reaches it through an address on this machine, such as the
+  [Whoopy](https://github.com/gigaturbo/whoopy_ynh) gateway.
+- **Configured in two places**: YunoHost's config panel for what the app may
+  reach (folders, token, models, backend), and its own page behind the
+  portal, for the user chosen at install, for the schedule, the filters,
+  the index runs, a search and transcriptions.
+- **Confined**: loopback only, its code owned by root, tokens kept out of
+  the logs.
 
 ## Install
 
