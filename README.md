@@ -17,7 +17,8 @@ What an agent can do, with one token, on the folders it opens:
 - **Read**: `read_file` reads text, PDF by page, Word, Excel, PowerPoint,
   OpenDocument, EPUB and saved emails, and returns images as pictures.
 - **Search by meaning**: `search_documents` finds the best passage of each
-  matching file, by meaning and by keywords.
+  matching file for a question in plain words, in any language the models
+  know, with its page and date. Filters by folder and by date.
 - **Write**: `write_file`, `edit_file`, `create_folder` and `move_file` in
   the folders marked writable, text files only, never a delete.
 - **Refresh the index**: `run_index` indexes a file just written, or
@@ -30,7 +31,15 @@ What an agent can do, with one token, on the folders it opens:
 - **Folder access**: the folders Syncthing syncs, any folder on disk, and
   Nextcloud folders, each with its own filters. Read-only, but for the
   folders marked writable.
-- **A search index**, refreshed on a schedule, never in the quiet hours.
+- **Semantic search, run on this server**: each file is cut into passages
+  under its headings, and an embedding model (EmbeddingGemma 300M by
+  default, or jina-embeddings-v5-text-nano or Qwen3-Embedding 0.6B) turns
+  each one into a vector. A question is matched by meaning on those vectors
+  and by keywords, the two lists are merged, and a reranking model
+  (jina-reranker-v2) orders the best passages by how well they answer it.
+- **An index kept up to date**: on a schedule, never in the quiet hours, it
+  reads only what changed. A first index can be embedded on the remote
+  backend, which takes minutes instead of hours.
 - **Scans made searchable**: on a schedule, a vision model reads scanned PDFs
   and images, which then come up in search.
 - **Speech to text** with whisper on this server.
