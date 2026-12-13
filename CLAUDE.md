@@ -37,6 +37,9 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
   in `scripts/_common.sh`.
 - `build/llama-server.sh`, `.github/workflows/llama-server.yml`: build
   llama-server for the Pi 5 and publish it as the release the manifest pins.
+- `doc/`: the user manual. `POST_INSTALL.md` (the first steps) and
+  `ADMIN.md` are shown by the webadmin, filled with the app's settings;
+  the lower-case pages are linked from the README.
 - `tests/eval_search.py`: scores search on a running server against
   a private set of queries (T-M-2).
 - `tests/check_server.py`: the offline check, on throwaway folders, with a
@@ -118,8 +121,7 @@ by `cheruby-docs/rust-toolchain.toml`.
 ## Packaging
 
 The version is the `cheruby-docs/` crate's, then `~ynhN` for packaging
-changes. The whole repository ships except `CLAUDE.md`, `BACKLOG.md`
-and `TODO.md`.
+changes. The whole repository ships except `CLAUDE.md` and `BACKLOG.md`.
 Backup holds the unit, the page's settings, the OCR cache and the
 transcripts; the folders and tokens travel in the app settings.
 Restore fetches the binary, PDFium, llama-server and the models again, so it
