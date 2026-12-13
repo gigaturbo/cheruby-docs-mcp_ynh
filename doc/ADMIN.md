@@ -64,4 +64,4 @@ sudo journalctl -u cheruby-docs-mcp -u cheruby-docs-mcp-index --since "1 hour ag
 
 - [MCP tools](https://github.com/gigaturbo/cheruby-docs-mcp_ynh/blob/main/doc/mcp.md): connecting a client, each tool and its limits
 - [Folders](https://github.com/gigaturbo/cheruby-docs-mcp_ynh/blob/main/doc/folders.md): the sources, filters and writable folders
-- [Remote server](https://github.com/gigaturbo/cheruby-docs-mcp_ynh/blob/main/doc/remote.md): embedding, scans and speech on another machine's GPU
+- [Remote server](https://github.com/gigaturbo/cheruby-docs-mcp_ynh/blob/main/doc/remote.md): scans, embedding and speech on a remote AI server

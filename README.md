@@ -16,12 +16,18 @@ client on the server connects with one token, directly or through a gateway.
   Nextcloud folders, each with its own filters.
 - **Writes only where allowed**: text files in the folders marked writable,
   never a delete.
-- **Scans read, recordings transcribed**: scanned pages become searchable,
-  and a recording becomes text with its times.
-- **Optional remote GPU**: an OpenAI-compatible server on this machine (an AI
-  gateway) can take the embedding, the scans and the speech.
-- **A page behind the portal**: the index runs, a search, transcriptions and
-  the schedule, for that user only.
+- **Recordings transcribed on request**: an agent or the page turns a
+  recording into text with its times, locally with whisper or on the remote
+  AI server. Transcripts are not added to the search.
+- **Scanned pages made searchable**, read once by a vision model on the
+  remote AI server. Without one, scans are found by name only.
+- **An optional remote AI server**: any OpenAI-compatible server, on the
+  local network or in the cloud, takes the scans and, when asked, the
+  embedding and the speech. The app reaches it through a gateway on this
+  machine, such as [Whoopy](https://github.com/gigaturbo/whoopy_ynh).
+  Everything but the scans runs locally without it.
+- **A page behind the portal**, for the user chosen at install only: the
+  index runs, a search, transcriptions and the schedule.
 - **Confined**: read-only but for the writable folders, loopback only, its
   code owned by root.
 
@@ -29,8 +35,9 @@ client on the server connects with one token, directly or through a gateway.
 
 Needs YunoHost 12.1 or later on a Raspberry Pi 5 (arm64), about 2.7 GB of
 disk and 4 GB of memory, and network access during install, upgrade and
-restore. The remote work needs an OpenAI-compatible server reachable on this
-machine.
+restore. The remote AI server is optional; the app reaches it through an
+address on this machine (`http://127.0.0.1:4000` by default), such as an AI
+gateway.
 
 ```bash
 sudo yunohost app install https://github.com/gigaturbo/cheruby-docs-mcp_ynh
@@ -62,7 +69,7 @@ sudo cheruby-docs-mcp search "the last electricity bill"
 - [Writing tools](doc/write.md): writing, editing and moving files
 - [Folders](doc/folders.md): the three sources, filters and writable folders
 - [Configuration](doc/config.md): every setting and its default
-- [Remote server](doc/remote.md): embedding, scans and speech on another machine's GPU
+- [Remote server](doc/remote.md): scans, embedding and speech on a remote AI server
 - [Security](doc/security.md): how the app is confined
 
 ## Latest release

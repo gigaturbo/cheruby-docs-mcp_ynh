@@ -1,13 +1,18 @@
 # Remote server
 
-The slow work can go to another machine's GPU, through an OpenAI-compatible
-server on this one (an AI gateway, for example). Embedding, reading scans and
-speech each use their own model there and a key allowed that model only.
-Give each model as that server names it, best an alias kept for that job,
-such as `docs-ocr`.
+An optional remote AI server takes the slow work: any OpenAI-compatible
+server, on the local network or in the cloud. Reading scans needs one;
+embedding and speech run locally without it.
 
-Set the server's address once: Configuration panel, Index tab, "Remote
-server". It must be on this machine: the app reaches nothing but loopback.
+The app reaches nothing but this machine, so it talks to the remote server
+through an address here, such as an AI gateway in front of it
+([Whoopy](https://github.com/gigaturbo/whoopy_ynh), for example). Set that
+address once: Configuration panel, Index tab, "Remote server"
+(`http://127.0.0.1:4000` by default).
+
+Embedding, reading scans and speech each use their own model there and a key
+allowed that model only. Give each model as that server names it, best an
+alias kept for that job, such as `docs-ocr`.
 
 ## Embedding a first index
 

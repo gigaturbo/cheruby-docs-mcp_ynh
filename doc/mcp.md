@@ -122,8 +122,7 @@ Changes no file.
 The text of a recording: mp3, m4a, aac, wav, ogg, opus, flac, webm, mka,
 amr, 3gp or mp4 (its sound only). It is cut in parts of about ten minutes,
 each ending at a pause, and transcribed by whisper locally or, when
-the config panel allows it, by the GPU behind the remote
-OpenAI-compatible server set there. The
+the config panel allows it, on the remote AI server. The
 language is detected on the first part and kept for the rest.
 
 An hour of audio takes about 15 minutes on the server with whisper small,
@@ -142,7 +141,7 @@ changes no file unless `save_to` is given: save the cleaned text with
 | Argument | Default | Effect |
 |---|---|---|
 | `path` | | Such as `Notes/Dictaphone/réunion.m4a`. |
-| `engine` | the panel's | Best left empty. `local` for whisper on this server, `remote` for the remote server's GPU when set up. A remote server that does not answer within three minutes leaves the rest to be done locally. `pi` and `desktop` are refused. |
+| `engine` | the panel's | Best left empty. `local` for whisper on this server, `remote` for the remote AI server when set up. A remote server that does not answer within three minutes leaves the rest to be done locally. `pi` and `desktop` are refused. |
 | `language` | detected | Such as `fr` or `french`. |
 | `timestamps` | true | Each line starts with its time, `[1:02:05]`; false gives paragraphs split at pauses. |
 | `retry` | false | Try again a recording that failed. Without it, the failure is said again, with where it happened. |
