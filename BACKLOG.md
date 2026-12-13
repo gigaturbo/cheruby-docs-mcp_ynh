@@ -56,20 +56,11 @@ transcript's segments.
 
 ## Tests
 
-### T-P-2 · backup, remove and restore keep the scans read and the transcripts
-
-`open` `playtest` `last done 2026-12-12 at 87a43ea`
-
-Due again for B-P-12, on 0.22.0~ynh3. Before the backup, note
-`select count(*) from pages` in `<user>.ocr.sqlite` and the files in
-`transcripts/`. Backup, remove, restore: the count and the files the same,
-owned by the app; the first run after the restore reads no scan again. The
-rest as before: the MCP token fingerprint and `settings.json` the same, no
-token in the logs, the index rebuilt by a run. Then a backup with
-`BACKUP_CORE_ONLY` (an upgrade's) holds neither, and its restore keeps them.
+Nothing open.
 
 ## Closed
 
+- `T-P-2` done `playtest` 2026-12-13 at `3892129` · on 0.22.0~ynh2 then ynh3, nothing to autoremove: backup (634 kB, holding `ocr.backup.sqlite` and `transcripts/`), remove `--purge` (data folder gone), restore: the OCR cache back with its 300 pages and the same text length, a marker file back in `transcripts/`, both the app's, 600; the MCP token fingerprint, `settings.json` and the healthcheck settings the same; neither token in `yunohost-cli.log` or the last 8 operation logs. The first run (on schedule, local) took 290 files' text from the cache, and none of the 80 files waiting for OCR is in it. The upgrade to ynh3's own backup skipped both ("BACKUP_CORE_ONLY") and left them on disk; a restore from such a backup (a failed upgrade) not tried
 - `B-P-12` fixed `medium` 2026-12-13 · a restore deleted the OCR cache and the transcripts with the index (476 scans to read again on 2026-12-12); install and restore now clear the index only, and a backup carries a consistent copy of the OCR cache and the transcripts. 0.22.0~ynh2
 - `T-M-4` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the index empty after a restore: Run now on the remote server embedded the first index on the desktop in 3 min 15 s ("Embedding on the remote server", Status `remote`), against 1 h 32 min for the full local run the same day; T-M-2 on it 14 of 17 in the top 5, mean reciprocal rank 0.79, 4.0 s a search, the 476 scans waiting for OCR again (B-P-12) and "faire son pain au levain" missed; a second full remote run with Whoopy stopped 20 s at its first minute logged "The remote server stopped answering (TransportError): the run went on locally" and ended done, Status `remote, local`, no file failed for it (the one failed file as before)
 - `T-P-6` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, from the page's API on loopback and the page on the phone: no timer; 6h gave 18:20 with 01-06; `*/30 8-20` 18:00; `0 3 * * *` and 31 February refused, day-with-weekday refused, never "none: the schedule is never."; a custom minute ran "on schedule" and left `success-ping`; Run now during a run said "A run is already going."; in quiet hours Run now ran and a start by hand logged "no run now"; the server stopped across a due minute asked for it at start ("missed while the server was stopped"); Rebuild during a full run stopped it, the work copy gone, search still answering, the next run read every file; a run failed on a broken `settings.json` sent `/fail` and the status said failed with the error (B-P-11), the next run pinged success; back to hourly, 01-06, `*/30 8-20 * * *`
