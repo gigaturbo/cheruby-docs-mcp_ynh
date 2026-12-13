@@ -14,8 +14,9 @@ ynh_backup "/etc/systemd/system/$app.service"
 ynh_backup "/var/lib/$app"
 # A run may write the OCR cache now: its copy is taken in one transaction.
 if [ -f "$data_dir/$docs_user.ocr.sqlite" ]; then
-    sqlite3 -cmd ".timeout 60000" "$data_dir/$docs_user.ocr.sqlite" \
-        ".backup '$data_dir/ocr.backup.sqlite'"
+    # Root's alone; it stays until the next restore or install clears it.
+    (umask 077 && sqlite3 -cmd ".timeout 60000" "$data_dir/$docs_user.ocr.sqlite" \
+        ".backup '$data_dir/ocr.backup.sqlite'")
     ynh_backup "$data_dir/ocr.backup.sqlite"
 fi
 [ ! -d "$data_dir/transcripts" ] || ynh_backup "$data_dir/transcripts"

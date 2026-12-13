@@ -60,7 +60,7 @@ transcript's segments.
 
 `open` `playtest` `last done 2026-12-12 at 87a43ea`
 
-Due again for B-P-12, on 0.22.0~ynh2. Before the backup, note
+Due again for B-P-12, on 0.22.0~ynh3. Before the backup, note
 `select count(*) from pages` in `<user>.ocr.sqlite` and the files in
 `transcripts/`. Backup, remove, restore: the count and the files the same,
 owned by the app; the first run after the restore reads no scan again. The

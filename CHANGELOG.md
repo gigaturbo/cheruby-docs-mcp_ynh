@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0~ynh3
+
+- [x] **FIX** the copy of the scans read that a backup leaves in the data folder is root's alone
+
 ## 0.22.0~ynh2
 
 - [x] **FIX** a restore, or a reinstall, keeps the scans already read and the transcripts, and a backup now carries them
