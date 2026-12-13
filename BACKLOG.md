@@ -14,32 +14,7 @@ remote server only when asked.
 
 ## Bugs
 
-### B-M-3 · a file once opened in Nextcloud's Text refuses writes for days
-
-`open` `medium` `filed 2026-11-25`
-
-17 `write_file` calls into `Notes` were refused since 2026-11-18 with
-"Nextcloud answered 423." Text takes a files_lock app lock on each file
-opened in it and, in Text 8.0.0, keeps it when the session ends without a
-clean close: 10 locks held on 2026-11-25, the oldest since 2026-09-11
-(nextcloud/text#9042). Not this app's doing, and no client can write past
-an app lock. The package now names the Text editor in the refusal.
-
-**Fix:** upstream, in Text 9.0.3 (NC 35.0.4; 8.0.2 in NC 34.0.7), whose
-repair step releases locks with no open session. Nextcloud 35.0.3, installed
-on 2026-11-25, has Text 9.0.2, still without it. Until then, ask first, then
-per file nobody has open: `occ files:lock --unlock <file id> <user>`. Close
-once 35.0.4 is installed and `oc_files_lock` holds no `text` lock older than
-a day.
-
-2026-11-25: the ten Text locks released (no session for 48 minutes or
-more), then a `write_file` of `INDEX.md`'s own text passed. The 423 message
-was seen on it before. A manual lock of 2026-09-22 on a file since deleted
-(id 1718) is kept: not Text's.
-
-2026-11-28: 15 Text locks had come back since 2026-11-26, none with an open
-session, all on files already in the trash. Released. Nextcloud plans 35.0.4
-for 2026-12-10; the YunoHost package follows it.
+Nothing open.
 
 ## Features
 
@@ -60,6 +35,7 @@ Nothing open.
 
 ## Closed
 
+- `B-M-3` fixed `medium` 2026-12-13 · a file once opened in Nextcloud's Text refused writes (423) for days: Text kept its lock when a session ended uncleanly. Fixed upstream in Text 9.0.3, which came with Nextcloud 35.0.4 on 2026-12-11; that upgrade's repair step released the locks with no session. On 2026-12-13 `oc_files_lock` holds no Text lock, only the manual lock of 2026-09-22 on deleted file 1718, kept; no 423 in the server's journal since 2026-11-28
 - `T-P-2` done `playtest` 2026-12-13 at `3892129` · on 0.22.0~ynh2 then ynh3, nothing to autoremove: backup (634 kB, holding `ocr.backup.sqlite` and `transcripts/`), remove `--purge` (data folder gone), restore: the OCR cache back with its 300 pages and the same text length, a marker file back in `transcripts/`, both the app's, 600; the MCP token fingerprint, `settings.json` and the healthcheck settings the same; neither token in `yunohost-cli.log` or the last 8 operation logs. The first run (on schedule, local) took 290 files' text from the cache, and none of the 80 files waiting for OCR is in it. The upgrade to ynh3's own backup skipped both ("BACKUP_CORE_ONLY") and left them on disk; a restore from such a backup (a failed upgrade) not tried
 - `B-P-12` fixed `medium` 2026-12-13 · a restore deleted the OCR cache and the transcripts with the index (476 scans to read again on 2026-12-12); install and restore now clear the index only, and a backup carries a consistent copy of the OCR cache and the transcripts. 0.22.0~ynh2
 - `T-M-4` done `playtest` 2026-12-12 at `87a43ea` · on 0.22.0~ynh1, the index empty after a restore: Run now on the remote server embedded the first index on the desktop in 3 min 15 s ("Embedding on the remote server", Status `remote`), against 1 h 32 min for the full local run the same day; T-M-2 on it 14 of 17 in the top 5, mean reciprocal rank 0.79, 4.0 s a search, the 476 scans waiting for OCR again (B-P-12) and "faire son pain au levain" missed; a second full remote run with Whoopy stopped 20 s at its first minute logged "The remote server stopped answering (TransportError): the run went on locally" and ended done, Status `remote, local`, no file failed for it (the one failed file as before)
