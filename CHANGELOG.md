@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.22.0~ynh4 (2026-12-13)
 
 - [x] **DOC** first steps shown after install, a short admin manual in the webadmin, and the docs rewritten as a manual
 
