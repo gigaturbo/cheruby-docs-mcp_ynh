@@ -17,9 +17,9 @@ client on the server connects with one token, directly or through a gateway.
 - **Writes only where allowed**: text files in the folders marked writable,
   never a delete.
 - **Recordings transcribed on request**: an agent or the page turns a
-  recording into text with its times, locally with whisper or on the remote
-  AI server. Transcripts are not added to the search.
-- **Scanned pages made searchable**, read once by a vision model on the
+  recording into text with its times, with whisper on this server or on a
+  remote AI server. Transcripts are not added to the search.
+- **Scanned pages made searchable**, read once by a vision model on a
   remote AI server. Without one, scans are found by name only.
 - **An optional remote AI server**: any OpenAI-compatible server, on the
   local network or in the cloud, takes the scans and, when asked, the
