@@ -18,16 +18,7 @@ Nothing open.
 
 ## Features
 
-### F-M-22 · speaker labels in transcripts
-
-`todo` `medium` `filed 2026-11-25`
-
-Blocked: Speaches 0.9's `/v1/audio/diarization` (pyannote community-1,
-gated, a Hugging Face token) is not in froaky's image, and pyannote may not
-run on the 1080 Ti.
-
-**Do:** once it runs on the desktop, merge its speaker turns with the
-transcript's segments.
+Nothing open.
 
 ## Tests
 
@@ -35,6 +26,7 @@ Nothing open.
 
 ## Closed
 
+- `F-M-22` dropped `medium` 2026-12-13 · speaker labels in transcripts: moved to froaky-ai-server as F-V-3, since it waits on diarization in the desktop's Speaches
 - `B-M-3` fixed `medium` 2026-12-13 · a file once opened in Nextcloud's Text refused writes (423) for days: Text kept its lock when a session ended uncleanly. Fixed upstream in Text 9.0.3, which came with Nextcloud 35.0.4 on 2026-12-11; that upgrade's repair step released the locks with no session. On 2026-12-13 `oc_files_lock` holds no Text lock, only the manual lock of 2026-09-22 on deleted file 1718, kept; no 423 in the server's journal since 2026-11-28
 - `T-P-2` done `playtest` 2026-12-13 at `3892129` · on 0.22.0~ynh2 then ynh3, nothing to autoremove: backup (634 kB, holding `ocr.backup.sqlite` and `transcripts/`), remove `--purge` (data folder gone), restore: the OCR cache back with its 300 pages and the same text length, a marker file back in `transcripts/`, both the app's, 600; the MCP token fingerprint, `settings.json` and the healthcheck settings the same; neither token in `yunohost-cli.log` or the last 8 operation logs. The first run (on schedule, local) took 290 files' text from the cache, and none of the 80 files waiting for OCR is in it. The upgrade to ynh3's own backup skipped both ("BACKUP_CORE_ONLY") and left them on disk; a restore from such a backup (a failed upgrade) not tried
 - `B-P-12` fixed `medium` 2026-12-13 · a restore deleted the OCR cache and the transcripts with the index (476 scans to read again on 2026-12-12); install and restore now clear the index only, and a backup carries a consistent copy of the OCR cache and the transcripts. 0.22.0~ynh2
