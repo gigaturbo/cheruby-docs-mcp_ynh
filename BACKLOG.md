@@ -15,7 +15,13 @@ remote server only when asked.
 
 ## Bugs
 
-Nothing open.
+### B-M-36 · remote transcription is refused since the remote server's batched mode
+
+`open` `high` `filed 2026-12-17`
+
+Every request to the remote speech server answers 500, so each transcription with `remote` or `always` waits three minutes, then runs whole on the local server. Speaches now runs in batched mode (froaky-ai-server F-V-5, 2026-12-13), which refuses a request with neither `vad_filter` nor `clip_timestamps` ("No clip timestamps found"), and `speech.rs` sends neither. The same request with `vad_filter=true` answers 200.
+
+**Fix:** send `vad_filter=true` with each remote request, check the segment times still line up with the parts, and run T-M-7.
 
 ## Features
 
