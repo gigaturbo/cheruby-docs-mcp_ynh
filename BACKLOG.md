@@ -19,7 +19,21 @@ Nothing open.
 
 ## Features
 
-Nothing open.
+### F-M-35 · Parakeet TDT 0.6B v3 as the local engine
+
+`todo` `medium` `filed 2026-12-16`
+
+On the desktop's GPU, Parakeet v3 was no faster than whisper turbo and
+heard the bakery terms worse (froaky-ai-server F-V-7). On a CPU it may
+still win: a transducer with a small decoder, against turbo's 656 s for
+10:05 of speech on the Pi. It runs on the CPU through sherpa-onnx or
+onnx-asr (int8 ONNX builds), but its attention grows with the part's
+length, it gives no `prompt`, and its French is verbatim with little
+punctuation.
+
+**Do:** time it on the Pi on the same 10:05 recording, in parts of one to
+two minutes, with its RAM; read a passage beside turbo's; and say whether
+`speech.rs` could run it in place of whisper-server, segments included.
 
 ## Tests
 
