@@ -46,7 +46,8 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
   stand-in embedding server and a stand-in Nextcloud.
 - `tests/checks.toml`: every check, its tier and the files it covers.
   `tests/check_units.py` reads the units; `tests/live/` checks the installed
-  app (the sandbox, the MCP token, the portal).
+  app (the sandbox, the MCP token, the portal), with what they share in
+  `tests/live/_live.py`.
 
 ## Architecture
 

@@ -41,29 +41,29 @@ covers = ["cheruby-docs/src/**", "cheruby-docs/assets/**", "cheruby-docs/Cargo.*
 [check.sandbox]
 tier = 3
 id = "T-P-1"
-run = ".venv/bin/python tests/live/sandbox.py"
+run = "python3 -I tests/live/sandbox.py"
 covers = ["installed:/etc/systemd/system/cheruby-docs-mcp*.service",
           "installed:/etc/nftables.d/cheruby-docs-mcp.conf",
           "installed:/var/www/cheruby-docs-mcp/bin/cheruby-docs",
-          "conf/*.service", "conf/nftables.conf", "scripts/*", "tests/check_server.py"]
+          "conf/*.service", "conf/nftables.conf", "scripts/*", "tests/live/_live.py"]
 
 [check.mcp-token]
 tier = 3
 id = "T-P-3"
-run = ".venv/bin/python tests/live/mcp_token.py"
+run = "python3 -I tests/live/mcp_token.py"
 covers = ["installed:/usr/local/bin/cheruby-docs-mcp",
           "installed:/var/www/cheruby-docs-mcp/docs.env",
           "conf/cheruby-docs-mcp", "config_panel.toml", "scripts/config", "scripts/_common.sh",
-          "tests/check_server.py"]
+          "tests/live/_live.py"]
 
 [check.mcp-token-rotate]
 tier = 3
 id = "T-P-3"
 disruptive = true
-run = ".venv/bin/python tests/live/mcp_token.py --rotate"
+run = "python3 -I tests/live/mcp_token.py --rotate"
 covers = ["installed:/usr/local/bin/cheruby-docs-mcp",
           "conf/cheruby-docs-mcp", "config_panel.toml", "scripts/config", "scripts/_common.sh",
-          "tests/check_server.py"]
+          "tests/live/_live.py"]
 
 [check.portal]
 tier = 3

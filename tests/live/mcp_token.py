@@ -1,8 +1,8 @@
 """Check the installed app's MCP token (T-P-3). Run from the project root on
-the server, with the dev venv and passwordless sudo:
+the server, with passwordless sudo:
 
-    .venv/bin/python tests/live/mcp_token.py            read-only
-    .venv/bin/python tests/live/mcp_token.py --rotate   makes a new token
+    python3 -I tests/live/mcp_token.py            read-only
+    python3 -I tests/live/mcp_token.py --rotate   makes a new token
 
 Read-only: `cheruby-docs-mcp token` prints the address and the token
 docs.env holds, and the token is in no YunoHost log. --rotate presses the
@@ -18,24 +18,13 @@ Prints one line per check and exits 1 if any fails.
 """
 
 import os
-import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
-from check_server import call  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _live import APP, call, env, sudo  # noqa: E402
 
-APP = "cheruby-docs-mcp"
-ENV = f"/var/www/{APP}/docs.env"
 LOGS = "/var/log/yunohost"
-
-
-def sudo(*args):
-    return subprocess.run(["sudo", "-n", *args], capture_output=True, text=True)
-
-
-def env(key):
-    return sudo("sed", "-n", f"s/^{key}=//p", ENV).stdout.strip()
 
 
 def in_no_log(*tokens):

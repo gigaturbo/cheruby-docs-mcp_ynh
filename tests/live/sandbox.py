@@ -1,7 +1,7 @@
 """Check the installed app's sandbox (T-P-1), read-only. Run from the project
-root on the server, with the dev venv and passwordless sudo:
+root on the server, with passwordless sudo:
 
-    .venv/bin/python tests/live/sandbox.py
+    python3 -I tests/live/sandbox.py
 
 The token is read from docs.env into memory, never onto a command line.
 Checks the tool server answers only with its token, that its units see only
@@ -16,25 +16,15 @@ import os
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
-from check_server import call, tool  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _live import APP, call, env, sudo, tool  # noqa: E402
 
-APP = "cheruby-docs-mcp"
-ENV = f"/var/www/{APP}/docs.env"
 HIDDEN = ["/var/www/nextcloud/config/config.php", "/var/lib/php/sessions",
           "/home/yunohost.app/nextcloud/data"]
 OPEN_PORTS = [8771, 8774, 443, 4000]
 # PostgreSQL, LDAP, Redis, the YunoHost API.
 CLOSED_PORTS = [5432, 389, 6379, 6787]
 CONNECT = "import socket,sys; socket.create_connection(('127.0.0.1', int(sys.argv[1])), 2)"
-
-
-def sudo(*args):
-    return subprocess.run(["sudo", "-n", *args], capture_output=True, text=True)
-
-
-def env(key):
-    return sudo("sed", "-n", f"s/^{key}=//p", ENV).stdout.strip()
 
 
 def main_pid(unit):
