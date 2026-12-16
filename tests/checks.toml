@@ -56,14 +56,14 @@ covers = ["installed:/usr/local/bin/cheruby-docs-mcp",
           "conf/cheruby-docs-mcp", "config_panel.toml", "scripts/config", "scripts/_common.sh",
           "tests/live/_live.py"]
 
+# Only the rotation: mcp-token checks the token's rendering after each upgrade.
 [check.mcp-token-rotate]
 tier = 3
 id = "T-P-3"
 disruptive = true
 run = "python3 -I tests/live/mcp_token.py --rotate"
 covers = ["installed:/usr/local/bin/cheruby-docs-mcp",
-          "conf/cheruby-docs-mcp", "config_panel.toml", "scripts/config", "scripts/_common.sh",
-          "tests/live/_live.py"]
+          "conf/cheruby-docs-mcp", "scripts/config", "tests/live/_live.py"]
 
 [check.portal]
 tier = 3

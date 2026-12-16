@@ -101,6 +101,7 @@ git config core.hooksPath .githooks          # once per clone
 uv venv .venv --python /usr/bin/python3 && uv pip install --python .venv/bin/python httpx
 python3 ~/.claude/skills/testing/tools/checks.py status
 python3 ~/.claude/skills/testing/tools/checks.py run --stale
+python3 ~/.claude/skills/testing/tools/checks.py why <check>   # what made it due
 python3 ~/.claude/skills/testing/tools/checks.py run mcp-token-rotate --allow-disruptive
 python3 ~/.claude/skills/testing/tools/checks.py pass <check> "<result line>"
 ```
