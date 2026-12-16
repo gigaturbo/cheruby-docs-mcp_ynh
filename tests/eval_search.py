@@ -1,6 +1,6 @@
 """Scores search_documents on a running server against a set of queries.
 
-    python3 tests/eval_search.py QUERIES TOKEN_FILE [--url URL] [--top N]
+    python3 tests/eval_search.py QUERIES TOKEN_FILE [--url URL] [--top N] [--min-top5 N]
 
 QUERIES is a JSON list kept outside the repository, since it names the
 user's own files:
@@ -15,7 +15,9 @@ token alone; it is never taken as an argument, which would show it to
 other processes and to sudo's log.
 
 Prints each query's rank and time, then the count in the top 5 and the
-mean reciprocal rank. Exits 1 when a query is outside the top 5.
+mean reciprocal rank. Exits 1 when fewer than --min-top5 queries (all, by
+default) are in the top 5: the check `search-quality` sets it to the last
+accepted result, so it fails only when search got worse.
 """
 
 import argparse
@@ -55,6 +57,7 @@ def main():
     parser.add_argument("token_file")
     parser.add_argument("--url", default="http://127.0.0.1:8770/mcp")
     parser.add_argument("--top", type=int, default=10, help="passages asked for, 1 to 10")
+    parser.add_argument("--min-top5", type=int, help="queries needed in the top 5; all by default")
     args = parser.parse_args()
     with open(args.token_file, encoding="utf-8") as f:
         token = f.read().strip()
@@ -75,7 +78,8 @@ def main():
     mrr = sum(1 / r for r in ranks if r) / len(ranks)
     print(f"\n{top5} of {len(ranks)} in the top 5, mean reciprocal rank {mrr:.2f}, "
           f"slowest {max(times):.1f} s, mean {sum(times) / len(times):.1f} s")
-    sys.exit(0 if top5 == len(ranks) else 1)
+    needed = len(ranks) if args.min_top5 is None else args.min_top5
+    sys.exit(0 if top5 >= needed else 1)
 
 
 if __name__ == "__main__":

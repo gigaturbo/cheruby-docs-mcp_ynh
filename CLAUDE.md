@@ -41,7 +41,8 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
   `ADMIN.md` are shown by the webadmin, filled with the app's settings;
   the lower-case pages are linked from the README.
 - `tests/eval_search.py`: scores search on a running server against
-  a private set of queries (T-M-2).
+  a private set of queries, in `~/.config/cheruby-docs-mcp/` (the check
+  `search-quality`).
 - `tests/check_server.py`: the offline check, on throwaway folders, with a
   stand-in embedding server and a stand-in Nextcloud.
 - `tests/checks.toml`: every check, its tier and the files it covers.
@@ -107,7 +108,9 @@ python3 ~/.claude/skills/testing/tools/checks.py pass <check> "<result line>"
 ```
 
 Tier 3 needs passwordless sudo and the YunoHost user `portaltest`, whose
-password is in `/root/.config/portal-test/password`.
+password is in `/root/.config/portal-test/password`. `search-quality` needs
+the queries in `~/.config/cheruby-docs-mcp/search-queries.json` and a
+finished index run.
 
 The offline check loads PDFium from `../cheruby-docs-mcp-target/pdfium/`: unpack
 the manifest's `pdfium` source there once.
