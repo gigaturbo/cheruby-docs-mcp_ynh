@@ -19,21 +19,7 @@ Nothing open.
 
 ## Features
 
-### F-M-35 · Parakeet TDT 0.6B v3 as the local engine
-
-`todo` `medium` `filed 2026-12-16`
-
-On the desktop's GPU, Parakeet v3 was no faster than whisper turbo and
-heard the bakery terms worse (froaky-ai-server F-V-7). On a CPU it may
-still win: a transducer with a small decoder, against turbo's 656 s for
-10:05 of speech on the Pi. It runs on the CPU through sherpa-onnx or
-onnx-asr (int8 ONNX builds), but its attention grows with the part's
-length, it gives no `prompt`, and its French is verbatim with little
-punctuation.
-
-**Do:** time it on the Pi on the same 10:05 recording, in parts of one to
-two minutes, with its RAM; read a passage beside turbo's; and say whether
-`speech.rs` could run it in place of whisper-server, segments included.
+Nothing open.
 
 ## Tests
 
@@ -99,6 +85,7 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 ## Closed
 
+- `F-M-35` wontfix `medium` 2026-12-16 · Parakeet TDT 0.6B v3 as the local engine: on the Pi, 10:07 of French bakery speech took 77 s in 20 s parts (1.3 GB), 152 s in 1 min parts (2.0 GB), 175 s in 2 min parts (2.5 GB), and a single part fails (its position table stops short); whisper small took 147 s (0.67 GB), turbo 458 s (1.3 GB). Against turbo's words it differs on 15% (small 21%), but it splits "enfourner" every time, writes "pins" for "pains", keeps hesitations and gives a third of turbo's punctuation. It would also need a runtime of its own (sherpa-onnx), 20 s parts, a stand-in for language detection and segments built from its token times: too much for twice small's speed
 - `F-D-1` done 2026-12-13 · first steps in `doc/POST_INSTALL.md` and a short manual in `doc/ADMIN.md`, both shown by the webadmin; the README cut to a presentation and its manual moved to `doc/` (config, folders, remote, security), the writing tools split from `mcp.md`
 - `F-M-22` dropped `medium` 2026-12-13 · speaker labels in transcripts: moved to froaky-ai-server as F-V-6, since it waits on diarization in the desktop's Speaches
 - `B-M-3` closed `medium` 2026-12-13 · a file once opened in Nextcloud's Text refused writes (423) for days: Text kept its lock when a session ended uncleanly. Fixed upstream in Text 9.0.3, which came with Nextcloud 35.0.4 on 2026-12-11; that upgrade's repair step released the locks with no session. On 2026-12-13 `oc_files_lock` holds no Text lock, only the manual lock of 2026-09-22 on deleted file 1718, kept; no 423 in the server's journal since 2026-11-28
