@@ -22,6 +22,16 @@ tier = 1
 run = "python3 -I tests/check_units.py"
 covers = ["conf/*.service"]
 
+[check.trace]
+tier = 1
+run = '''python3 -I ~/.claude/skills/testing/tools/trace.py '(get|set) --key="?(mcp_token|panel_token|nextcloud_password|nextcloud_token|whoopy_token|remote_key|ocr_key|speech_remote_key)\b|\$\{?(password|nc_password|token|panel_token|mcp_token|nextcloud_password|remote_key|ocr_key|speech_remote_key)\b''''
+covers = ["scripts/*"]
+
+[check.panel]
+tier = 1
+run = "python3 -I ~/.claude/skills/testing/tools/panel.py"
+covers = ["config_panel.toml"]
+
 # Tier 2: the release binary and the network.
 
 [check.audit]
