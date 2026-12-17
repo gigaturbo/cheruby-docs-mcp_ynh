@@ -42,7 +42,8 @@ What an agent can do, with one token, on the folders it opens:
   backend, which takes minutes instead of hours.
 - **Scans made searchable**: on a schedule, a vision model reads scanned PDFs
   and images, which then come up in search.
-- **Speech to text** with whisper on this server.
+- **Speech to text** with whisper on this server, for an agent or on the
+  page's Transcribe tab, which also takes a recording sent from the browser.
 - **An optional remote AI backend**: any OpenAI-compatible server, on the
   local network or in the cloud, can take the indexing, the scans and the
   transcriptions. Scans need one; the rest runs on this server without it.

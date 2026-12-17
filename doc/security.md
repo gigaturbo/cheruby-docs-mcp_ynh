@@ -19,5 +19,5 @@ folders allow.
 - **Tokens stay out of the logs**: they are made and replaced without being
   traced in YunoHost's logs.
 - **The page is for the app's user only**, behind the YunoHost portal.
-- **Pinned downloads**: the tool server, llama-server, PDFium and the models
-  are checked against the sha256 in the manifest.
+- **Pinned downloads**: the tool server, llama-server, whisper-server, PDFium
+  and the models are checked against the sha256 in the manifest.

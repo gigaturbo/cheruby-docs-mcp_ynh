@@ -42,9 +42,9 @@ Scanned PDFs, the pages without text of other PDFs, and images become
 searchable once a vision model reads them.
 
 - **Set it up**: Index tab, "Reading scans": the vision model and its key.
-- **When**: every day at the time set on the page's Config tab (22:00 by
-  default), after an index run. The remote server is woken only when a page
-  waits.
+- **When**: at the time set on the page's Config tab (every day at 22:00 by
+  default), after an index run, or at once with "Read scans now" on the
+  Status tab. The remote server is woken only when a page waits.
 - **Once only**: what is read is kept, and backed up with the app, so a
   Rebuild or a new embedding model never sends a page again.
 - **Looping pages**: a page the model repeats itself on is read again with a

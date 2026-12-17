@@ -9,7 +9,7 @@ Cheruby Docs is installed. Its page is https://__DOMAIN____PATH__, for __DOCS_US
    ```
 
 4. **Add it to an MCP client** on this server: an MCP server with that address, HTTP transport, and the token sent as `Authorization: Bearer <token>`. A client elsewhere goes through a gateway on this server that publishes the tools.
-5. **Try a search** on the page's Search tab, or from the shell:
+5. **Try a search** on the page's Search tab (in its Tools menu), or from the shell:
 
    ```bash
    sudo cheruby-docs-mcp search "the last electricity bill"

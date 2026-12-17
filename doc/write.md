@@ -12,7 +12,7 @@ to its end, in a writable folder.
 | Argument | Default | Effect |
 |---|---|---|
 | `path` | required | Such as `Notes/Recettes/pain.md`. Text files only (`.md`, `.txt`, `.csv`...). |
-| `content` | required | The whole new text of the file, UTF-8, or with `append` the text to add. |
+| `content` | required | The whole new text of the file, UTF-8, or with `append` the text to add. 2 MB at most. |
 | `append` | false | Adds `content` at the end, on a line of its own, and keeps the rest; creates the file when there is none. |
 
 ## edit_file

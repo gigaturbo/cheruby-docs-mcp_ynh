@@ -8,10 +8,11 @@ places, split by who may change them.
 - **The app's page** (its Config tab): when and how the index runs. The
   app's user, applied at once with no restart.
 
-## Install question
+## Install questions
 
 | Question | Effect |
 |---|---|
+| Domain, path | the page's address; the path is `/docs` by default |
 | User whose folders the AI agents reach | the only user whose folders open, and the only one who opens the page |
 
 ## Panel: Access

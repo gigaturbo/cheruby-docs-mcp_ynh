@@ -42,10 +42,12 @@ Paths start with a folder's label, such as `Documents/Factures`.
   has it open.
 - **Only the token's folders.** Search keeps to them too.
 - **Scans and images are searched once read.** When the config panel sets
-  up "Reading scans", a vision model on the remote server reads them once a day;
+  up "Reading scans", a vision model on the remote server reads them at the time
+  set on the page's Config tab (every day at 22:00 by default);
   until then `find_files` finds them by name. `read_file` returns an image
   as the picture, and gives no text of a scan.
-- **Bounded reads.** 20 pages of a PDF or 20,000 characters at a time.
+- **Bounded reads.** 20 pages of a PDF or 20,000 characters at a time,
+  images of 4 MB at most, 300 entries of a folder and 50 matches of `find_files`.
 - **Bounded transcriptions.** One recording at a time, 5 at most running
   or waiting, the first 4 hours of each, up to 1 GB on disk and 64 MB in
   Nextcloud. A transcript is kept 30 days after it was last read.
@@ -94,7 +96,7 @@ Markdown `#` lines.
 The best passage of each matching file, found by meaning and by keywords,
 then ordered by how well it answers the query. Each passage starts with the
 file's headings above it, and comes with its page and date. Searches an index
-refreshed on the schedule chosen in the panel. A query of one or two words
+refreshed on the schedule chosen on the app's page. A query of one or two words
 gets a line asking for a sentence describing the passage instead, and an
 empty answer points to `find_files` and `list_folder`.
 
