@@ -23,6 +23,14 @@ Every request to the remote speech server answers 500, so each transcription wit
 
 **Fix:** send `vad_filter=true` with each remote request, check the segment times still line up with the parts, and run T-M-7.
 
+### B-P-37 · YunoHost's linter refuses three config panel entries
+
+`open` `low` `filed 2026-12-17`
+
+Found by the CI run of 2026-12-17 (`package_check`): `style = "warning"` on `main.mcp.new_token` (a button's style is `info`, `danger` or `success`), and the `choices` tables of `index.model.embed_model` and `speech.on_server.speech_model`, "not valid under any of the given schemas". The panel works today; the cause of the `choices` error is not yet known, possibly the dashes or dots in their keys.
+
+**Fix:** `style = "danger"`; read the config panel schema in YunoHost's apps repository for `choices`, then rename the keys or change the form, with a migration of the saved setting if the keys change.
+
 ## Features
 
 Nothing open.
