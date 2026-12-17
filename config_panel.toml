@@ -49,7 +49,7 @@ The client connects to the address under the token, with the header `Authorizati
         [main.mcp.new_token]
         ask = "New token"
         type = "button"
-        style = "warning"
+        style = "danger"
         help = "Makes a new token and restarts the service. The old one stops working: give the new one to every client. Same as `sudo cheruby-docs-mcp token --new`."
 
     [main.syncthing]
