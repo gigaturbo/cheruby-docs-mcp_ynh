@@ -1,6 +1,7 @@
 # Runs YunoHost's package_check on an arm64 runner: install, backup and
 # restore, upgrade, and the upgrade from the last release listed in
-# tests.toml, each in a throwaway YunoHost container. Run by hand.
+# tests.toml, each in a throwaway YunoHost container.
+# Runs on each push to main that changes the package, and by hand.
 #
 # YunoHost publishes its test image for amd64 only, so the job builds an
 # arm64 one first (--rebuild). package_check exits 0 even when a test fails:
@@ -8,7 +9,16 @@
 name: package_check
 
 on:
+  push:
+    branches: [main]
+    paths: [manifest.toml, "scripts/**", "conf/**", config_panel.toml, tests.toml,
+            .github/workflows/package_check.yml]
   workflow_dispatch:
+
+# A newer push replaces a run still going: only the latest commit matters.
+concurrency:
+  group: package_check-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
