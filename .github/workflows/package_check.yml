@@ -1,0 +1,112 @@
+# Runs YunoHost's package_check on an arm64 runner: install, backup and
+# restore, upgrade, and the upgrade from the last release listed in
+# tests.toml, each in a throwaway YunoHost container. Run by hand.
+#
+# YunoHost publishes its test image for amd64 only, so the job builds an
+# arm64 one first (--rebuild). package_check exits 0 even when a test fails:
+# the last step reads its results file instead.
+name: package_check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package_check:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    env:
+      # The commit two other packages run on GitHub's runners.
+      PACKAGE_CHECK_COMMIT: f7d32cadac3cfced282decede024707fba9e6ec6
+      ARCH: aarch64
+      DIST: bookworm
+      YNH_BRANCH: stable
+      YNHDEV_BACKEND: incus
+    steps:
+      # The full history: the upgrade test checks out an older commit.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          path: app
+
+      # Each install downloads about 3 GB of models, and package_check keeps
+      # snapshots of its containers: drop the runner's unused toolchains.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+          df -h /
+
+      - name: Install and start Incus
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends --yes incus dnsmasq-base lynx jq btrfs-progs \
+            python3-venv libcurl4-openssl-dev libssl-dev
+          sudo usermod -aG incus-admin "$USER"
+          sudo incus admin init --minimal
+          # Docker on the runner drops forwarded traffic, which cuts the containers off.
+          sudo iptables -P FORWARD ACCEPT
+          sudo iptables -I DOCKER-USER -j ACCEPT || true
+          sudo ip6tables -I DOCKER-USER -j ACCEPT || true
+
+      - name: Fetch and adapt package_check
+        run: |
+          git clone --quiet https://github.com/YunoHost/package_check
+          git -C package_check checkout --quiet --detach "$PACKAGE_CHECK_COMMIT"
+          # It counts an app as a web app only if scripts/install calls the
+          # nginx helper at the start of a line; this package calls it, indented,
+          # from _common.sh.
+          sed -i -e 's/\^ynh_/^[[:space:]]*ynh_/g' \
+            -e "s#'{str(basedir)}/scripts/install'#'{str(basedir)}/scripts/install' '{str(basedir)}/scripts/_common.sh'#" \
+            package_check/lib/parse_tests_toml.py
+          grep -q "scripts/_common.sh" package_check/lib/parse_tests_toml.py
+          # The image server names the architecture arm64, package_check aarch64.
+          sed -i 's#images:debian/$DIST/$ARCH#images:debian/$DIST/arm64#' package_check/lib/build_base_lxc.sh
+          grep -q 'images:debian/$DIST/arm64' package_check/lib/build_base_lxc.sh
+          python3 -m venv .venv
+          # package_check's own needs, and those of the linter it clones.
+          .venv/bin/pip install --quiet -r package_check/requirements.txt jsonschema packaging pyparsing six
+          # The runners block ICMP, and package_check pings to test the network.
+          printf '#!/bin/sh\nfor host; do :; done\nexec curl -fsS -o /dev/null --max-time 10 "https://$host"\n' > .venv/bin/ping
+          chmod +x .venv/bin/ping
+
+      - name: List the tests
+        working-directory: package_check/lib
+        run: |
+          ../../.venv/bin/python parse_tests_toml.py "$GITHUB_WORKSPACE/app" \
+            | jq -c '.default | to_entries[] | {test: .key, args: .value.install_args}'
+
+      - name: Build the arm64 YunoHost image
+        working-directory: package_check
+        # sg: the incus-admin group is not active in this shell yet.
+        # --rebuild exits 0 even when it fails: check the image is there.
+        run: |
+          sg incus-admin -c "PATH='$GITHUB_WORKSPACE/.venv/bin':\$PATH ./package_check.sh --rebuild"
+          sudo incus image info yunohost-bookworm-stable-appci > /dev/null
+
+      - name: Run package_check
+        working-directory: package_check
+        run: sg incus-admin -c "PATH='$GITHUB_WORKSPACE/.venv/bin':\$PATH ./package_check.sh '$GITHUB_WORKSPACE/app'"
+
+      # The levels need catalog membership: read the tests themselves. The
+      # linter's result is shown, not required.
+      - name: Require every test to pass
+        run: |
+          shopt -s nullglob
+          files=(package_check/results_*.json)
+          [ ${#files[@]} -gt 0 ] || { echo "no results file"; exit 1; }
+          jq -r '.tests[] | "\(.main_result)  \(.test_type) \(.test_arg)  \(.test_duration)s"' "${files[0]}"
+          jq -e '[.tests[] | select(.test_type != "TEST_PACKAGE_LINTER")] | length > 0 and all(.main_result == "success")' "${files[0]}"
+
+      - name: Upload the results and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package_check-results
+          path: |
+            package_check/results_*.json
+            package_check/*.log
+          if-no-files-found: warn

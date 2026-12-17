@@ -137,6 +137,14 @@ tier = 4
 id = "T-M-31"
 covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/serve.rs"]
 
+# YunoHost's package_check in a throwaway container on GitHub: install,
+# backup and restore, upgrades, change_url (tests.toml). Run with
+# `gh workflow run package_check`, then record the run's result.
+[check.package-check]
+tier = 4
+covers = ["manifest.toml", "scripts/*", "conf/**", "config_panel.toml", "tests.toml",
+          ".github/workflows/package_check.yml"]
+
 [check.backup-restore]
 tier = 4
 id = "T-P-2"

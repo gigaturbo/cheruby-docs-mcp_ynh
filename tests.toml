@@ -1,0 +1,14 @@
+# The lifecycle tests run by YunoHost's package_check in a throwaway
+# container: install at the root and in a sub-path, backup and restore,
+# upgrade, change_url. Run by .github/workflows/package_check.yml.
+test_format = 1.0
+
+[default]
+
+    # package_check's own user, made by its base image.
+    args.docs_user = "package_checker"
+
+    # The last binary release, then upgraded. These args replace the
+    # suite's, and a question with no default must be answered here.
+    test_upgrade_from.bf3284d3b677a3c89c3bd706dac2b7fc8b53b964.name = "Upgrade from 0.21.3~ynh1"
+    test_upgrade_from.bf3284d3b677a3c89c3bd706dac2b7fc8b53b964.args.docs_user = "package_checker"
