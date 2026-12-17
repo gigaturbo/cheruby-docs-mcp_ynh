@@ -32,6 +32,15 @@ tier = 1
 run = "python3 -I ~/.claude/skills/testing/tools/panel.py"
 covers = ["config_panel.toml"]
 
+[check.record]
+tier = 1
+# The manifest's version, the newest CHANGELOG section and README's Latest
+# release agree; the links in README, CLAUDE.md and doc/ and the paths in
+# CLAUDE.md's Layout exist.
+run = "python3 -I ~/.claude/skills/testing/tools/record.py"
+covers = ["manifest.toml", "CHANGELOG.md", "README.md", "CLAUDE.md", "doc/**"]
+releases = true
+
 # Tier 2: the release binary and the network.
 
 [check.audit]
@@ -178,3 +187,14 @@ tier = 4
 id = "T-P-8"
 disruptive = true
 covers = ["scripts/change_url", "conf/nginx.conf", "scripts/_common.sh"]
+
+[check.docs]
+tier = 4
+# Re-read doc/ and README against what changed in these: the install
+# questions, the panel, the routes, the page, the commands and tools.
+# Recipe: the docs check in the testing skill's yunohost-package.md.
+covers = ["manifest.toml", "config_panel.toml", "scripts/config",
+          "conf/nginx.conf", "conf/cheruby-docs-mcp",
+          "cheruby-docs/assets/index.html", "cheruby-docs/src/tools.rs",
+          "cheruby-docs/src/serve.rs", "cheruby-docs/src/web.rs",
+          "cheruby-docs/src/main.rs", "cheruby-docs/src/settings.rs"]
