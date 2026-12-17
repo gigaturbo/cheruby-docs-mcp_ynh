@@ -8,10 +8,13 @@ test_format = 1.0
     # package_check's own user, made by its base image.
     args.docs_user = "package_checker"
 
-    # The last binary release, then upgraded. These args replace the
-    # suite's, and a question with no default must be answered here.
-    test_upgrade_from.bf3284d3b677a3c89c3bd706dac2b7fc8b53b964.name = "Upgrade from 0.21.3~ynh1"
-    test_upgrade_from.bf3284d3b677a3c89c3bd706dac2b7fc8b53b964.args.docs_user = "package_checker"
+    # The 0.21.3~ynh1 release, whose speech setting was still "pi", then
+    # upgraded. A tag can mark a binary release made before the package
+    # used it: pick a commit that changed the manifest's version. These args
+    # replace the suite's, and a question with no default must be answered
+    # here.
+    test_upgrade_from.a2887da569eb4f4a6079db9a2896576ee49f0cbc.name = "Upgrade from 0.21.3~ynh1"
+    test_upgrade_from.a2887da569eb4f4a6079db9a2896576ee49f0cbc.args.docs_user = "package_checker"
 
     # The page is the docs user's only: package_checker signed in gets it,
     # anyone else 403, even with the permission open to visitors.
