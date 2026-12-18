@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Run a project's checks, and say which ones its changes have made due.
+
+    checks.py status
+    checks.py run [NAME...] [--tier N]... [--stale] [--allow-disruptive]
+    checks.py pass NAME "result line"
+    checks.py why NAME             the covered files changed since its last pass
+    checks.py carry NAME           keep a tier-4 pass after editing its table
+
+Run from the repository root. The checks are declared in tests/checks.toml:
+
+    [check.unit]
+    tier = 1                       # 1 unit, 2 offline, 3 installed, 4 by hand
+    run = "cd app && cargo test"   # through bash; absent for tier 4
+    covers = ["app/src/**", "installed:/etc/systemd/system/app.service"]
+    disruptive = false             # true: run only with --allow-disruptive
+    id = "T-M-1"                   # the backlog id it took over, if any
+    releases = true                # a release bump in manifest.toml counts too
+
+A check is due ("stale") when its fingerprint differs from the one it last
+passed against, and "failed" when its last run at the current fingerprint
+failed, even after an earlier pass there: what broke may lie outside its files. The fingerprint hashes the check's own table, every covered
+file and any file the `run` line names. Whole-line comments and blank lines are
+left out of repository files, so a comment or wording edit makes nothing due.
+The comment test is by line only: a line inside a string or a heredoc that
+starts like a comment is left out too, so keep such text out of a check's
+covered files or accept that editing it alone makes nothing due.
+In a `manifest.toml`, a release bump makes nothing due: the top-level
+`version` and the url and sha256 of a download from the package's own
+releases are left out (see without_release), unless the check sets
+`releases = true`: then the manifest is hashed whole.
+An `installed:` entry hashes a file outside the repository as found on this
+machine (`~` allowed), through `sudo -n` when it is not readable, so an
+upgrade that rewrites it makes the check due even when the repository did
+not move.
+
+Results go to .checks.json at the repository root, which stays out of git.
+It keeps each check's last run and last pass: the fingerprint, the commit
+(`+dirty` when the tree had changes), the date and the last line of output.
+
+Exit status: 1 when a check run fails, 2 on a usage or manifest error.
+"""
+
+import argparse
+import datetime
+import glob
+import hashlib
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tomllib
+
+MANIFEST = "tests/checks.toml"
+LEDGER = ".checks.json"
+TIERS = {1, 2, 3, 4}
+# Whole-line comment markers by extension; files of other types are hashed raw.
+COMMENT = {".rs": "//", ".js": "//", ".py": "#", ".sh": "#", ".toml": "#",
+           ".service": "#", ".path": "#", ".conf": "#", "": "#"}
+TAIL_ON_FAILURE = 30
+
+
+def fail(message):
+    print(f"checks: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def load_manifest():
+    try:
+        with open(MANIFEST, "rb") as f:
+            checks = tomllib.load(f).get("check", {})
+    except FileNotFoundError:
+        fail(f"no {MANIFEST} here; run from the repository root")
+    for name, c in checks.items():
+        if c.get("tier") not in TIERS:
+            fail(f"{name}: tier must be one of 1, 2, 3, 4")
+        if (c["tier"] == 4) != ("run" not in c):
+            fail(f"{name}: a tier-4 check has no run line, and every other has one")
+        if not c.get("covers"):
+            fail(f"{name}: covers is empty, so nothing could ever make it due")
+    return checks
+
+
+def source_text(path, data=None):
+    """A repository file with whole-line comments and blank lines left out.
+    `data` is the file's content when read from elsewhere than the tree."""
+    if data is None:
+        with open(path, "rb") as f:
+            data = f.read()
+    marker = COMMENT.get(os.path.splitext(path)[1])
+    if marker is None:
+        return data
+    keep = []
+    for line in data.splitlines():
+        s = line.strip()
+        if not s or (s.startswith(marker.encode()) and not s.startswith((b"#[", b"#!"))):
+            continue
+        # The indentation stays: in Python and YAML it is code.
+        keep.append(line.rstrip())
+    if os.path.basename(path) == "manifest.toml":
+        keep = without_release(keep)
+    return b"\n".join(keep)
+
+
+def without_release(lines):
+    """A package manifest without what a release bump changes: the top-level
+    `version`, and the url and sha256 of a download from the package's own
+    releases (`<id>_ynh/releases/download/`). Those are built from repository
+    files the checks cover already; any other download still counts."""
+    own = next((re.search(rb'"([^"]+)"', l).group(1) for l in lines
+                if re.match(rb'id\s*=\s*"', l)), None)
+    keep, in_table, skip_sha = [], False, False
+    for line in lines:
+        s = line.strip()
+        in_table = in_table or s.startswith(b"[")
+        if not in_table and re.match(rb"version\s*=", s):
+            continue
+        if own and re.match(rb"[\w.]*url\s*=", s) and b"/" + own + b"_ynh/releases/download/" in s:
+            skip_sha = True
+            continue
+        if skip_sha and re.match(rb"[\w.]*sha256\s*=", s):
+            skip_sha = False
+            continue
+        keep.append(line)
+    return keep
+
+
+def installed_digest(pattern):
+    """sha256sum of the deployed files, as root when they are not readable.
+    The shell expands the glob in $1 but never runs the pattern as code."""
+    pattern = os.path.expanduser(pattern)
+    for prefix in ([], ["sudo", "-n"]):
+        r = subprocess.run([*prefix, "sh", "-c", 'sha256sum -- $1', "sh", pattern],
+                           capture_output=True)
+        if r.returncode == 0:
+            return r.stdout
+    return b"missing " + pattern.encode()
+
+
+def repository_paths(check):
+    """The repository files a check covers or its run line names, and the
+    covers entries that match no file."""
+    paths, missing = set(), []
+    for entry in check["covers"]:
+        if entry.startswith("installed:"):
+            continue
+        # Python's bytecode caches are not sources, though `conf/**` reaches them.
+        matches = [p for p in glob.glob(entry, recursive=True)
+                   if os.path.isfile(p) and "__pycache__" not in p.split(os.sep)]
+        if not matches:
+            missing.append(entry)
+        paths.update(matches)
+    for word in shlex.split(check.get("run", "")):
+        # A link such as .venv/bin/python points outside the project.
+        if os.path.isfile(word) and not os.path.islink(word):
+            paths.add(os.path.normpath(word))
+    return sorted(paths), missing
+
+
+def fingerprint(check):
+    h = hashlib.sha256(json.dumps(check, sort_keys=True).encode())
+    paths, missing = repository_paths(check)
+    for entry in check["covers"]:
+        if entry.startswith("installed:"):
+            h.update(installed_digest(entry.removeprefix("installed:")))
+        elif entry in missing:
+            h.update(b"missing " + entry.encode())
+    for p in paths:
+        if check.get("releases") and os.path.basename(p) == "manifest.toml":
+            with open(p, "rb") as f:
+                h.update(p.encode() + b"\0" + f.read() + b"\0")
+            continue
+        h.update(p.encode() + b"\0" + source_text(p) + b"\0")
+    return h.hexdigest()[:16]
+
+
+def load_ledger():
+    try:
+        with open(LEDGER) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def save_ledger(ledger):
+    with open(LEDGER + ".tmp", "w") as f:
+        json.dump(ledger, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(LEDGER + ".tmp", LEDGER)
+
+
+def commit():
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                          capture_output=True, text=True).stdout.strip() or "none"
+    dirty = subprocess.run(["git", "status", "--porcelain"],
+                           capture_output=True, text=True).stdout.strip()
+    return head + ("+dirty" if dirty else "")
+
+
+def state(record, fp):
+    if not record:
+        return "never"
+    last = record.get("run", {})
+    if last.get("fingerprint") == fp and not last.get("ok"):
+        return "failed"
+    if record.get("pass", {}).get("fingerprint") == fp:
+        return "fresh"
+    return "stale"
+
+
+def entry(fp, ok, result):
+    return {"fingerprint": fp, "ok": ok, "result": result, "commit": commit(),
+            "date": datetime.datetime.now().isoformat(timespec="seconds")}
+
+
+def cmd_status(checks, ledger, _args):
+    for name, c in sorted(checks.items(), key=lambda kv: (kv[1]["tier"], kv[0])):
+        record = ledger.get(name, {})
+        last = record.get("pass")
+        since = f"{last['commit']} {last['date'][:10]}" if last else "-"
+        label = f"{name} ({c['id']})" if "id" in c else name
+        print(f"{c['tier']}  {state(record, fingerprint(c)):6}  {label:28}  {since}")
+    return 0
+
+
+def run_one(name, check):
+    fp = fingerprint(check)
+    print(f"== {name}", flush=True)
+    r = subprocess.run(["bash", "-c", check["run"]], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, text=True)
+    lines = [l for l in r.stdout.splitlines() if l.strip()]
+    ok = r.returncode == 0
+    if not ok:
+        print("\n".join(lines[-TAIL_ON_FAILURE:]))
+    result = lines[-1] if lines else f"exit {r.returncode}"
+    print(f"{'PASS' if ok else 'FAIL'} {name}: {result}", flush=True)
+    return fp, ok, result
+
+
+def cmd_run(checks, ledger, args):
+    unknown = set(args.names) - set(checks)
+    if unknown:
+        fail(f"no check named {', '.join(sorted(unknown))}")
+    failed = 0
+    for name, c in sorted(checks.items(), key=lambda kv: (kv[1]["tier"], kv[0])):
+        if args.names and name not in args.names:
+            continue
+        if args.tier and c["tier"] not in args.tier:
+            continue
+        if c["tier"] == 4:
+            if args.names:
+                print(f"-- {name}: by hand; record a pass with `checks.py pass`")
+            continue
+        if args.stale and state(ledger.get(name), fingerprint(c)) == "fresh":
+            continue
+        if c.get("disruptive") and not args.allow_disruptive:
+            print(f"-- {name}: disruptive, skipped without --allow-disruptive")
+            continue
+        fp, ok, result = run_one(name, c)
+        # Read again: another run may have recorded results meanwhile.
+        ledger = load_ledger()
+        record = ledger.setdefault(name, {})
+        record["run"] = entry(fp, ok, result)
+        if ok:
+            record["pass"] = record["run"]
+        failed += not ok
+        save_ledger(ledger)
+    return 1 if failed else 0
+
+
+def changed_since(commit, paths):
+    """The paths whose text, as the fingerprint reads it, differs from that
+    commit's; one absent there counts as changed."""
+    changed = []
+    for p in paths:
+        r = subprocess.run(["git", "show", f"{commit}:{p}"], capture_output=True)
+        if r.returncode != 0 or source_text(p, r.stdout) != source_text(p):
+            changed.append(p)
+    return changed
+
+
+def cmd_why(checks, ledger, args):
+    if args.name not in checks:
+        fail(f"no check named {args.name}")
+    last = ledger.get(args.name, {}).get("pass")
+    if not last:
+        print(f"{args.name}: never passed")
+        return 0
+    base = last["commit"].removesuffix("+dirty")
+    paths, _ = repository_paths(checks[args.name])
+    print(f"{args.name}: last pass on {last['commit']} {last['date'][:10]}: {last['result']}")
+    changed = changed_since(base, paths)
+    print("\n".join(changed) or f"No covered repository file differs from {base}: an `installed:` "
+          "file, the check's own table, or an edit left uncommitted at that pass.")
+    if last["commit"].endswith("+dirty"):
+        print("That pass was on a tree with uncommitted changes, so the list may show more.")
+    return 0
+
+
+def cmd_carry(checks, ledger, args):
+    """Keep a tier-4 pass across an edit of the check's table, such as a
+    narrower covers, when no covered file changed since it, comments and
+    release bumps aside as in the fingerprint."""
+    if args.name not in checks:
+        fail(f"no check named {args.name}")
+    check, record = checks[args.name], ledger.get(args.name, {})
+    last = record.get("pass")
+    if check["tier"] != 4:
+        fail(f"{args.name}: only a tier-4 pass is carried; run the check instead")
+    if not last or last["commit"].endswith("+dirty"):
+        fail(f"{args.name}: no pass on a clean commit to carry")
+    if any(e.startswith("installed:") for e in check["covers"]):
+        fail(f"{args.name}: covers a file outside the repository, which git cannot compare")
+    paths, _ = repository_paths(check)
+    if changed_since(last["commit"], paths):
+        fail(f"{args.name}: a covered file changed since {last['commit']}; see `why`")
+    record["run"] = record["pass"] = {**last, "fingerprint": fingerprint(check)}
+    save_ledger(ledger)
+    print(f"{args.name}: the pass of {last['commit']} {last['date'][:10]} carried")
+    return 0
+
+
+def cmd_pass(checks, ledger, args):
+    if args.name not in checks:
+        fail(f"no check named {args.name}")
+    record = ledger.setdefault(args.name, {})
+    record["run"] = record["pass"] = entry(fingerprint(checks[args.name]), True, args.result)
+    save_ledger(ledger)
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status").set_defaults(fn=cmd_status)
+    r = sub.add_parser("run")
+    r.add_argument("names", nargs="*")
+    r.add_argument("--tier", type=int, action="append")
+    r.add_argument("--stale", action="store_true")
+    r.add_argument("--allow-disruptive", action="store_true")
+    r.set_defaults(fn=cmd_run)
+    s = sub.add_parser("pass")
+    s.add_argument("name")
+    s.add_argument("result")
+    s.set_defaults(fn=cmd_pass)
+    w = sub.add_parser("why")
+    w.add_argument("name")
+    w.set_defaults(fn=cmd_why)
+    c = sub.add_parser("carry")
+    c.add_argument("name")
+    c.set_defaults(fn=cmd_carry)
+    args = p.parse_args()
+    sys.exit(args.fn(load_manifest(), load_ledger(), args))
+
+
+if __name__ == "__main__":
+    main()

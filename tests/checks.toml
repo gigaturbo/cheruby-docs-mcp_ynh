@@ -1,7 +1,7 @@
 # The project's checks, run and tracked by
-# ~/.claude/skills/testing/tools/checks.py (see its docstring).
+# tests/tools/checks.py (see its docstring).
 # Tier 1 runs before each commit, tier 2 before each push, tier 3 after each
-# install or upgrade on the server, tier 4 by hand from the skill's recipe.
+# install or upgrade on the server, tier 4 by hand from tests/manual.md.
 # A check is due when a file it covers changes, comments aside.
 
 # Tier 1: no build, no network, no install.
@@ -24,20 +24,26 @@ covers = ["conf/*.service"]
 
 [check.trace]
 tier = 1
-run = '''python3 -I ~/.claude/skills/testing/tools/trace.py '(get|set) --key="?(mcp_token|panel_token|nextcloud_password|nextcloud_token|whoopy_token|remote_key|ocr_key|speech_remote_key)\b|\$\{?(password|nc_password|token|panel_token|mcp_token|nextcloud_password|remote_key|ocr_key|speech_remote_key)\b''''
+run = '''python3 -I tests/tools/trace.py '(get|set) --key="?(mcp_token|panel_token|nextcloud_password|nextcloud_token|whoopy_token|remote_key|ocr_key|speech_remote_key)\b|\$\{?(password|nc_password|token|panel_token|mcp_token|nextcloud_password|remote_key|ocr_key|speech_remote_key)\b''''
 covers = ["scripts/*"]
 
 [check.panel]
 tier = 1
-run = "python3 -I ~/.claude/skills/testing/tools/panel.py"
+run = "python3 -I tests/tools/panel.py"
 covers = ["config_panel.toml"]
+
+[check.tools]
+tier = 1
+# tests/tools is a copy of the testing skill's tools: change them there, then copy.
+run = '''s=~/.claude/skills/testing/tools; [ -d "$s" ] || { echo "no testing skill here: nothing to compare"; exit 0; }; for f in "$s"/*.py; do cmp -s "$f" "tests/tools/${f##*/}" || { echo "tests/tools/${f##*/} differs from the testing skill"; exit 1; }; done; echo "tests/tools equals the testing skill"'''
+covers = ["tests/tools/*.py", "installed:~/.claude/skills/testing/tools/*.py"]
 
 [check.record]
 tier = 1
 # The manifest's version, the newest CHANGELOG section and README's Latest
 # release agree; the links in README, CLAUDE.md and doc/ and the paths in
 # CLAUDE.md's Layout exist.
-run = "python3 -I ~/.claude/skills/testing/tools/record.py"
+run = "python3 -I tests/tools/record.py"
 covers = ["manifest.toml", "CHANGELOG.md", "README.md", "CLAUDE.md", "doc/**"]
 releases = true
 
@@ -104,7 +110,7 @@ covers = ["installed:/var/www/cheruby-docs-mcp/bin/cheruby-docs",
           "cheruby-docs/src/embed.rs", "cheruby-docs/src/tools.rs",
           "build/llama-server.sh", "manifest.toml", "scripts/_common.sh"]
 
-# Tier 4: by hand, from the recipe of the same id in cheruby-docs-mcp-kb.
+# Tier 4: by hand, from the section of the same name in tests/manual.md.
 # Record a pass with: checks.py pass <name> "<result line>"
 
 [check.writes]

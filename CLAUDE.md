@@ -9,7 +9,8 @@ in the config panel.
 
 The host's own `CLAUDE.md` still applies, and its rules win: installing or
 upgrading this app touches a running service, so ask first. Durable
-constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
+constraints, and this server's part of each manual check, are in the
+`cheruby-docs-mcp-kb` skill.
 
 ## Layout
 
@@ -46,6 +47,8 @@ constraints and the check recipes are in the `cheruby-docs-mcp-kb` skill.
 - `tests/check_server.py`: the offline check, on throwaway folders, with a
   stand-in embedding server and a stand-in Nextcloud.
 - `tests/checks.toml`: every check, its tier and the files it covers.
+  `tests/manual.md`: the tier-4 recipes. `tests/tools/`: a copy of the
+  shared checks runner, kept equal by the check `tools`.
   `tests/check_units.py` reads the units; `tests/live/` checks the installed
   app (the sandbox, the MCP token, the portal), with what they share in
   `tests/live/_live.py`.
@@ -100,11 +103,11 @@ on this machine). By hand, from the repository root:
 ```bash
 git config core.hooksPath .githooks          # once per clone
 uv venv .venv --python /usr/bin/python3 && uv pip install --python .venv/bin/python httpx
-python3 ~/.claude/skills/testing/tools/checks.py status
-python3 ~/.claude/skills/testing/tools/checks.py run --stale
-python3 ~/.claude/skills/testing/tools/checks.py why <check>   # what made it due
-python3 ~/.claude/skills/testing/tools/checks.py run mcp-token-rotate --allow-disruptive
-python3 ~/.claude/skills/testing/tools/checks.py pass <check> "<result line>"
+python3 tests/tools/checks.py status
+python3 tests/tools/checks.py run --stale
+python3 tests/tools/checks.py why <check>   # what made it due
+python3 tests/tools/checks.py run mcp-token-rotate --allow-disruptive
+python3 tests/tools/checks.py pass <check> "<result line>"
 ```
 
 Tier 3 needs passwordless sudo and the YunoHost user `portaltest`, whose
