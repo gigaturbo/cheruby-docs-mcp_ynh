@@ -23,14 +23,11 @@ Nothing open.
 
 ## Tests
 
-### T-M-6 · local transcription
-
-`todo` `playtest` `filed 2026-12-13`
-
-Due again since `67df667`, which gave remote requests their own time limit (B-M-38) in `speech.rs`. Last result 2026-12-18 at `d132e93`, on 0.22.1~ynh1, whisper small: a 4:40 recording in about 2.5 min and an 8:15 one, read right with times; a 16:59 one restarted at 9:35 carried on from there with no gap; the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path.
+Nothing open.
 
 ## Closed
 
+- `T-M-6` done `playtest` 2026-12-18 at `67df667` · on 0.22.2~ynh1, whisper small, asked in French: a 4:40 recording in 69 s and a 16:59 one, read right with times; the tool server restarted 60 s into the 16:59 one's second part resumed it from 9:35, the lines running on across the cut (574.1 s, then 575.4 s); the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path
 - `T-M-7` done `playtest` 2026-12-18 at `67df667` · on 0.22.2~ynh1: asleep at the start, a 16:59 recording in 39 s on the remote server, the gateway's wake answering in 8 s; awake, a 10:02 one in under a minute, 14 of 16 lines within 2 s of the local transcript; a model the key does not allow (403) left a recording to the local server from 0:00, the reason on the first line; the remote server's packets dropped as a 28:49 recording's second part was sent, it went local exactly 180 s later, said so in the note, and ended with no part lost (B-M-38); the key in no journal or CLI log line
 - `B-M-38` closed `medium` 2026-12-18 · a remote transcription whose server went silent mid-request waited 5 min 50 s and finished remotely: the only time limit was the client's 30 minutes. Each remote request now has 180 s, then the rest is done locally (0.22.2)
 - `T-P-4` done `playtest` 2026-12-18 at `a4ea1a8` · on 0.22.1~ynh1 after a forced upgrade from the repository: every setting, settings.json and folders.json identical (settings.json 600 and the app's); list_folder the same; Syncthing's three folders offered, a mode-600 file counted; *.pdf left out hid a PDF from find_files, read_file and search_documents at once, no restart, then put back; Syncthing turned off took Documents out of list_folder, back on returned it; a save with nothing changed in the web admin said Config updated as expected with no restart, the Nextcloud password kept
