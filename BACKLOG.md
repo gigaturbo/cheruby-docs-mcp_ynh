@@ -37,6 +37,8 @@ The speech engine values became `local` and `remote` (0.22.0), and a transcripti
 
 2026-12-18 on 0.22.1~ynh1 at `8c60d0c`, after B-M-36: a 10:02 recording transcribed on the remote server in under a minute, the remote server awake; of 16 lines matched to the local transcript, 14 within 2 s, none drifting past the part boundary; a line about every 30 s against a segment every 4 s locally (Speaches' batched mode); the key in no log. Not done: the remote server asleep, a refused model, the remote server unplugged midway.
 
+2026-12-18 at `ce81520`: a model the key does not allow (403) left a 0:32 recording to the local server from 0:00, the reason on the first line; with the remote server's packets dropped for 4 minutes in a 28:49 remote run, nothing fell back and the run finished remotely once they passed (B-M-38). Not done: the remote server asleep.
+
 ### T-M-8 · reading scans on the remote server
 
 `todo` `playtest` `filed 2026-12-13`
