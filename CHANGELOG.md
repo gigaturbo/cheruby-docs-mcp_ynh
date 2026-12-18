@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.2~ynh1 (2026-12-18)
+
+- [x] **FIX** a remote transcription that stops answering moves to the local server after three minutes instead of waiting
+
 ## 0.22.1~ynh1 (2026-12-18)
 
 - [x] **FIX** remote transcription works again with Speaches in batched mode, instead of waiting three minutes and running on the local server

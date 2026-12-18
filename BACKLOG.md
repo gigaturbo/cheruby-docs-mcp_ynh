@@ -15,13 +15,7 @@ remote server only when asked.
 
 ## Bugs
 
-### B-M-38 · a remote transcription hangs on a silent network drop instead of falling back
-
-`open` `medium` `filed 2026-12-18`
-
-With the remote server's packets dropped for 4 minutes in the middle of a remote transcription, the part in flight waited 5 min 50 s and then finished remotely: nothing moved to the local server after three minutes, as T-M-7 and the docs promise. The speech client's only time limit is `PART_TIMEOUT` (30 minutes, sized for a local part), and `RETRY_FOR` covers errors, not a request that never answers, so a remote server unplugged mid-request holds the queue until LiteLLM or that limit gives up.
-
-**Fix:** give each remote request its own timeout, a few times a part's expected remote time, so a stalled request counts as a failure and the three-minute fallback applies.
+Nothing open.
 
 ## Features
 
@@ -41,6 +35,7 @@ The speech engine values became `local` and `remote` (0.22.0), and a transcripti
 
 ## Closed
 
+- `B-M-38` closed `medium` 2026-12-18 · a remote transcription whose server went silent mid-request waited 5 min 50 s and finished remotely: the only time limit was the client's 30 minutes. Each remote request now has 180 s, then the rest is done locally (0.22.2)
 - `T-P-4` done `playtest` 2026-12-18 at `a4ea1a8` · on 0.22.1~ynh1 after a forced upgrade from the repository: every setting, settings.json and folders.json identical (settings.json 600 and the app's); list_folder the same; Syncthing's three folders offered, a mode-600 file counted; *.pdf left out hid a PDF from find_files, read_file and search_documents at once, no restart, then put back; Syncthing turned off took Documents out of list_folder, back on returned it; a save with nothing changed in the web admin said Config updated as expected with no restart, the Nextcloud password kept
 - `T-P-2` done `playtest` 2026-12-18 at `9c8229a` · on 0.22.1~ynh1, nothing to autoremove: backup (1.3 MB, holding ocr.backup.sqlite and 15 transcripts), remove --purge (data folder gone), restore: the MCP token, the healthcheck settings and settings.json the same, settings.json 600 and the app's; the OCR cache back with its 832 pages and the same text length, the 15 transcripts back, both the app's; the four services active, the token answering and in no operation or CLI log; the first run (Run now on the remote server) read 1376 files, every scan from the cache, no OCR request
 - `T-P-8` done `playtest` 2026-12-18 at `e1da545` · on 0.22.1~ynh1: change-url to /docs-test, then through the portal on a phone Search and Config worked there, the old path fell to the portal and its tile pointed to /docs-test; moved back to /docs, the same; neither token in the change_url operation logs or the new CLI log lines

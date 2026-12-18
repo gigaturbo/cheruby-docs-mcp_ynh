@@ -57,5 +57,5 @@ Speech tab, "Use the remote server": never (the default), when an agent or
 the page asks for it, or always, locally when the remote server fails. Give
 the speech model there, such as `docs-transcribe`, and its key.
 
-A remote server that does not wake within three minutes leaves the rest of
-the recording to be done locally.
+A remote server that does not wake, or stops answering, for three minutes
+leaves the rest of the recording to be done locally.

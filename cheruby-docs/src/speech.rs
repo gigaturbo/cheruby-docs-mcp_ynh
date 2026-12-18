@@ -62,8 +62,12 @@ pub const MAX_JOBS: usize = 5;
 /// The scratch files sit on the disk the photos share: decoding needs at
 /// least this much room above write_file's floor.
 const PCM_ROOM: u64 = (MAX_AUDIO_S * RATE * 2) as u64;
-/// One part done locally: large-v3-turbo may take most of it.
+/// One part on the local server: large-v3-turbo may take most of it.
 const PART_TIMEOUT: Duration = Duration::from_secs(1800);
+/// One request to the remote server: a wake held by the gateway (90 s by
+/// default) and a part (under a minute), with room. A request that stalls
+/// past it leaves the rest to the local server (B-M-38).
+const REMOTE_TIMEOUT: Duration = Duration::from_secs(180);
 
 const DEMUXERS: &str = "mov,mp3,wav,ogg,flac,matroska,aac,amr,caf,aiff,w64";
 const DECODERS: &str = "aac,aac_fixed,aac_latm,alac,amrnb,amrwb,flac,mp2,mp2float,mp3,mp3float,\
@@ -193,6 +197,7 @@ struct Remote {
     url: String,
     model: String,
     key: String,
+    timeout: Duration,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -511,6 +516,7 @@ impl Speech {
             url: var("DOCS_SPEECH_REMOTE_URL"),
             model: var("DOCS_SPEECH_REMOTE_MODEL"),
             key: var("DOCS_SPEECH_REMOTE_KEY"),
+            timeout: REMOTE_TIMEOUT,
         })
         .filter(|r| !r.url.is_empty() && !r.model.is_empty() && !r.key.is_empty());
         let always = match engine.as_str() {
@@ -916,6 +922,7 @@ impl Speech {
                 .bearer_auth(&remote.key)
                 .header("content-type", kind)
                 .body(body)
+                .timeout(remote.timeout)
                 .send();
             let again = match sent {
                 Ok(resp) if resp.status().is_success() => {
@@ -938,6 +945,12 @@ impl Speech {
                 }
                 Err(e) if e.is_connect() => {
                     format!("the remote server cannot be reached: {}", short(&e))
+                }
+                Err(e) if e.is_timeout() => {
+                    return Err(format!(
+                        "the remote server gave no answer within {} s",
+                        remote.timeout.as_secs()
+                    ));
                 }
                 Err(e) => return Err(format!("the remote server: {}", short(&e))),
             };
@@ -1053,6 +1066,46 @@ pub fn look_json(look: Look) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_remote_request_that_never_answers_fails_in_its_time() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        // Accepts and reads, never answers, as a gateway whose upstream went silent.
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in listener.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        let speech = Speech {
+            local_url: String::new(),
+            local_model: String::new(),
+            remote: Some(Remote {
+                url: format!("http://127.0.0.1:{port}"),
+                model: "m".into(),
+                key: "k".into(),
+                timeout: Duration::from_secs(1),
+            }),
+            always: false,
+            dir: PathBuf::new(),
+            jobs: Mutex::default(),
+            queue: OnceLock::new(),
+        };
+        let http = reqwest::blocking::Client::builder()
+            .timeout(PART_TIMEOUT)
+            .no_proxy()
+            .build()
+            .unwrap();
+        let start = Instant::now();
+        let err = speech.on_remote(&http, &wav(&[0; 3200]), "").unwrap_err();
+        assert_eq!(err, "the remote server gave no answer within 1 s");
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "{:?}",
+            start.elapsed()
+        );
+    }
 
     #[test]
     fn the_time_left_falls_while_a_part_runs() {
