@@ -47,6 +47,8 @@ The upgrade rewrites `pi` to `local` (0.22.0), the panel split in three tabs (0.
 
 2026-12-18 on 0.22.0~ynh4 at `b7e3d0e`, upgraded from the repository: `settings.json` and `folders.json` identical, 600 and the app's; `list_folder` shows Notes and Documents as before; the panel offers Syncthing's three folders, each source's status lists its folders and counted a mode-600 test file ("1 file or folder cannot be read"); `*.pdf` left out on the page hid a known PDF from `find_files`, `read_file` and `search_documents` at once, with no restart, then put back. Not done: turning a source off (Local storage was already off), and the web admin's message for a save with nothing changed (its session had ended); a save of one setting from the command line said "Nothing has changed" with no restart.
 
+2026-12-18 on 0.22.1~ynh1 at `3bc16b2`, a forced upgrade from the repository: every setting, `settings.json` and `folders.json` identical (`settings.json` 600 and the app's, `folders.json` 640 root); `list_folder` the same; Syncthing's three folders offered, a mode-600 file counted; `*.pdf` left out hid a PDF from all three tools at once, no restart, then put back; Syncthing turned off took Documents out of `list_folder` and back on returned it; a save with nothing changed from the command line said Nothing has changed, no restart. Not done: the web admin's message (its session had ended).
+
 ## Closed
 
 - `T-P-8` done `playtest` 2026-12-18 at `e1da545` · on 0.22.1~ynh1: change-url to /docs-test, then through the portal on a phone Search and Config worked there, the old path fell to the portal and its tile pointed to /docs-test; moved back to /docs, the same; neither token in the change_url operation logs or the new CLI log lines
