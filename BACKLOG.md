@@ -23,20 +23,11 @@ Nothing open.
 
 ## Tests
 
-### T-M-7 · remote transcription and its fallback
-
-`todo` `playtest` `filed 2026-12-13`
-
-The speech engine values became `local` and `remote` (0.22.0), and a transcription now says its time left and where it runs. Last result 2026-11-28 at `32f5771`, on 0.17.0~ynh2: a 17:26 call in 71 s on the desktop, from asleep in 60 s, a refused model and an unplugged desktop both left to the Pi.
-
-2026-12-18 on 0.22.1~ynh1 at `8c60d0c`, after B-M-36: a 10:02 recording transcribed on the remote server in under a minute, the remote server awake; of 16 lines matched to the local transcript, 14 within 2 s, none drifting past the part boundary; a line about every 30 s against a segment every 4 s locally (Speaches' batched mode); the key in no log. Not done: the remote server asleep, a refused model, the remote server unplugged midway.
-
-2026-12-18 at `ce81520`: a model the key does not allow (403) left a 0:32 recording to the local server from 0:00, the reason on the first line; with the remote server's packets dropped for 4 minutes in a 28:49 remote run, nothing fell back and the run finished remotely once they passed (B-M-38). Not done: the remote server asleep.
-
-2026-12-18 on 0.22.2~ynh1 at `67df667`, after B-M-38: the 28:49 recording asked in French, its first part (to 9:10) back from the remote server in 33 s; the remote server's packets dropped as the second part was sent at 19:29:02, it went local at 19:32:02, "no answer within 180 s" in the note, and the recording ended locally at 8 min 31 s with no part lost; the key in no journal or CLI log line. Not done: the remote server asleep (the desktop's firewall hid whether it was, and 33 s for a part says it was awake).
+Nothing open.
 
 ## Closed
 
+- `T-M-7` done `playtest` 2026-12-18 at `67df667` · on 0.22.2~ynh1: asleep at the start, a 16:59 recording in 39 s on the remote server, the gateway's wake answering in 8 s; awake, a 10:02 one in under a minute, 14 of 16 lines within 2 s of the local transcript; a model the key does not allow (403) left a recording to the local server from 0:00, the reason on the first line; the remote server's packets dropped as a 28:49 recording's second part was sent, it went local exactly 180 s later, said so in the note, and ended with no part lost (B-M-38); the key in no journal or CLI log line
 - `B-M-38` closed `medium` 2026-12-18 · a remote transcription whose server went silent mid-request waited 5 min 50 s and finished remotely: the only time limit was the client's 30 minutes. Each remote request now has 180 s, then the rest is done locally (0.22.2)
 - `T-P-4` done `playtest` 2026-12-18 at `a4ea1a8` · on 0.22.1~ynh1 after a forced upgrade from the repository: every setting, settings.json and folders.json identical (settings.json 600 and the app's); list_folder the same; Syncthing's three folders offered, a mode-600 file counted; *.pdf left out hid a PDF from find_files, read_file and search_documents at once, no restart, then put back; Syncthing turned off took Documents out of list_folder, back on returned it; a save with nothing changed in the web admin said Config updated as expected with no restart, the Nextcloud password kept
 - `T-P-2` done `playtest` 2026-12-18 at `9c8229a` · on 0.22.1~ynh1, nothing to autoremove: backup (1.3 MB, holding ocr.backup.sqlite and 15 transcripts), remove --purge (data folder gone), restore: the MCP token, the healthcheck settings and settings.json the same, settings.json 600 and the app's; the OCR cache back with its 832 pages and the same text length, the 15 transcripts back, both the app's; the four services active, the token answering and in no operation or CLI log; the first run (Run now on the remote server) read 1376 files, every scan from the cache, no OCR request
