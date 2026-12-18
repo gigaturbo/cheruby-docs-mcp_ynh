@@ -898,6 +898,8 @@ impl Speech {
             ("model", remote.model.as_str()),
             ("response_format", "verbose_json"),
             ("timestamp_granularities[]", "segment"),
+            // Speaches in batched mode refuses a request without it (500).
+            ("vad_filter", "true"),
         ];
         if !language.is_empty() {
             fields.push(("language", language));

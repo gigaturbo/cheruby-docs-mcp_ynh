@@ -63,7 +63,7 @@ REMOTE_KEY = "w" * 40
 REMOTE = {"calls": 0, "left": -1, "skew": False, "gone": 503}
 SPEECH_PORT = 18778
 SPEECH = {"languages": [], "parts": 0, "fail": False, "delay": 0}
-REMOTE_SPEECH = {"calls": 0, "busy": 0, "refuse": False}
+REMOTE_SPEECH = {"calls": 0, "busy": 0, "refuse": False, "vad": None}
 REMOTE_OCR = {"calls": 0, "busy": 0, "pictures": [], "cut": False, "loop": 0, "max_tokens": None,
               "penalties": [], "sizes": []}
 PAGE_PORT = 18779
@@ -262,7 +262,8 @@ class FakeRemote(FakeEmbedder):
     or those of each text reversed when skewed, and "gone" (503, or 500 as LiteLLM
     answers when its GPU machine is out of reach) once "left" batches are spent.
     Its speech route answers 503 while "busy" lasts, as while the remote server
-    wakes, 401 when refusing, and names the language in full."""
+    wakes, 401 when refusing, and names the language in full. The vad_filter
+    sent goes to REMOTE_SPEECH["vad"]: Speaches in batched mode needs it."""
 
     def do_POST(self):
         if self.path == "/v1/chat/completions":
@@ -313,7 +314,7 @@ class FakeRemote(FakeEmbedder):
                 self.send_response(503)
                 self.end_headers()
                 return
-            transcribed(self, "french", " Bureau.")
+            REMOTE_SPEECH["vad"] = form(transcribed(self, "french", " Bureau."), "vad_filter")
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         REMOTE["calls"] += 1
@@ -980,7 +981,7 @@ def speech_checks(base):
     REMOTE_SPEECH.update(busy=2, calls=0)
     result = tool("transcribe_file", path="Documents/Dictées/bureau.wav", engine="remote")
     yield "speech: the remote server is retried while it wakes", (result, REMOTE_SPEECH), \
-        result[0] == "ok" and REMOTE_SPEECH["calls"] == 3 \
+        result[0] == "ok" and REMOTE_SPEECH["calls"] == 3 and REMOTE_SPEECH["vad"] == "true" \
         and "language fr, transcribed on the remote server (docs-transcribe-fake)." in result[1] and "[0:00] Bureau." in result[1]
     REMOTE_SPEECH.update(refuse=True, calls=0)
     parts = SPEECH["parts"]

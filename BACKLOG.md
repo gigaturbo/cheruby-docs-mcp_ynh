@@ -15,14 +15,6 @@ remote server only when asked.
 
 ## Bugs
 
-### B-M-36 · remote transcription is refused since the remote server's batched mode
-
-`open` `high` `filed 2026-12-17`
-
-Every request to the remote speech server answers 500, so each transcription with `remote` or `always` waits three minutes, then runs whole on the local server. Speaches now runs in batched mode (froaky-ai-server F-V-5, 2026-12-13), which refuses a request with neither `vad_filter` nor `clip_timestamps` ("No clip timestamps found"), and `speech.rs` sends neither. The same request with `vad_filter=true` answers 200.
-
-**Fix:** send `vad_filter=true` with each remote request, check the segment times still line up with the parts, and run T-M-7.
-
 ### B-P-37 · YunoHost's linter refuses two config panel entries
 
 `open` `low` `filed 2026-12-17`
@@ -95,6 +87,7 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 ## Closed
 
+- `B-M-36` closed `high` 2026-12-18 · every remote transcription answered 500 since Speaches runs in batched mode, which refuses a request with neither `vad_filter` nor `clip_timestamps`; each one waited three minutes, then ran on the local server. Each remote request now sends `vad_filter=true` (0.22.1); the live check is T-M-7
 - `T-M-2` done `playtest` 2026-12-17 at `637d456` · automated as the check `search-quality`, which fails below the last accepted result; on 0.22.0~ynh4: 14 of 17 in the top 5, mean reciprocal rank 0.79, slowest 5.7 s
 - `F-P-17` wontfix `medium` 2026-12-16 · the model servers loaded only when a tool needs them: they held 1.07 GB, of which the kernel had already moved 0.70 GB to swap, with 11.8 GB available; started cold they answer in 2.7 s, so the first search after an idle spell would take 6.5 s against 5.2 s from swap and 3.8 s warm. Measurements and the swap and `--no-repack` options in the kb
 - `F-M-35` wontfix `medium` 2026-12-16 · Parakeet TDT 0.6B v3 as the local engine: on the Pi, 10:07 of French bakery speech took 77 s in 20 s parts (1.3 GB), 152 s in 1 min parts (2.0 GB), 175 s in 2 min parts (2.5 GB), and a single part fails (its position table stops short); whisper small took 147 s (0.67 GB), turbo 458 s (1.3 GB). Against turbo's words it differs on 15% (small 21%), but it splits "enfourner" every time, writes "pins" for "pains", keeps hesitations and gives a third of turbo's punctuation. It would also need a runtime of its own (sherpa-onnx), 20 s parts, a stand-in for language detection and segments built from its token times: too much for twice small's speed
