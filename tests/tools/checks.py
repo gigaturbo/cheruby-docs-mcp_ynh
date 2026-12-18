@@ -34,6 +34,12 @@ machine (`~` allowed), through `sudo -n` when it is not readable, so an
 upgrade that rewrites it makes the check due even when the repository did
 not move.
 
+With --stale, as the git hooks run it, `run` also fails while a tier-4
+check with an `id` is stale and BACKLOG.md holds no open `### <id>` entry
+above its `## Closed` section: the change that made it due must reopen it.
+A check never passed in this clone does not count, since the record is per
+clone.
+
 Results go to .checks.json at the repository root, which stays out of git.
 It keeps each check's last run and last pass: the fingerprint, the commit
 (`+dirty` when the tree had changes), the date and the last line of output.
@@ -267,6 +273,16 @@ def cmd_run(checks, ledger, args):
             record["pass"] = record["run"]
         failed += not ok
         save_ledger(ledger)
+    if args.stale and os.path.isfile("BACKLOG.md"):
+        with open("BACKLOG.md", encoding="utf-8") as f:
+            open_part = f.read().split("\n## Closed", 1)[0]
+        for name, c in sorted(checks.items()):
+            if c["tier"] != 4 or "id" not in c or state(ledger.get(name), fingerprint(c)) != "stale":
+                continue
+            if not re.search(rf"^### {re.escape(c['id'])}\b", open_part, re.M):
+                print(f"FAIL backlog: {name} is due again, but {c['id']} is not open in BACKLOG.md; "
+                      f"reopen it, citing its last result (checks.py why {name})")
+                failed += 1
     return 1 if failed else 0
 
 
