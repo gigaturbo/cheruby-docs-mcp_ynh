@@ -69,12 +69,6 @@ The upgrade rewrites `pi` to `local` (0.22.0), the panel split in three tabs (0.
 
 The panel, the scripts and nextcloud.rs changed many times since (one MCP token, the speech server, three tabs, local and remote). Last result 2026-11-21 at `ed08fb3`: a wrong password refused at save, one PROPFIND for an unchanged run, a revoked password refused once each, no password in the logs.
 
-### T-P-7 · the page through the portal
-
-`todo` `playtest` `filed 2026-12-13`
-
-The page now says local and remote (0.22.0). Last result 2026-12-05 at `d991f72`, on 0.21.2~ynh1: the Status tab in Chromium at 1366 and 390 wide, `check_page.py` 0 faults.
-
 ### T-P-8 · moving the app to another path
 
 `todo` `playtest` `filed 2026-12-13`
@@ -83,6 +77,7 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 ## Closed
 
+- `T-P-7` done `playtest` 2026-12-18 at `3bc16b2` · on 0.22.1~ynh1: `check_page.py` 0 faults on every tab at 390 and 1366 wide; through the portal on a phone, Search found the electricity bills; every label says local and remote
 - `B-P-37` closed `low` 2026-12-18 · YunoHost's linter refused the `choices` of `embed_model` and `speech_model`: its panel schema allows letters, digits and `_` only in a choice's key. The keys now use `_`, install, restore and upgrade rewrite a saved name with dashes, and the offline check holds every key to the schema (0.22.1~ynh1)
 - `B-M-36` closed `high` 2026-12-18 · every remote transcription answered 500 since Speaches runs in batched mode, which refuses a request with neither `vad_filter` nor `clip_timestamps`; each one waited three minutes, then ran on the local server. Each remote request now sends `vad_filter=true` (0.22.1); the live check is T-M-7
 - `T-M-2` done `playtest` 2026-12-17 at `637d456` · automated as the check `search-quality`, which fails below the last accepted result; on 0.22.0~ynh4: 14 of 17 in the top 5, mean reciprocal rank 0.79, slowest 5.7 s
