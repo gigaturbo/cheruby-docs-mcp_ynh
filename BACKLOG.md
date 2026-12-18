@@ -23,12 +23,6 @@ Nothing open.
 
 ## Tests
 
-### T-M-3 · writes, moves and refusals on disk and in Nextcloud
-
-`todo` `playtest` `filed 2026-12-13`
-
-The write tools changed since: edit_file's loose match and its answers, the blank-line fix, the message naming what blocks a write, the panel in three tabs. Last result 2026-11-25 at `b649caf`: moves and refusals right on disk and in Nextcloud, modes and group kept, a Text-locked file left unchanged.
-
 ### T-M-7 · remote transcription and its fallback
 
 `todo` `playtest` `filed 2026-12-13`
@@ -65,6 +59,7 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 ## Closed
 
+- `T-M-3` done `playtest` 2026-12-18 at `7695edf` · on 0.22.1~ynh1: another source label and a multimedia folder refused at save; on disk a new file 660 in group syncthing, replaced, moved and its folder renamed, all keeping owner and mode; a .pdf, a hidden name, .., a link to a folder and a link to a file refused; a read-only folder refused, and read-only file system in the unit namespace; in Nextcloud created, replaced (versions kept), moved and renamed; a move onto a name, across folders or into itself refused; with unsaved typing in Text, write_file refused naming the Text editor (a Text session alone, without typing, no longer locks). Not seen: the file reaching a device
 - `T-M-6` done `playtest` 2026-12-18 at `d132e93` · on 0.22.1~ynh1, whisper small: a 4:40 recording in about 2.5 min and an 8:15 one, read right with times; a 16:59 one restarted at 9:35 carried on from there with no gap; the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path
 - `T-P-5` done `playtest` 2026-12-18 at `4bb8b86` · on 0.22.1~ynh1 after a forced upgrade: no nextcloud group; a wrong app password refused at save; a new one (occ) saved, status can be read; list_folder, read_file and find_files on a PDF another account shared into Notes; Run now found its passage, the next run 1449 unchanged with one PROPFIND on Notes; revoked, the status says Nextcloud refuses it; neither password in the 16234 new CLI log lines or the config operation logs; the saved password then put back
 - `T-P-7` done `playtest` 2026-12-18 at `3bc16b2` · on 0.22.1~ynh1: `check_page.py` 0 faults on every tab at 390 and 1366 wide; through the portal on a phone, Search found the electricity bills; every label says local and remote
