@@ -15,7 +15,13 @@ remote server only when asked.
 
 ## Bugs
 
-Nothing open.
+### B-M-38 · a remote transcription hangs on a silent network drop instead of falling back
+
+`open` `medium` `filed 2026-12-18`
+
+With the remote server's packets dropped for 4 minutes in the middle of a remote transcription, the part in flight waited 5 min 50 s and then finished remotely: nothing moved to the local server after three minutes, as T-M-7 and the docs promise. The speech client's only time limit is `PART_TIMEOUT` (30 minutes, sized for a local part), and `RETRY_FOR` covers errors, not a request that never answers, so a remote server unplugged mid-request holds the queue until LiteLLM or that limit gives up.
+
+**Fix:** give each remote request its own timeout, a few times a part's expected remote time, so a stalled request counts as a failure and the three-minute fallback applies.
 
 ## Features
 
