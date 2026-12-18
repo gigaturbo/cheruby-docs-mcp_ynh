@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.1~ynh1 (2026-12-18)
+
+- [x] **FIX** remote transcription works again with Speaches in batched mode, instead of waiting three minutes and running on the local server
+
 ## 0.22.0~ynh4 (2026-12-13)
 
 - [x] **DOC** first steps shown after install, a short admin manual in the webadmin, and the docs rewritten as a manual
