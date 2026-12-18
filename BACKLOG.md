@@ -33,6 +33,8 @@ The speech engine values became `local` and `remote` (0.22.0), and a transcripti
 
 2026-12-18 at `ce81520`: a model the key does not allow (403) left a 0:32 recording to the local server from 0:00, the reason on the first line; with the remote server's packets dropped for 4 minutes in a 28:49 remote run, nothing fell back and the run finished remotely once they passed (B-M-38). Not done: the remote server asleep.
 
+2026-12-18 on 0.22.2~ynh1 at `67df667`, after B-M-38: the 28:49 recording asked in French, its first part (to 9:10) back from the remote server in 33 s; the remote server's packets dropped as the second part was sent at 19:29:02, it went local at 19:32:02, "no answer within 180 s" in the note, and the recording ended locally at 8 min 31 s with no part lost; the key in no journal or CLI log line. Not done: the remote server asleep (the desktop's firewall hid whether it was, and 33 s for a part says it was awake).
+
 ## Closed
 
 - `B-M-38` closed `medium` 2026-12-18 · a remote transcription whose server went silent mid-request waited 5 min 50 s and finished remotely: the only time limit was the client's 30 minutes. Each remote request now has 180 s, then the rest is done locally (0.22.2)
