@@ -255,9 +255,13 @@ logs gives 0.
    `search_documents` still answers, and the next run indexes every file.
 6. Stop the tool server across a due minute, then start it: it asks for
    the missed run at once ("missed while the server was stopped").
-7. With a ping address set: a failing run (the embedding server stopped,
-   then Run now) pings `/fail`; a scheduled run that succeeds pings
-   success; a `run_index` run sends nothing.
+7. With a ping address set: a failing run pings `/fail`; a scheduled run
+   that succeeds pings success; a `run_index` run sends nothing. To fail a
+   run, copy `settings.json` aside, empty it, then Run now, and put it back
+   at once: the server refuses to start on it. Stopping the embedding
+   server does not work, since the index unit starts it again. This step
+   sends a real alert to whoever watches the check; the next scheduled
+   success clears it.
 
 **Pass:** the runs follow each schedule, the status matches `journalctl -u
 cheruby-docs-mcp-index`, and the settings are put back at the end.
