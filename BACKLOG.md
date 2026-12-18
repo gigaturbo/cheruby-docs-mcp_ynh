@@ -23,7 +23,11 @@ Nothing open.
 
 ## Tests
 
-Nothing open.
+### T-M-6 · local transcription
+
+`todo` `playtest` `filed 2026-12-13`
+
+Due again since `67df667`, which gave remote requests their own time limit (B-M-38) in `speech.rs`. Last result 2026-12-18 at `d132e93`, on 0.22.1~ynh1, whisper small: a 4:40 recording in about 2.5 min and an 8:15 one, read right with times; a 16:59 one restarted at 9:35 carried on from there with no gap; the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path.
 
 ## Closed
 
@@ -37,7 +41,6 @@ Nothing open.
 - `T-M-8` done `playtest` 2026-12-18 at `160a835` · on 0.22.1~ynh1, a temporary key allowed only docs-ocr: Read scans set a few minutes ahead, the remote server asleep, logged index run and OCR pass asked; 300 pages read (the pass cap), 0 failed, Status Scans last read; waiting for OCR 368 to 48; search found an Instagram caption only its picture holds; the next pass read the last 45, the one after read nothing and sent no request; after Rebuild, a run on the remote server indexed the scans from the cache with no OCR request; the key in no CLI, operation or service log, then deleted
 - `T-M-31` done `playtest` 2026-12-17 at `188bb7b` · on the 0.22.0~ynh4 binary, llamacpp/gemma4-12b-qat-64k through Whoopy: 9 conversations on plain and loose copies of RULES.md, 5 in English, 4 in French with two edits, 14 edits each right first time, the loose match taken once and said; no last message claimed more than the tools showed; temporary key deleted
 - `T-M-3` done `playtest` 2026-12-18 at `7695edf` · on 0.22.1~ynh1: another source label and a multimedia folder refused at save; on disk a new file 660 in group syncthing, replaced, moved and its folder renamed, all keeping owner and mode; a .pdf, a hidden name, .., a link to a folder and a link to a file refused; a read-only folder refused, and read-only file system in the unit namespace; in Nextcloud created, replaced (versions kept), moved and renamed; a move onto a name, across folders or into itself refused; with unsaved typing in Text, write_file refused naming the Text editor (a Text session alone, without typing, no longer locks). Not seen: the file reaching a device
-- `T-M-6` done `playtest` 2026-12-18 at `d132e93` · on 0.22.1~ynh1, whisper small: a 4:40 recording in about 2.5 min and an 8:15 one, read right with times; a 16:59 one restarted at 9:35 carried on from there with no gap; the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path
 - `T-P-5` done `playtest` 2026-12-18 at `4bb8b86` · on 0.22.1~ynh1 after a forced upgrade: no nextcloud group; a wrong app password refused at save; a new one (occ) saved, status can be read; list_folder, read_file and find_files on a PDF another account shared into Notes; Run now found its passage, the next run 1449 unchanged with one PROPFIND on Notes; revoked, the status says Nextcloud refuses it; neither password in the 16234 new CLI log lines or the config operation logs; the saved password then put back
 - `T-P-7` done `playtest` 2026-12-18 at `3bc16b2` · on 0.22.1~ynh1: `check_page.py` 0 faults on every tab at 390 and 1366 wide; through the portal on a phone, Search found the electricity bills; every label says local and remote
 - `B-P-37` closed `low` 2026-12-18 · YunoHost's linter refused the `choices` of `embed_model` and `speech_model`: its panel schema allows letters, digits and `_` only in a choice's key. The keys now use `_`, install, restore and upgrade rewrite a saved name with dashes, and the offline check holds every key to the schema (0.22.1~ynh1)
