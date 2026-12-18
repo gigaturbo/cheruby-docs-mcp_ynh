@@ -39,12 +39,6 @@ The speech engine values became `local` and `remote` (0.22.0), and a transcripti
 
 2026-12-18 at `ce81520`: a model the key does not allow (403) left a 0:32 recording to the local server from 0:00, the reason on the first line; with the remote server's packets dropped for 4 minutes in a 28:49 remote run, nothing fell back and the run finished remotely once they passed (B-M-38). Not done: the remote server asleep.
 
-### T-M-8 · reading scans on the remote server
-
-`todo` `playtest` `filed 2026-12-13`
-
-The panel and the page now say local and remote (0.22.0). Last result 2026-12-04 at `123ba64`, on 0.21.1~ynh1: the three looping pages read once, the sideways certificate found.
-
 ### T-P-4 · an upgrade keeps every setting
 
 `todo` `playtest` `filed 2026-12-13`
@@ -61,6 +55,7 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 ## Closed
 
+- `T-M-8` done `playtest` 2026-12-18 at `160a835` · on 0.22.1~ynh1, a temporary key allowed only docs-ocr: Read scans set a few minutes ahead, the remote server asleep, logged index run and OCR pass asked; 300 pages read (the pass cap), 0 failed, Status Scans last read; waiting for OCR 368 to 48; search found an Instagram caption only its picture holds; the next pass read the last 45, the one after read nothing and sent no request; after Rebuild, a run on the remote server indexed the scans from the cache with no OCR request; the key in no CLI, operation or service log, then deleted
 - `T-M-31` done `playtest` 2026-12-17 at `188bb7b` · on the 0.22.0~ynh4 binary, llamacpp/gemma4-12b-qat-64k through Whoopy: 9 conversations on plain and loose copies of RULES.md, 5 in English, 4 in French with two edits, 14 edits each right first time, the loose match taken once and said; no last message claimed more than the tools showed; temporary key deleted
 - `T-M-3` done `playtest` 2026-12-18 at `7695edf` · on 0.22.1~ynh1: another source label and a multimedia folder refused at save; on disk a new file 660 in group syncthing, replaced, moved and its folder renamed, all keeping owner and mode; a .pdf, a hidden name, .., a link to a folder and a link to a file refused; a read-only folder refused, and read-only file system in the unit namespace; in Nextcloud created, replaced (versions kept), moved and renamed; a move onto a name, across folders or into itself refused; with unsaved typing in Text, write_file refused naming the Text editor (a Text session alone, without typing, no longer locks). Not seen: the file reaching a device
 - `T-M-6` done `playtest` 2026-12-18 at `d132e93` · on 0.22.1~ynh1, whisper small: a 4:40 recording in about 2.5 min and an 8:15 one, read right with times; a 16:59 one restarted at 9:35 carried on from there with no gap; the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path
