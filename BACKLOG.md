@@ -73,6 +73,8 @@ tools.rs changed since: the blank-line fix, run_index's spacing, the transcripti
 
 The upgrade rewrites `pi` to `local` (0.22.0), the panel split in three tabs (0.20.2) and the scripts changed for the restore (0.22.0~ynh2). Last result 2026-11-29 at `72b02d2`, on 0.19.0~ynh1: every setting and both JSON files as before, the filters applied at once.
 
+2026-12-18 on 0.22.0~ynh4 at `b7e3d0e`, upgraded from the repository: `settings.json` and `folders.json` identical, 600 and the app's; `list_folder` shows Notes and Documents as before; the panel offers Syncthing's three folders, each source's status lists its folders and counted a mode-600 test file ("1 file or folder cannot be read"); `*.pdf` left out on the page hid a known PDF from `find_files`, `read_file` and `search_documents` at once, with no restart, then put back. Not done: turning a source off (Local storage was already off), and the web admin's message for a save with nothing changed (its session had ended); a save of one setting from the command line said "Nothing has changed" with no restart.
+
 ### T-P-5 · Nextcloud folders and the app password
 
 `todo` `playtest` `filed 2026-12-13`
