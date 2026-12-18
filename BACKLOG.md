@@ -29,12 +29,6 @@ Nothing open.
 
 The write tools changed since: edit_file's loose match and its answers, the blank-line fix, the message naming what blocks a write, the panel in three tabs. Last result 2026-11-25 at `b649caf`: moves and refusals right on disk and in Nextcloud, modes and group kept, a Text-locked file left unchanged.
 
-### T-M-6 · local transcription
-
-`todo` `playtest` `filed 2026-12-13`
-
-The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~ynh2). Last result 2026-12-12 at `87a43ea`, on 0.22.0~ynh1: whisper small on 4:16 and 16:59 recordings, resumed after a restart, a bad file refused with no real path.
-
 ### T-M-7 · remote transcription and its fallback
 
 `todo` `playtest` `filed 2026-12-13`
@@ -71,6 +65,7 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 ## Closed
 
+- `T-M-6` done `playtest` 2026-12-18 at `d132e93` · on 0.22.1~ynh1, whisper small: a 4:40 recording in about 2.5 min and an 8:15 one, read right with times; a 16:59 one restarted at 9:35 carried on from there with no gap; the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path
 - `T-P-5` done `playtest` 2026-12-18 at `4bb8b86` · on 0.22.1~ynh1 after a forced upgrade: no nextcloud group; a wrong app password refused at save; a new one (occ) saved, status can be read; list_folder, read_file and find_files on a PDF another account shared into Notes; Run now found its passage, the next run 1449 unchanged with one PROPFIND on Notes; revoked, the status says Nextcloud refuses it; neither password in the 16234 new CLI log lines or the config operation logs; the saved password then put back
 - `T-P-7` done `playtest` 2026-12-18 at `3bc16b2` · on 0.22.1~ynh1: `check_page.py` 0 faults on every tab at 390 and 1366 wide; through the portal on a phone, Search found the electricity bills; every label says local and remote
 - `B-P-37` closed `low` 2026-12-18 · YunoHost's linter refused the `choices` of `embed_model` and `speech_model`: its panel schema allows letters, digits and `_` only in a choice's key. The keys now use `_`, install, restore and upgrade rewrite a saved name with dashes, and the offline check holds every key to the schema (0.22.1~ynh1)
