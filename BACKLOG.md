@@ -41,6 +41,8 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 The speech engine values became `local` and `remote` (0.22.0), and a transcription now says its time left and where it runs. Last result 2026-11-28 at `32f5771`, on 0.17.0~ynh2: a 17:26 call in 71 s on the desktop, from asleep in 60 s, a refused model and an unplugged desktop both left to the Pi.
 
+2026-12-18 on 0.22.1~ynh1 at `8c60d0c`, after B-M-36: a 10:02 recording transcribed on the remote server in under a minute, the remote server awake; of 16 lines matched to the local transcript, 14 within 2 s, none drifting past the part boundary; a line about every 30 s against a segment every 4 s locally (Speaches' batched mode); the key in no log. Not done: the remote server asleep, a refused model, the remote server unplugged midway.
+
 ### T-M-8 · reading scans on the remote server
 
 `todo` `playtest` `filed 2026-12-13`
