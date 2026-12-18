@@ -15,13 +15,7 @@ remote server only when asked.
 
 ## Bugs
 
-### B-P-37 · YunoHost's linter refuses two config panel entries
-
-`open` `low` `filed 2026-12-17`
-
-Found by the CI run of 2026-12-17 (`package_check`): the `choices` tables of `index.model.embed_model` and `speech.on_server.speech_model`, "not valid under any of the given schemas". The panel works today. The token button's `warning` style, refused too, is `danger` since 2026-12-17. The cause of the `choices` error is not yet known, possibly the dashes or dots in their keys.
-
-**Fix:** read the config panel schema in YunoHost's apps repository for `choices`, then rename the keys or change the form, with a migration of the saved setting if the keys change.
+Nothing open.
 
 ## Features
 
@@ -87,6 +81,7 @@ The lifecycle helpers changed since (the restore keeps the transcripts, 0.22.0~y
 
 ## Closed
 
+- `B-P-37` closed `low` 2026-12-18 · YunoHost's linter refused the `choices` of `embed_model` and `speech_model`: its panel schema allows letters, digits and `_` only in a choice's key. The keys now use `_`, install, restore and upgrade rewrite a saved name with dashes, and the offline check holds every key to the schema (0.22.1~ynh1)
 - `B-M-36` closed `high` 2026-12-18 · every remote transcription answered 500 since Speaches runs in batched mode, which refuses a request with neither `vad_filter` nor `clip_timestamps`; each one waited three minutes, then ran on the local server. Each remote request now sends `vad_filter=true` (0.22.1); the live check is T-M-7
 - `T-M-2` done `playtest` 2026-12-17 at `637d456` · automated as the check `search-quality`, which fails below the last accepted result; on 0.22.0~ynh4: 14 of 17 in the top 5, mean reciprocal rank 0.79, slowest 5.7 s
 - `F-P-17` wontfix `medium` 2026-12-16 · the model servers loaded only when a tool needs them: they held 1.07 GB, of which the kernel had already moved 0.70 GB to swap, with 11.8 GB available; started cold they answer in 2.7 s, so the first search after an idle spell would take 6.5 s against 5.2 s from swap and 3.8 s warm. Measurements and the swap and `--no-repack` options in the kb

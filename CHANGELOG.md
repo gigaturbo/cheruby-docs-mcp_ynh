@@ -3,6 +3,7 @@
 ## 0.22.1~ynh1 (2026-12-18)
 
 - [x] **FIX** remote transcription works again with Speaches in batched mode, instead of waiting three minutes and running on the local server
+- [x] **PKG** the panel's model choices pass YunoHost's linter; the upgrade rewrites the saved model names
 
 ## 0.22.0~ynh4 (2026-12-13)
 

@@ -224,12 +224,12 @@ Search finds documents by meaning through this index. Each run reads only the fi
         [index.model.embed_model]
         ask = "Embedding model"
         type = "select"
-        choices.embeddinggemma-300m-q8 = "EmbeddingGemma 300M, Q8 (334 MB)"
-        choices.embeddinggemma-300m-q4 = "EmbeddingGemma 300M, Q4 (278 MB)"
-        choices.jina-embeddings-v5-text-nano-q8 = "jina-embeddings-v5-text-nano, Q8 (233 MB), non-commercial"
-        choices.jina-embeddings-v5-text-nano-q4 = "jina-embeddings-v5-text-nano, Q4 (157 MB), non-commercial"
-        choices.qwen3-embedding-600m-q8 = "Qwen3-Embedding 0.6B, Q8 (639 MB)"
-        choices.qwen3-embedding-600m-q4 = "Qwen3-Embedding 0.6B, Q4 (396 MB)"
+        choices.embeddinggemma_300m_q8 = "EmbeddingGemma 300M, Q8 (334 MB)"
+        choices.embeddinggemma_300m_q4 = "EmbeddingGemma 300M, Q4 (278 MB)"
+        choices.jina_embeddings_v5_text_nano_q8 = "jina-embeddings-v5-text-nano, Q8 (233 MB), non-commercial"
+        choices.jina_embeddings_v5_text_nano_q4 = "jina-embeddings-v5-text-nano, Q4 (157 MB), non-commercial"
+        choices.qwen3_embedding_600m_q8 = "Qwen3-Embedding 0.6B, Q8 (639 MB)"
+        choices.qwen3_embedding_600m_q4 = "Qwen3-Embedding 0.6B, Q4 (396 MB)"
         help = "Q4 is smaller and faster, Q8 a little more exact. Qwen3-Embedding is the largest and slowest. jina-embeddings-v5-text-nano is for non-commercial use only (CC-BY-NC-4.0)."
         bind = "settings"
 
@@ -378,8 +378,8 @@ An hour of audio takes about 15 minutes locally with whisper small, about an hou
         [speech.on_server.speech_model]
         ask = "Speech model"
         type = "select"
-        choices.whisper-small-q8 = "whisper small, Q8 (264 MB)"
-        choices.whisper-large-v3-turbo-q8 = "whisper large-v3-turbo, Q8 (874 MB)"
+        choices.whisper_small_q8 = "whisper small, Q8 (264 MB)"
+        choices.whisper_large_v3_turbo_q8 = "whisper large-v3-turbo, Q8 (874 MB)"
         help = "small is about four times faster. large-v3-turbo gets more words, punctuation and capitals right. A change downloads the model and restarts the service; a transcription going on carries on."
         bind = "settings"
 

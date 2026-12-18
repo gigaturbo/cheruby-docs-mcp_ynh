@@ -18,12 +18,21 @@ docs_default_settings() {
     ynh_app_setting_delete --key=whoopy_folders
     # The user's own token on all the folders, gone with 0.16.0: one token, mcp_token.
     ynh_app_setting_delete --key="token_$docs_user"
-    ynh_app_setting_set_default --key=embed_model --value=embeddinggemma-300m-q8
+    ynh_app_setting_set_default --key=embed_model --value=embeddinggemma_300m_q8
     ynh_app_setting_set_default --key=remote_url --value="http://127.0.0.1:4000"
     ynh_app_setting_set_default --key=remote_model --value=""
     ynh_app_setting_set_default --key=ocr_model --value=""
-    ynh_app_setting_set_default --key=speech_model --value=whisper-small-q8
+    ynh_app_setting_set_default --key=speech_model --value=whisper_small_q8
     ynh_app_setting_set_default --key=speech_engine --value=local
+    # Stored with dashes before 0.22.1, which YunoHost's panel schema refuses.
+    if [[ "$embed_model" == *-* ]]; then
+        embed_model=${embed_model//-/_}
+        ynh_app_setting_set --key=embed_model --value="$embed_model"
+    fi
+    if [[ "$speech_model" == *-* ]]; then
+        speech_model=${speech_model//-/_}
+        ynh_app_setting_set --key=speech_model --value="$speech_model"
+    fi
     # Stored as pi before 0.22.0.
     if [ "$speech_engine" = pi ]; then
         speech_engine=local
@@ -326,12 +335,12 @@ docs_install_binary() {
 # server may take. Each GGUF carries its own pooling and end token.
 docs_embed_model() {
     case "${embed_model:-}" in
-        embeddinggemma-300m-q8) model_source=model model_family=embeddinggemma model_memory=1G ;;
-        embeddinggemma-300m-q4) model_source=model_gemma_q4 model_family=embeddinggemma model_memory=1G ;;
-        jina-embeddings-v5-text-nano-q8) model_source=model_jina_q8 model_family=jina-embeddings-v5-text-nano model_memory=1G ;;
-        jina-embeddings-v5-text-nano-q4) model_source=model_jina_q4 model_family=jina-embeddings-v5-text-nano model_memory=1G ;;
-        qwen3-embedding-600m-q8) model_source=model_qwen_q8 model_family=qwen3-embedding model_memory=2G ;;
-        qwen3-embedding-600m-q4) model_source=model_qwen_q4 model_family=qwen3-embedding model_memory=2G ;;
+        embeddinggemma_300m_q8) model_source=model model_family=embeddinggemma model_memory=1G ;;
+        embeddinggemma_300m_q4) model_source=model_gemma_q4 model_family=embeddinggemma model_memory=1G ;;
+        jina_embeddings_v5_text_nano_q8) model_source=model_jina_q8 model_family=jina-embeddings-v5-text-nano model_memory=1G ;;
+        jina_embeddings_v5_text_nano_q4) model_source=model_jina_q4 model_family=jina-embeddings-v5-text-nano model_memory=1G ;;
+        qwen3_embedding_600m_q8) model_source=model_qwen_q8 model_family=qwen3-embedding model_memory=2G ;;
+        qwen3_embedding_600m_q4) model_source=model_qwen_q4 model_family=qwen3-embedding model_memory=2G ;;
         *)
             ynh_print_warn "Embedding model: no '${embed_model:-}'; EmbeddingGemma 300M Q8 is used."
             model_source=model model_family=embeddinggemma model_memory=1G
@@ -368,8 +377,8 @@ docs_fetch_llama() {
 # the name transcripts give it and the memory whisper-server may take.
 docs_speech_model() {
     case "${speech_model:-}" in
-        whisper-small-q8) speech_source=speech_model speech_name="whisper small" speech_memory=1G ;;
-        whisper-large-v3-turbo-q8) speech_source=speech_model_large speech_name="whisper large-v3-turbo" speech_memory=2G ;;
+        whisper_small_q8) speech_source=speech_model speech_name="whisper small" speech_memory=1G ;;
+        whisper_large_v3_turbo_q8) speech_source=speech_model_large speech_name="whisper large-v3-turbo" speech_memory=2G ;;
         *)
             ynh_print_warn "Speech model: no '${speech_model:-}'; whisper small is used."
             speech_source=speech_model speech_name="whisper small" speech_memory=1G

@@ -1466,15 +1466,23 @@ def ocr_checks(base, env):
 
 def panel_checks():
     """The embedding models the panel offers are the ones docs_embed_model knows,
-    each with a family the binary has prompts for. A dot in a choice's key splits it in TOML."""
+    each with a family the binary has prompts for. A dot in a choice's key splits it in TOML,
+    and YunoHost's panel schema allows letters, digits and _ only, which its linter checks."""
     with open("cheruby-docs/src/embed.rs") as f:
         source = f.read()
     prefixes = source[source.index("pub fn query_prefix"):source.index("_ => None")]
     prompts = set(re.findall(r'^ +"([a-z0-9-]+)" =>', prefixes, re.M))
     with open("config_panel.toml", "rb") as f:
-        offered = set(tomllib.load(f)["index"]["model"]["embed_model"]["choices"])
+        panel = tomllib.load(f)
+    offered = set(panel["index"]["model"]["embed_model"]["choices"])
     common = open("scripts/_common.sh").read()
-    known = dict(re.findall(r"^ +([a-z0-9-]+)\) model_source=\S+ model_family=(\S+)", common, re.M))
+    known = dict(re.findall(r"^ +([a-z0-9_]+)\) model_source=\S+ model_family=(\S+)", common, re.M))
+    keys = [key for tab in panel.values() if isinstance(tab, dict)
+            for section in tab.values() if isinstance(section, dict)
+            for option in section.values() if isinstance(option, dict)
+            for key in option.get("choices", {}) if isinstance(option.get("choices"), dict)]
+    yield "every choice's key is one YunoHost's schema allows", \
+        [k for k in keys if not re.fullmatch(r"[a-zA-Z0-9_]*", k)], keys and all(re.fullmatch(r"[a-zA-Z0-9_]*", k) for k in keys)
     yield "the panel offers the models the scripts know", sorted(offered ^ set(known)), offered == set(known)
     yield "every model family has its prompts", sorted(set(known.values()) - prompts), \
         prompts and set(known.values()) <= prompts
