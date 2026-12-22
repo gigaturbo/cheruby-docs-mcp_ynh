@@ -1,6 +1,6 @@
 """Shows where search_documents loses each expected file, stage by stage.
 
-    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--keep W]
+    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--keep W] [--json OUT]
 
 QUERIES is the list `eval_search.py` reads. INDEX is a copy of a user's
 published index (`<user>.sqlite`), read-only here. The embedding and
@@ -60,6 +60,7 @@ def main():
     parser.add_argument("--embed", default="http://127.0.0.1:8771")
     parser.add_argument("--rerank", default="http://127.0.0.1:8774")
     parser.add_argument("--prefix", default="task: search result | query: ")
+    parser.add_argument("--json", help="also write each query's stages, top 5 and expected passage to this file")
     parser.add_argument("--keep", type=float, default=0.0, help="weight of the merged order beside the reranker's")
     parser.add_argument("--chars", type=int, default=360, help="characters of each candidate the reranker reads")
     args = parser.parse_args()
@@ -74,7 +75,7 @@ def main():
     vectors = [(r[0], struct.unpack(f"<{len(r[4]) // 4}f", r[4])) for r in rows]
     path = lambda pid: info[pid][0]
     print(f"{len(rows)} passages\n")
-    finals = []
+    finals, report = [], []
     print(f"{'vec':>5} {'kw':>3} {'fused':>5} {'cand':>4} {'rr':>3} {'final':>5}  query")
 
     for case in cases:
@@ -122,11 +123,17 @@ def main():
         print(" ".join(cols) + f"  {query}")
         final = ranks[-1]
         finals.append(final)
+        hit = next((pid for pid in by_vec if matches(path(pid), expect)), None)
+        report.append({**case, "stages": dict(zip(("vec", "kw", "fused", "cand", "rr", "final"), ranks)),
+                       "top5": files[:5], "passage": info[hit][2][:600] if hit else None})
         if not final or final > 5:
             print(f"{'':25}top 5: {', '.join(files[:5])}")
             if cand and cand <= RERANK_CANDIDATES:
                 best = next(pid for pid in head if matches(path(pid), expect))
                 print(f"{'':25}its candidate: {info[best][2][:args.chars]!r}")
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=1)
     top5 = sum(1 for r in finals if r and r <= 5)
     mrr = sum(1 / r for r in finals if r) / len(finals)
     print(f"\n{top5} of {len(finals)} in the top 5, mean reciprocal rank {mrr:.2f}")
