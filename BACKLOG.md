@@ -37,6 +37,14 @@ by keywords: its one passage is a citation.
 **Do:** a sentence on each document, written on the remote server during a
 remote run and kept by sha256 like the OCR text, put at the head of its
 passages; measured with `tests/trace_search.py` before any rollout.
+**Not now (2026-12-23):** of the 7 misses among the 88 queries (reranker
+with folders), 5 are files ranked 1st to 4th by meaning that the reranker
+drops to 6th to 11th, which F-M-38 aims at. Of the 2 never in the 30
+candidates, "who was hired at Fika" comes 1st in French by the keyword
+"recruté", so F-M-40 fits it. That leaves the publications list alone
+for a large change and a full re-index; the path in the embedding only
+moved it to 57th. Reopen if a larger query set shows more files lost
+before the reranker.
 
 ### F-M-38 · the merged order kept beside the reranker's
 `todo` `small` `filed 2026-12-22`
