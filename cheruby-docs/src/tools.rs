@@ -47,7 +47,9 @@ const SAVED_PREVIEW: usize = 1500;
 const RRF_K: f64 = 60.0;
 /// Measured on the Pi (F-M-12): the 30 best of the fusion, each by its start,
 /// put the expected file in the top 5 for every test query in about 4 s. A
-/// passage starts with its file name and headings (passages::passages).
+/// passage starts with its file name and headings (passages::passages); the
+/// reranker also gets the file's folders before it (F-M-41), which put more
+/// files first. Given to the embedding as well, they did not help.
 const RERANK_CANDIDATES: usize = 30;
 const RERANK_CHARS: usize = 360;
 const MAX_RUN_FILES: usize = 50;
@@ -1024,7 +1026,13 @@ pub async fn search(
         let docs: Vec<String> = pages
             .iter()
             .take(RERANK_CANDIDATES)
-            .map(|id| rows[id].3.chars().take(RERANK_CHARS).collect())
+            .map(|id| {
+                let folders = rows[id].0.rsplit_once('/').map_or("", |(dir, _)| dir);
+                format!(
+                    "{folders}/{}",
+                    rows[id].3.chars().take(RERANK_CHARS).collect::<String>()
+                )
+            })
             .collect();
         reranked = embed::rerank(&ctx.docs.http, &ctx.docs.rerank_url, &query, &docs).await;
         if let Some(order) = &reranked {

@@ -765,11 +765,12 @@ CHECKS = [
      lambda r: r[0] == "ok" and r[1].count("--- Notes/long.md") == 1),
     ("the reranker orders the results", lambda: reranked("courses.md", query="loyer augmente pain"),
      lambda r: r[0] == "ok" and r[1].split("\n--- ")[1].startswith("Notes/courses.md")),
-    ("the reranker gets each candidate's file name and start", lambda: reranked(query="loyer augmente"),
-     lambda r: r[2] and any(d.startswith("bail.pdf\nLoyer augmente") for d in r[2])
-     and all(len(d) <= 360 for d in r[2])),
+    ("the reranker gets each candidate's folders, file name and start", lambda: reranked(query="loyer augmente"),
+     lambda r: r[2] and any(d.startswith("Documents/bail.pdf\nLoyer augmente") for d in r[2])
+     and all(len(d) - len(d.split("\n")[0].rsplit("/", 1)[0]) - 1 <= 360 for d in r[2])),
     ("the reranker sees only the token's folders", lambda: reranked(token=SCOPED, port=SCOPED_PORT, query="loyer augmente tomates"),
-     lambda r: r[2] and not any(d.startswith(("bail.pdf", "lettre.docx")) or "Loyer augmente" in d for d in r[2])),
+     lambda r: r[2] and not any(d.startswith(("Documents/bail.pdf", "Documents/lettre.docx")) or "Loyer augmente" in d
+                                for d in r[2])),
     ("search goes on without the reranker", lambda: reranked(down=True, query="loyer augmente"),
      ok_with("ranking by relevance is unavailable", "--- Documents/bail.pdf")),
     ("search leaves hidden out", lambda: tool("search_documents", query="hidden", limit=10),
