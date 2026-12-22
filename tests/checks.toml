@@ -103,7 +103,7 @@ covers = ["installed:/etc/nginx/conf.d/*.d/cheruby-docs-mcp.conf", "installed:/e
 [check.search-quality]
 tier = 3
 id = "T-M-2"
-run = '''q=~/.config/cheruby-docs-mcp/search-queries.json; [ -f "$q" ] || { echo "FAIL no queries file at $q"; exit 1; }; t=$(mktemp); trap 'rm -f "$t"' EXIT; sudo -n sed -n 's/^DOCS_TOKEN=//p' /var/www/cheruby-docs-mcp/docs.env > "$t"; port=$(sudo -n sed -n 's/^DOCS_PORT=//p' /var/www/cheruby-docs-mcp/docs.env); python3 -I tests/eval_search.py "$q" "$t" --url "http://127.0.0.1:$port/mcp" --min-top5 14'''
+run = '''q=~/.config/cheruby-docs-mcp/search-queries.json; [ -f "$q" ] || { echo "FAIL no queries file at $q"; exit 1; }; t=$(mktemp); trap 'rm -f "$t"' EXIT; sudo -n sed -n 's/^DOCS_TOKEN=//p' /var/www/cheruby-docs-mcp/docs.env > "$t"; port=$(sudo -n sed -n 's/^DOCS_PORT=//p' /var/www/cheruby-docs-mcp/docs.env); python3 -I tests/eval_search.py "$q" "$t" --url "http://127.0.0.1:$port/mcp" --min-top5 81'''
 covers = ["installed:/var/www/cheruby-docs-mcp/bin/cheruby-docs",
           "installed:~/.config/cheruby-docs-mcp/search-queries.json",
           "cheruby-docs/src/index.rs", "cheruby-docs/src/passages.rs", "cheruby-docs/src/text.rs",
