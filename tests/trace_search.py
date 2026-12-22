@@ -1,0 +1,136 @@
+"""Shows where search_documents loses each expected file, stage by stage.
+
+    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--keep W]
+
+QUERIES is the list `eval_search.py` reads. INDEX is a copy of a user's
+published index (`<user>.sqlite`), read-only here. The embedding and
+reranking servers are the installed app's, on loopback.
+
+It replays `ranked()` and `search()` of `tools.rs`: the 50 best passages by
+meaning and the 50 best by keywords (BM25 on the words joined by OR),
+merged by reciprocal rank, one candidate per file and page, the first 30
+reordered by the reranker on their first 360 characters, then the best
+passage per file. No filter and no folder limit is applied, so it matches
+the server only for a token on all the folders and no filters.
+
+For each query it prints the expected file's best rank at each stage
+(`-` when absent), then the final top 5 to compare with `eval_search.py`:
+    vec    rank of its best passage by meaning, among all passages
+    kw     rank of its best passage by keywords, in the top 50
+    fused  rank of its best passage after the merge, in the top 50
+    cand   its first candidate's place; past 30 the reranker never sees it
+    rr     its place after the reranker (mixed with --keep), among the 30
+    final  its rank among the files returned
+"""
+
+import argparse
+import json
+import operator
+import sqlite3
+import struct
+import urllib.request
+
+RRF_K = 60.0
+RERANK_CANDIDATES = 30
+
+
+def post(url, body):
+    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return json.load(resp)
+
+
+def unit(v):
+    norm = sum(x * x for x in v) ** 0.5
+    return [x / norm for x in v]
+
+
+def matches(path, expect):
+    return any(path == e or path.startswith(e.rstrip("/") + "/") for e in expect)
+
+
+def first(seq, expect, path_of):
+    return next((n for n, x in enumerate(seq, 1) if matches(path_of(x), expect)), None)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("queries")
+    parser.add_argument("index")
+    parser.add_argument("--embed", default="http://127.0.0.1:8771")
+    parser.add_argument("--rerank", default="http://127.0.0.1:8774")
+    parser.add_argument("--prefix", default="task: search result | query: ")
+    parser.add_argument("--keep", type=float, default=0.0, help="weight of the merged order beside the reranker's")
+    parser.add_argument("--chars", type=int, default=360, help="characters of each candidate the reranker reads")
+    args = parser.parse_args()
+    with open(args.queries, encoding="utf-8") as f:
+        cases = json.load(f)
+
+    db = sqlite3.connect(f"file:{args.index}?mode=ro", uri=True)
+    rows = db.execute(
+        "SELECT p.id, f.path, coalesce(p.page, 0), p.text, p.vector FROM passages p "
+        "JOIN files f ON f.id = p.file WHERE f.status = 'indexed'").fetchall()
+    info = {r[0]: (r[1], r[2], r[3]) for r in rows}
+    vectors = [(r[0], struct.unpack(f"<{len(r[4]) // 4}f", r[4])) for r in rows]
+    path = lambda pid: info[pid][0]
+    print(f"{len(rows)} passages\n")
+    finals = []
+    print(f"{'vec':>5} {'kw':>3} {'fused':>5} {'cand':>4} {'rr':>3} {'final':>5}  query")
+
+    for case in cases:
+        query, expect = case["query"].strip(), case["expect"]
+        q = unit(post(f"{args.embed}/v1/embeddings", {"input": [args.prefix + query]})["data"][0]["embedding"])
+        scored = sorted(((sum(map(operator.mul, v, q)), pid) for pid, v in vectors),
+                        key=lambda s: -s[0])
+        by_vec = [pid for _, pid in scored]
+        scores = {pid: 1 / (RRF_K + rank) for rank, pid in enumerate(by_vec[:50])}
+
+        words = [w for w in query.split() if any(c.isalnum() for c in w)]
+        fts = " OR ".join('"' + w.replace('"', '""') + '"' for w in words)
+        by_kw = [r[0] for r in db.execute(
+            "SELECT p.id FROM passages_fts JOIN passages p ON p.id = passages_fts.rowid "
+            "JOIN files f ON f.id = p.file WHERE f.status = 'indexed' AND passages_fts MATCH ? "
+            "ORDER BY bm25(passages_fts) LIMIT 50", (fts,))] if words else []
+        for rank, pid in enumerate(by_kw):
+            scores[pid] = scores.get(pid, 0) + 1 / (RRF_K + rank)
+        fused = [pid for pid, _ in sorted(scores.items(), key=lambda s: -s[1])][:50]
+
+        seen, pages = set(), []
+        for pid in fused:
+            if (info[pid][0], info[pid][1]) not in seen:
+                seen.add((info[pid][0], info[pid][1]))
+                pages.append(pid)
+        head = pages[:RERANK_CANDIDATES]
+        docs = [info[pid][2][:args.chars] for pid in head]
+        results = post(f"{args.rerank}/v1/rerank", {"query": query, "documents": docs})["results"]
+        order = [r["index"] for r in sorted(results, key=lambda r: -r["relevance_score"])]
+        # --keep mixes the merged order back in, each side by reciprocal rank.
+        mixed = {i: 1 / (RRF_K + r) for r, i in enumerate(order)}
+        for i in range(len(head)):
+            mixed[i] += args.keep / (RRF_K + i)
+        reranked = [head[i] for i in sorted(mixed, key=lambda i: -mixed[i])]
+        final_pages = reranked + pages[len(head):]
+        files = []
+        for pid in final_pages:
+            if path(pid) not in files:
+                files.append(path(pid))
+
+        cand = first(pages, expect, path)
+        ranks = [first(by_vec, expect, path), first(by_kw, expect, path), first(fused, expect, path),
+                 cand, first(reranked, expect, path), first(files, expect, lambda p: p)]
+        cols = [f"{r or '-':>{w}}" for r, w in zip(ranks, (5, 3, 5, 4, 3, 5))]
+        print(" ".join(cols) + f"  {query}")
+        final = ranks[-1]
+        finals.append(final)
+        if not final or final > 5:
+            print(f"{'':25}top 5: {', '.join(files[:5])}")
+            if cand and cand <= RERANK_CANDIDATES:
+                best = next(pid for pid in head if matches(path(pid), expect))
+                print(f"{'':25}its candidate: {info[best][2][:args.chars]!r}")
+    top5 = sum(1 for r in finals if r and r <= 5)
+    mrr = sum(1 / r for r in finals if r) / len(finals)
+    print(f"\n{top5} of {len(finals)} in the top 5, mean reciprocal rank {mrr:.2f}")
+
+
+if __name__ == "__main__":
+    main()

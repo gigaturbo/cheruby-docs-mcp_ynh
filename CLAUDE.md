@@ -43,7 +43,8 @@ constraints, and this server's part of each manual check, are in the
   the lower-case pages are linked from the README.
 - `tests/eval_search.py`: scores search on a running server against
   a private set of queries, in `~/.config/cheruby-docs-mcp/` (the check
-  `search-quality`).
+  `search-quality`). `tests/trace_search.py` replays search on a copy of
+  the index and shows the stage where each expected file is lost.
 - `tests/check_server.py`: the offline check, on throwaway folders, with a
   stand-in embedding server and a stand-in Nextcloud.
 - `tests/checks.toml`: every check, its tier and the files it covers.
