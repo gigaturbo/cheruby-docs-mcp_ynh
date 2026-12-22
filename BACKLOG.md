@@ -60,6 +60,19 @@ An agent that tries again after a poor result sends a new call each time.
 **Do:** accept a few queries in one call, each searched and the lists merged
 by reciprocal rank before the reranker.
 
+### F-M-41 · search reads each file's folders
+`wip` `small` `filed 2026-12-22`
+A passage starts with its file name alone, so the reranker cannot tell a
+`post.md` among a bakery's Instagram screenshots from a note. Given the
+file's folders before each candidate (`trace_search.py --path`), it ranked
+67 of the 88 queries first against 65, 81 in the top 5 either way, mean
+reciprocal rank 0.83 against 0.82: 11 queries up, 6 down, French ones 0.83
+to 0.88.
+**Do:** measure the same for meaning search (the path as EmbeddingGemma's
+title, on a re-embedded copy of the index), then choose where the folders
+go: the reranker's input only, or each passage's first line, which needs a
+rebuild.
+
 ## Tests
 
 Nothing open.
