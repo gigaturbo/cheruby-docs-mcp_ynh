@@ -138,7 +138,8 @@ def main():
             json.dump(report, f, ensure_ascii=False, indent=1)
     top5 = sum(1 for r in finals if r and r <= 5)
     mrr = sum(1 / r for r in finals if r) / len(finals)
-    print(f"\n{top5} of {len(finals)} in the top 5, mean reciprocal rank {mrr:.2f}")
+    top1 = sum(1 for r in finals if r == 1)
+    print(f"\n{top5} of {len(finals)} in the top 5, {top1} first, mean reciprocal rank {mrr:.2f}")
 
 
 if __name__ == "__main__":

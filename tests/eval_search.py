@@ -14,10 +14,10 @@ query's rank is that of its first counted hit, among the files returned
 token alone; it is never taken as an argument, which would show it to
 other processes and to sudo's log.
 
-Prints each query's rank and time, then the count in the top 5 and the
-mean reciprocal rank. Exits 1 when fewer than --min-top5 queries (all, by
-default) are in the top 5: the check `search-quality` sets it to the last
-accepted result, so it fails only when search got worse.
+Prints each query's rank and time, then how many are in the top 5 and
+first, and the mean reciprocal rank. Exits 1 when fewer than --min-top5
+queries (all, by default) are in the top 5: the check `search-quality` sets
+it to the last accepted result, so it fails only when search got worse.
 """
 
 import argparse
@@ -76,7 +76,8 @@ def main():
             print(f"     got: {', '.join(files[:5]) or 'nothing'}")
     top5 = sum(1 for r in ranks if r and r <= 5)
     mrr = sum(1 / r for r in ranks if r) / len(ranks)
-    print(f"\n{top5} of {len(ranks)} in the top 5, mean reciprocal rank {mrr:.2f}, "
+    top1 = sum(1 for r in ranks if r == 1)
+    print(f"\n{top5} of {len(ranks)} in the top 5, {top1} first, mean reciprocal rank {mrr:.2f}, "
           f"slowest {max(times):.1f} s, mean {sum(times) / len(times):.1f} s")
     needed = len(ranks) if args.min_top5 is None else args.min_top5
     sys.exit(0 if top5 >= needed else 1)
