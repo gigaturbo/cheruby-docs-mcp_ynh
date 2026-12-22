@@ -19,7 +19,46 @@ Nothing open.
 
 ## Features
 
-Nothing open.
+### F-M-36 · the search queries cover the whole collection
+`wip` `medium` `filed 2026-12-22`
+The 17 queries of `search-quality` reach Notes, Research, Factures and one
+old job folder, about 30 of 1,395 indexed files: none of the job folders
+that make up most of it, housing, papers, health or the scans. One expects
+`Notes/Boulangerie.md`, which no longer holds bread making, so one point of
+the drop from 0.88 to 0.79 is the set, not search.
+**Do:** about 40 queries across the folders, a few with exact terms (a name,
+a reference number), each expecting a file that answers it today.
+
+### F-M-37 · passages carry what their document is about
+`todo` `large` `filed 2026-12-22`
+A passage knows its file name and headings only, so "list of scientific
+papers I authored" ranks the publications list 74th by meaning and nowhere
+by keywords: its one passage is a citation.
+**Do:** a sentence on each document, written on the remote server during a
+remote run and kept by sha256 like the OCR text, put at the head of its
+passages; measured with `tests/trace_search.py` before any rollout.
+
+### F-M-38 · the merged order kept beside the reranker's
+`todo` `small` `filed 2026-12-22`
+The reranker's order replaces the merged one, and it ranks `Lessive.md`
+6th for "how to wash wool by hand" where meaning ranked it 1st; showing it
+the whole passage drops it to 11th. Mixing both orders back by reciprocal
+rank (`trace_search.py --keep`) brought it to 2nd to 4th but moved the
+laptop invoice from 1st to 3rd to 5th: 15 of 17 either way.
+**Do:** choose the weight on the larger query set of F-M-36.
+
+### F-M-39 · keyword search matches word forms
+`todo` `medium` `filed 2026-12-22`
+The keyword index (`unicode61`) has no stemming, so "loyers" misses "loyer"
+and "invoices" misses "invoice".
+**Do:** a French and English stemmed copy of the passages and the query
+(`rust-stemmers`), one index rebuild, measured on the F-M-36 set.
+
+### F-M-40 · search_documents takes several phrasings
+`todo` `small` `filed 2026-12-22`
+An agent that tries again after a poor result sends a new call each time.
+**Do:** accept a few queries in one call, each searched and the lists merged
+by reciprocal rank before the reranker.
 
 ## Tests
 
