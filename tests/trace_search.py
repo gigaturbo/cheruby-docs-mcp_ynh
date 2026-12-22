@@ -1,6 +1,6 @@
 """Shows where search_documents loses each expected file, stage by stage.
 
-    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--keep W] [--json OUT]
+    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--path] [--keep W] [--json OUT]
 
 QUERIES is the list `eval_search.py` reads. INDEX is a copy of a user's
 published index (`<user>.sqlite`), read-only here. The embedding and
@@ -63,6 +63,7 @@ def main():
     parser.add_argument("--json", help="also write each query's stages, top 5 and expected passage to this file")
     parser.add_argument("--keep", type=float, default=0.0, help="weight of the merged order beside the reranker's")
     parser.add_argument("--chars", type=int, default=360, help="characters of each candidate the reranker reads")
+    parser.add_argument("--path", action="store_true", help="put the file's folders before each candidate the reranker reads")
     args = parser.parse_args()
     with open(args.queries, encoding="utf-8") as f:
         cases = json.load(f)
@@ -102,7 +103,8 @@ def main():
                 seen.add((info[pid][0], info[pid][1]))
                 pages.append(pid)
         head = pages[:RERANK_CANDIDATES]
-        docs = [info[pid][2][:args.chars] for pid in head]
+        folder = lambda pid: info[pid][0].rpartition("/")[0] + "/" if args.path else ""
+        docs = [folder(pid) + info[pid][2][:args.chars] for pid in head]
         results = post(f"{args.rerank}/v1/rerank", {"query": query, "documents": docs})["results"]
         order = [r["index"] for r in sorted(results, key=lambda r: -r["relevance_score"])]
         # --keep mixes the merged order back in, each side by reciprocal rank.
