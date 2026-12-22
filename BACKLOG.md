@@ -67,11 +67,12 @@ A passage starts with its file name alone, so the reranker cannot tell a
 file's folders before each candidate (`trace_search.py --path`), it ranked
 67 of the 88 queries first against 65, 81 in the top 5 either way, mean
 reciprocal rank 0.83 against 0.82: 11 queries up, 6 down, French ones 0.83
-to 0.88.
-**Do:** measure the same for meaning search (the path as EmbeddingGemma's
-title, on a re-embedded copy of the index), then choose where the folders
-go: the reranker's input only, or each passage's first line, which needs a
-rebuild.
+to 0.88. The path as EmbeddingGemma's title instead of the file name, on
+a copy of the index embedded again, does not help meaning search (mean
+reciprocal rank 0.83 against 0.84 at that stage) and costs the reranker's
+gain when both are used (64 first, 0.81).
+**Do:** put the file's folders before each candidate sent to the reranker,
+at search time only: no rebuild, the passages unchanged.
 
 ## Tests
 
