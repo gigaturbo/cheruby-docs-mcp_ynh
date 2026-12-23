@@ -6,7 +6,7 @@ QUERIES is the list `eval_search.py` reads. INDEX is a copy of a user's
 published index (`<user>.sqlite`), read-only here. The embedding and
 reranking servers are the installed app's, on loopback.
 
-It replays `ranked()` and `search()` of `tools.rs`: the 50 best passages by
+It replays `ranked()` and `search()` of `tools/search.rs`: the 50 best passages by
 meaning and the 50 best by keywords (BM25 on the words joined by OR),
 merged by reciprocal rank (with `--also`, those of each phrasing in the
 case's `also` too, at `--also-weight`; with `--stems`, the keywords' French

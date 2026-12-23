@@ -19,6 +19,10 @@ constraints, and this server's part of each manual check, are in the
   the indexer and the index format, `folders.rs` and `nextcloud.rs` the
   folders and their filters, `text.rs` and `passages.rs` the text inside a
   file and how it is cut, `embed.rs` the embedding and reranking servers.
+- `cheruby-docs/src/tools/`: a file per tool family, `search.rs`,
+  `writing.rs`, `transcription.rs` and `run_index.rs`, each with its own
+  manual check. `tools.rs` keeps listing, reading and what families share,
+  the path rules first.
 - `cheruby-docs/.cargo/config.toml`: cargo builds into
   `../cheruby-docs-mcp-target`, beside the repository, so an upgrade from it
   does not copy the build. Run cargo from `cheruby-docs/`, where this file is

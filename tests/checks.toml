@@ -107,7 +107,7 @@ run = '''q=~/.config/cheruby-docs-mcp/search-queries.json; [ -f "$q" ] || { echo
 covers = ["installed:/var/www/cheruby-docs-mcp/bin/cheruby-docs",
           "installed:~/.config/cheruby-docs-mcp/search-queries.json",
           "cheruby-docs/src/index.rs", "cheruby-docs/src/passages.rs", "cheruby-docs/src/text.rs",
-          "cheruby-docs/src/embed.rs", "cheruby-docs/src/tools.rs",
+          "cheruby-docs/src/embed.rs", "cheruby-docs/src/tools.rs", "cheruby-docs/src/tools/search.rs",
           "build/llama-server.sh", "manifest.toml", "scripts/_common.sh"]
 
 # Tier 4: by hand, from the section of the same name in tests/manual.md.
@@ -116,8 +116,8 @@ covers = ["installed:/var/www/cheruby-docs-mcp/bin/cheruby-docs",
 [check.writes]
 tier = 4
 id = "T-M-3"
-covers = ["cheruby-docs/src/folders.rs", "cheruby-docs/src/tools.rs", "cheruby-docs/src/nextcloud.rs",
-          "conf/systemd.service", "config_panel.toml"]
+covers = ["cheruby-docs/src/folders.rs", "cheruby-docs/src/tools.rs", "cheruby-docs/src/tools/writing.rs",
+          "cheruby-docs/src/nextcloud.rs", "conf/systemd.service", "config_panel.toml"]
 
 [check.remote-index]
 tier = 4
@@ -128,14 +128,14 @@ covers = ["cheruby-docs/src/index.rs", "cheruby-docs/src/embed.rs", "cheruby-doc
 [check.run-index]
 tier = 4
 id = "T-M-5"
-covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/index.rs", "conf/index.path",
-          "conf/index.service", "conf/systemd.service"]
+covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/tools/run_index.rs", "cheruby-docs/src/index.rs",
+          "conf/index.path", "conf/index.service", "conf/systemd.service"]
 
 [check.speech-local]
 tier = 4
 id = "T-M-6"
-covers = ["cheruby-docs/src/speech.rs", "cheruby-docs/src/tools.rs", "conf/speech.service",
-          "build/whisper-server.sh", "scripts/_common.sh"]
+covers = ["cheruby-docs/src/speech.rs", "cheruby-docs/src/tools.rs", "cheruby-docs/src/tools/transcription.rs",
+          "conf/speech.service", "build/whisper-server.sh", "scripts/_common.sh"]
 
 [check.speech-remote]
 tier = 4
@@ -150,7 +150,7 @@ covers = ["cheruby-docs/src/ocr.rs", "cheruby-docs/src/text.rs", "cheruby-docs/s
 [check.agent-edits]
 tier = 4
 id = "T-M-31"
-covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/serve.rs"]
+covers = ["cheruby-docs/src/tools.rs", "cheruby-docs/src/tools/writing.rs", "cheruby-docs/src/serve.rs"]
 
 # YunoHost's package_check in a throwaway container on GitHub: install,
 # backup and restore, upgrades, change_url (tests.toml). Run with
@@ -201,6 +201,6 @@ tier = 4
 # Recipe: the docs check in the testing skill's yunohost-package.md.
 covers = ["manifest.toml", "config_panel.toml", "scripts/config",
           "conf/nginx.conf", "conf/cheruby-docs-mcp",
-          "cheruby-docs/assets/index.html", "cheruby-docs/src/tools.rs",
+          "cheruby-docs/assets/index.html", "cheruby-docs/src/tools.rs", "cheruby-docs/src/tools/*.rs",
           "cheruby-docs/src/serve.rs", "cheruby-docs/src/web.rs",
           "cheruby-docs/src/main.rs", "cheruby-docs/src/settings.rs"]
