@@ -9,7 +9,8 @@ reranking servers are the installed app's, on loopback.
 It replays `ranked()` and `search()` of `tools.rs`: the 50 best passages by
 meaning and the 50 best by keywords (BM25 on the words joined by OR),
 merged by reciprocal rank, one candidate per file and page, the first 30
-reordered by the reranker on their first 360 characters, then the best
+reordered by the reranker on their first 360 characters, mixed with the
+merged order (`--keep`, the server's weight by default), then the best
 passage per file. No filter and no folder limit is applied, so it matches
 the server only for a token on all the folders and no filters.
 
@@ -61,7 +62,7 @@ def main():
     parser.add_argument("--rerank", default="http://127.0.0.1:8774")
     parser.add_argument("--prefix", default="task: search result | query: ")
     parser.add_argument("--json", help="also write each query's stages, top 5 and expected passage to this file")
-    parser.add_argument("--keep", type=float, default=0.0, help="weight of the merged order beside the reranker's")
+    parser.add_argument("--keep", type=float, default=0.75, help="weight of the merged order beside the reranker's (the server's RERANK_KEEP)")
     parser.add_argument("--chars", type=int, default=360, help="characters of each candidate the reranker reads")
     parser.add_argument("--path", action="store_true", help="put the file's folders before each candidate the reranker reads")
     args = parser.parse_args()

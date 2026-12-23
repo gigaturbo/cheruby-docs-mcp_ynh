@@ -763,8 +763,10 @@ CHECKS = [
     ("search limit kept", lambda: tool("search_documents", query="loyer jardin pain", limit=2), lambda r: r[1].count("--- ") == 2),
     ("one passage per file", lambda: tool("search_documents", query="jardin tomates", limit=10),
      lambda r: r[0] == "ok" and r[1].count("--- Notes/long.md") == 1),
-    ("the reranker orders the results", lambda: reranked("courses.md", query="loyer augmente pain"),
-     lambda r: r[0] == "ok" and r[1].split("\n--- ")[1].startswith("Notes/courses.md")),
+    ("the reranker moves its pick up the merged order",
+     lambda: [reranked(favour, query="loyer augmente pain")[1] for favour in ("courses.md", None)],
+     lambda r: all("--- Notes/courses.md" in t for t in r)
+     and r[0].index("--- Notes/courses.md") < r[1].index("--- Notes/courses.md")),
     ("the reranker gets each candidate's folders, file name and start", lambda: reranked(query="loyer augmente"),
      lambda r: r[2] and any(d.startswith("Documents/bail.pdf\nLoyer augmente") for d in r[2])
      and all(len(d) - len(d.split("\n")[0].rsplit("/", 1)[0]) - 1 <= 360 for d in r[2])),

@@ -52,6 +52,11 @@ const RRF_K: f64 = 60.0;
 /// files first. Given to the embedding as well, they did not help.
 const RERANK_CANDIDATES: usize = 30;
 const RERANK_CHARS: usize = 360;
+/// Weight of the merged order beside the reranker's (F-M-38). The reranker
+/// alone dropped files that meaning ranked first; on the 88 test queries 0.75
+/// put 85 in the top 5 against 81, 70 first against 67. At 1 or more, files
+/// the reranker rightly lifted fell back.
+const RERANK_KEEP: f64 = 0.75;
 const MAX_RUN_FILES: usize = 50;
 /// Requests waiting for the index unit; past this, run_index says so.
 const MAX_REQUESTS: usize = 20;
@@ -1036,7 +1041,19 @@ pub async fn search(
             .collect();
         reranked = embed::rerank(&ctx.docs.http, &ctx.docs.rerank_url, &query, &docs).await;
         if let Some(order) = &reranked {
-            let head: Vec<i64> = order.iter().map(|&i| pages[i]).collect();
+            // Both places count, by reciprocal rank: the reranker's and the merge's.
+            let mut mixed: Vec<(f64, usize)> = order
+                .iter()
+                .enumerate()
+                .map(|(r, &i)| {
+                    (
+                        1.0 / (RRF_K + r as f64) + RERANK_KEEP / (RRF_K + i as f64),
+                        i,
+                    )
+                })
+                .collect();
+            mixed.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+            let head: Vec<i64> = mixed.iter().map(|&(_, i)| pages[i]).collect();
             let tail = pages.split_off(docs.len());
             pages = head;
             pages.extend(tail);
