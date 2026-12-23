@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0~ynh1 (2026-12-23)
+
+- [x] **FEAT** search keeps the order by meaning and keywords beside the reranker's, so a file both rank first is not dropped
+
 ## 0.23.0~ynh1 (2026-12-23)
 
 - [x] **FEAT** search orders its results knowing each file's folders, so a note and a screenshot of the same name are told apart
