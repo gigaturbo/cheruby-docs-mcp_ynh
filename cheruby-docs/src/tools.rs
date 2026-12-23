@@ -790,10 +790,12 @@ struct Found {
 }
 
 /// Passage ids, best first, by meaning and by keywords, merged by reciprocal rank.
+/// `stemmed`: the index holds the stems of the current rule (`index::STEMS`).
 fn ranked(
     db: &rusqlite::Connection,
     query: &str,
     vector: Option<&[f32]>,
+    stemmed: bool,
     clause: &str,
     args: &[Sql],
 ) -> rusqlite::Result<Vec<i64>> {
@@ -821,21 +823,31 @@ fn ranked(
             scores.push((rows[i].0, 1.0 / (RRF_K + rank as f64)));
         }
     }
-    let words: Vec<&str> = py_split(query)
-        .filter(|w| w.chars().any(char::is_alphanumeric))
-        .collect();
-    if !words.is_empty() {
-        let fts = words
-            .iter()
+    // The query's stems once the index holds them, else its words as typed.
+    // Not both: two keyword lists outweigh the one by meaning.
+    let (table, words): (&str, Vec<String>) = if stemmed {
+        let mut seen = std::collections::HashSet::new();
+        let stems = index::stems(query);
+        let words = stems
+            .split(' ')
+            .filter(|s| !s.is_empty() && seen.insert(*s))
+            .map(|s| format!("\"{s}\""))
+            .collect();
+        ("passages_stems", words)
+    } else {
+        let words = py_split(query)
+            .filter(|w| w.chars().any(char::is_alphanumeric))
             .map(|w| format!("\"{}\"", w.replace('"', "\"\"")))
-            .collect::<Vec<_>>()
-            .join(" OR ");
+            .collect();
+        ("passages_fts", words)
+    };
+    if !words.is_empty() {
         let sql = format!(
-            "SELECT p.id FROM passages_fts JOIN passages p ON p.id = passages_fts.rowid \
-             JOIN files f ON f.id = p.file {clause} AND passages_fts MATCH ? ORDER BY bm25(passages_fts) LIMIT 50"
+            "SELECT p.id FROM {table} JOIN passages p ON p.id = {table}.rowid \
+             JOIN files f ON f.id = p.file {clause} AND {table} MATCH ? ORDER BY bm25({table}) LIMIT 50"
         );
         let mut all = args.to_vec();
-        all.push(Sql::Text(fts));
+        all.push(Sql::Text(words.join(" OR ")));
         let mut stmt = db.prepare(&sql)?;
         let ids: Vec<i64> = stmt
             .query_map(rusqlite::params_from_iter(&all), |r| r.get(0))?
@@ -997,7 +1009,8 @@ pub async fn search(
         // and fails outright when their sizes differ.
         let rebuilding = !meta.get("model").is_some_and(|m| m.starts_with(&format!("{}/", c.docs.embed_model)));
         let vector = if rebuilding { None } else { asked };
-        let mut ids = ranked(&db, &q, vector.as_deref(), &clause, &args).map_err(failed)?;
+        let stemmed = meta.get("stems").is_some_and(|s| s == index::STEMS);
+        let mut ids = ranked(&db, &q, vector.as_deref(), stemmed, &clause, &args).map_err(failed)?;
         ids.truncate(50);
         let sql = format!(
             "SELECT p.id, f.path, p.page, f.mtime_ns, p.text FROM passages p JOIN files f ON f.id = p.file WHERE p.id IN ({})",

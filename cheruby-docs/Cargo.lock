@@ -258,7 +258,7 @@ dependencies = [
 
 [[package]]
 name = "cheruby-docs"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "axum",
  "base64",
@@ -277,6 +277,7 @@ dependencies = [
  "reqwest",
  "rmcp",
  "rusqlite",
+ "rust-stemmers",
  "serde",
  "serde_json",
  "sha2",
@@ -1698,6 +1699,16 @@ dependencies = [
  "libsqlite3-sys",
  "smallvec",
  "sqlite-wasm-rs",
+]
+
+[[package]]
+name = "rust-stemmers"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e46a2036019fdb888131db7a4c847a1063a7493f971ed94ea82c67eada63ca54"
+dependencies = [
+ "serde",
+ "serde_derive",
 ]
 
 [[package]]

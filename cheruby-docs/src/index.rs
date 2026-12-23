@@ -59,10 +59,12 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     io::{Read, Seek, SeekFrom},
     path::Path,
+    sync::LazyLock,
     time::Instant,
 };
 
 use rusqlite::{Connection, OpenFlags, params};
+use rust_stemmers::{Algorithm, Stemmer};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
@@ -84,6 +86,38 @@ pub const MIN_COSINE: f32 = 0.995;
 /// file's fault, so the run stops instead of marking every file failed.
 const SERVER_REFUSED: &[u16] = &[401, 403, 429, 502, 503, 504];
 const PUBLISH_EVERY_S: u64 = 600;
+
+/// Names the rule of `stems` in the index's meta: a new name refills
+/// `passages_stems` at the next run, without embedding anything.
+pub const STEMS: &str = "fr+en 1";
+
+/// The words of a text, lowercased, each as its French and its English stem
+/// (once when the same), joined by spaces. Passages and queries go through it
+/// alike, so "loyers" finds "loyer" and "invoices" "invoice".
+/// `tests/trace_search.py` replays it.
+pub fn stems(text: &str) -> String {
+    static STEMMERS: LazyLock<(Stemmer, Stemmer)> = LazyLock::new(|| {
+        (
+            Stemmer::create(Algorithm::French),
+            Stemmer::create(Algorithm::English),
+        )
+    });
+    let (fr, en) = &*STEMMERS;
+    let mut out = Vec::new();
+    for word in text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+    {
+        let word = word.to_lowercase();
+        let (a, b) = (fr.stem(&word).into_owned(), en.stem(&word).into_owned());
+        let same = a == b;
+        out.push(a);
+        if !same {
+            out.push(b);
+        }
+    }
+    out.join(" ")
+}
 
 /// Embedded locally and on the remote server before a remote run. Generic text in
 /// both languages and the shapes the folders hold: prose, a list, a table,
@@ -129,6 +163,10 @@ CREATE TRIGGER IF NOT EXISTS passages_ai AFTER INSERT ON passages BEGIN
     INSERT INTO passages_fts (rowid, text) VALUES (new.id, new.text); END;
 CREATE TRIGGER IF NOT EXISTS passages_ad AFTER DELETE ON passages BEGIN
     INSERT INTO passages_fts (passages_fts, rowid, text) VALUES ('delete', old.id, old.text); END;
+CREATE VIRTUAL TABLE IF NOT EXISTS passages_stems USING fts5(
+    text, tokenize='unicode61 remove_diacritics 2');
+CREATE TRIGGER IF NOT EXISTS passages_ad_stems AFTER DELETE ON passages BEGIN
+    DELETE FROM passages_stems WHERE rowid = old.id; END;
 ";
 
 /// The index at path. Read-only opens never create or change it.
@@ -430,8 +468,12 @@ impl Run<'_> {
         let mut insert = self
             .db
             .prepare("INSERT INTO passages (file, page, text, vector) VALUES (?, ?, ?, ?)")?;
+        let mut stem = self
+            .db
+            .prepare("INSERT INTO passages_stems (rowid, text) VALUES (?, ?)")?;
         for ((page, text), vector) in rows.iter().zip(&vectors) {
             insert.execute(params![id, page, text, embed::to_blob(vector)])?;
+            stem.execute(params![self.db.last_insert_rowid(), stems(text)])?;
         }
         Ok(status)
     }
@@ -523,6 +565,19 @@ fn index_user(
     if meta.get("model").map(String::as_str) != Some(model) {
         db.execute_batch("DELETE FROM passages; DELETE FROM files;")?;
         db.execute("INSERT OR REPLACE INTO meta VALUES ('model', ?)", [model])?;
+    }
+    if meta.get("stems").map(String::as_str) != Some(STEMS) {
+        db.execute_batch("BEGIN; DELETE FROM passages_stems;")?;
+        let rows: Vec<(i64, String)> = db
+            .prepare("SELECT id, coalesce(text, '') FROM passages")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        let mut insert = db.prepare("INSERT INTO passages_stems (rowid, text) VALUES (?, ?)")?;
+        for (id, text) in rows {
+            insert.execute(params![id, stems(&text)])?;
+        }
+        db.execute("INSERT OR REPLACE INTO meta VALUES ('stems', ?)", [STEMS])?;
+        db.execute_batch("COMMIT")?;
     }
     let stored: BTreeMap<String, String> = meta
         .get("folders")
@@ -1546,6 +1601,26 @@ pub fn needs_nextcloud(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stems_join_forms_of_a_word() {
+        for (a, b) in [
+            ("loyers", "Loyer"),
+            ("invoices", "invoice"),
+            ("augmentés", "augmente"),
+        ] {
+            assert!(
+                stems(b)
+                    .split(' ')
+                    .any(|s| stems(a).split(' ').any(|t| t == s)),
+                "{a} {b}"
+            );
+        }
+        assert_eq!(
+            stems("l'Été 2024, café_noir"),
+            stems("l été 2024 café noir")
+        );
+    }
 
     #[test]
     fn a_run_stops_when_the_quiet_hours_begin() {

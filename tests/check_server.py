@@ -1226,6 +1226,22 @@ def index_checks(base, env, first):
         and status["run"] == {"unchanged": status["files"]["indexed"] + status["files"].get("needs_ocr", 0)
                               + status["files"].get("failed", 0) + status["files"].get("empty", 0)}
 
+    # An index from before the stems: search keeps the plain keywords, and the next run fills them.
+    for name in ("alice.sqlite", "alice.work.sqlite"):
+        db = sqlite3.connect(f"{base}/index/{name}")
+        db.executescript("DROP TRIGGER passages_ad_stems; DROP TABLE passages_stems; DELETE FROM meta WHERE key = 'stems';")
+        db.close()
+    result = tool("search_documents", query="panne loyer augmente")
+    yield "an index without stems still searches by keyword", result, ok_with("keyword matches only", "Documents/bail.pdf")(result)
+    run_indexer(env)
+    db = sqlite3.connect(f"{base}/index/alice.sqlite")
+    counts = db.execute("SELECT (SELECT count(*) FROM passages), (SELECT count(*) FROM passages_stems), "
+                        "(SELECT value FROM meta WHERE key = 'stems')").fetchone()
+    db.close()
+    yield "the next run fills the stems", counts, counts[0] > 0 and counts[0] == counts[1] and counts[2] == "fr+en 1"
+    result = tool("search_documents", query="panne loyers augmentés")
+    yield "keywords match other forms of a word", result, ok_with("keyword matches only", "Documents/bail.pdf")(result)
+
     DAV_LOG.clear()
     run_indexer(env)
     yield "unchanged Nextcloud is not listed again", DAV_LOG, DAV_LOG == [("PROPFIND", "0", "/Partage")]

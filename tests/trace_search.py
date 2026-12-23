@@ -1,6 +1,6 @@
 """Shows where search_documents loses each expected file, stage by stage.
 
-    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--path] [--keep W] [--also] [--also-weight W] [--json OUT]
+    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--path] [--keep W] [--also] [--also-weight W] [--stems MODE] [--json OUT]
 
 QUERIES is the list `eval_search.py` reads. INDEX is a copy of a user's
 published index (`<user>.sqlite`), read-only here. The embedding and
@@ -9,7 +9,9 @@ reranking servers are the installed app's, on loopback.
 It replays `ranked()` and `search()` of `tools.rs`: the 50 best passages by
 meaning and the 50 best by keywords (BM25 on the words joined by OR),
 merged by reciprocal rank (with `--also`, those of each phrasing in the
-case's `also` too, at `--also-weight`), one candidate per file and page, the first 30
+case's `also` too, at `--also-weight`; with `--stems`, the keywords' French
+and English stems in place of the keyword list or beside it, F-M-39), one
+candidate per file and page, the first 30
 reordered by the reranker on their first 360 characters, mixed with the
 merged order (`--keep`, the server's weight by default), then the best
 passage per file. No filter and no folder limit is applied, so it matches
@@ -55,6 +57,22 @@ def first(seq, expect, path_of):
     return next((n for n, x in enumerate(seq, 1) if matches(path_of(x), expect)), None)
 
 
+def stem_rule():
+    """The words of a text, each as its French and its English stem (once if
+    the same), joined by spaces: `index::stems` of the server."""
+    import re
+    import snowballstemmer
+    fr, en = snowballstemmer.stemmer("french"), snowballstemmer.stemmer("english")
+
+    def stems(text):
+        out = []
+        for w in re.findall(r"[^\W_]+", text.lower()):
+            a, b = fr.stemWord(w), en.stemWord(w)
+            out += [a] if a == b else [a, b]
+        return " ".join(out)
+    return stems
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("queries")
@@ -68,6 +86,8 @@ def main():
     parser.add_argument("--path", action="store_true", help="put the file's folders before each candidate the reranker reads")
     parser.add_argument("--also", action="store_true", help="search each case's other phrasings too (F-M-40)")
     parser.add_argument("--also-weight", type=float, default=1.0, help="weight of the other phrasings' lists")
+    parser.add_argument("--stems", choices=["replace", "add"],
+                        help="search the keywords' stems in place of the keyword list, or as a third list (F-M-39)")
     args = parser.parse_args()
     with open(args.queries, encoding="utf-8") as f:
         cases = json.load(f)
@@ -79,6 +99,11 @@ def main():
     info = {r[0]: (r[1], r[2], r[3]) for r in rows}
     vectors = [(r[0], struct.unpack(f"<{len(r[4]) // 4}f", r[4])) for r in rows]
     path = lambda pid: info[pid][0]
+    if args.stems:
+        stems = stem_rule()
+        db.execute("ATTACH ':memory:' AS s")
+        db.execute("CREATE VIRTUAL TABLE s.stems USING fts5(text, tokenize='unicode61 remove_diacritics 2')")
+        db.executemany("INSERT INTO s.stems (rowid, text) VALUES (?, ?)", ((r[0], stems(r[3])) for r in rows))
     print(f"{len(rows)} passages\n")
     finals, report = [], []
     print(f"{'vec':>5} {'kw':>3} {'fused':>5} {'cand':>4} {'rr':>3} {'final':>5}  query")
@@ -102,6 +127,16 @@ def main():
                 "SELECT p.id FROM passages_fts JOIN passages p ON p.id = passages_fts.rowid "
                 "JOIN files f ON f.id = p.file WHERE f.status = 'indexed' AND passages_fts MATCH ? "
                 "ORDER BY bm25(passages_fts) LIMIT 50", (fts,))] if words else []
+            if args.stems:
+                sfts = " OR ".join(f'"{w}"' for w in dict.fromkeys(stems(phrasing).split()))
+                by_stem = [r[0] for r in db.execute(
+                    "SELECT rowid FROM s.stems WHERE stems MATCH ? ORDER BY bm25(stems) LIMIT 50",
+                    (sfts,))] if sfts else []
+                if args.stems == "replace":
+                    kw = by_stem
+                else:
+                    for rank, pid in enumerate(by_stem):
+                        scores[pid] = scores.get(pid, 0) + weight / (RRF_K + rank)
             for rank, pid in enumerate(kw):
                 scores[pid] = scores.get(pid, 0) + weight / (RRF_K + rank)
             # The stage columns show the first phrasing's lists.
