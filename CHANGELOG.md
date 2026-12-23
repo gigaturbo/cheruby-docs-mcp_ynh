@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0~ynh1 (2026-12-23)
+
+- [x] **FEAT** search orders its results knowing each file's folders, so a note and a screenshot of the same name are told apart
+
 ## 0.22.2~ynh1 (2026-12-18)
 
 - [x] **FIX** a remote transcription that stops answering moves to the local server after three minutes instead of waiting
