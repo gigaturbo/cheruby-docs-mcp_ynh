@@ -38,12 +38,6 @@ before the reranker.
 
 ## Tests
 
-### T-M-3 · writes, moves and refusals on disk and in Nextcloud
-
-`todo` `playtest` `filed 2026-12-13`
-
-Due again since F-M-38, which mixes the merged order back beside the reranker's in `tools.rs`; the change touches search only. Last result 2026-12-23 at `521e72a`, on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. On disk a new file 660 in group syncthing, replaced, moved and its folder renamed, keeping owner and mode; in Nextcloud created, replaced, moved and renamed; a .pdf, a hidden name, .., a move onto a name and into itself refused. Not repeated: the Text lock and the file reaching a device. Test files deleted
-
 ### T-M-4 · a first index embedded on the remote server agrees with the local one
 
 `todo` `playtest` `filed 2026-11-19`
@@ -60,22 +54,13 @@ Due again since F-M-39, which adds the stems table to `index.rs` and fills it on
 
 `todo` `playtest` `filed 2026-11-21`
 
-Due again since F-M-38, which mixes the merged order back beside the reranker's in `tools.rs`; the change touches search only. Last result 2026-12-23 at `521e72a`, on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. The path unit active; `run_index` of one new note indexed it in 1 s and search found its word; with no files a run checked all 1474; .., a hidden name and an unknown folder refused; in the unit the index and status file read-only, `requests/` writable and empty after each run, `NRestarts=0`. Test notes deleted
-
-### T-M-6 · local transcription
-
-`todo` `playtest` `filed 2026-12-13`
-
-Due again since F-M-38, which mixes the merged order back beside the reranker's in `tools.rs`; the change touches search only. Last result 2026-12-23 at `521e72a`, on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. A 0:32 recording read right with times in about 50 s, the first line naming length, fr and local; a .md, a .. path and an unknown folder refused. The long recording and the restart not repeated
-
-### T-M-31 · a small model edits through the tools
-
-`todo` `playtest` `filed 2026-12-13`
-
-Due again since F-M-38, which mixes the merged order back beside the reranker's in `tools.rs`; the change touches search only. Last result 2026-12-23 at `521e72a`, a build of `521e72a` on a throwaway folder, llamacpp/gemma4-12b-qat-64k through Whoopy: 5 English one-line additions to RULES.md and 5 French two-part edits on a loose copy, all 15 edits right, a first refusal fixed at once in 2 of 5; no last message claimed more than the tools showed; temporary key deleted
+Due again since F-M-38, which mixes the merged order back beside the reranker's in `tools.rs`; the change touches search only. Since F-M-39 too, which adds the stems table to `index.rs`, so the index step is owed again. Last result 2026-12-23 at `521e72a`, on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. The path unit active; `run_index` of one new note indexed it in 1 s and search found its word; with no files a run checked all 1474; .., a hidden name and an unknown folder refused; in the unit the index and status file read-only, `requests/` writable and empty after each run, `NRestarts=0`. Test notes deleted
 
 ## Closed
 
+- `T-M-31` done `playtest` 2026-12-23 at `521e72a` · kept without a new run: since then `tools.rs` changed in the search ranking only (F-M-38, F-M-39). A build of `521e72a` on a throwaway folder, llamacpp/gemma4-12b-qat-64k through Whoopy: 5 English one-line additions to RULES.md and 5 French two-part edits on a loose copy, all 15 edits right, a first refusal fixed at once in 2 of 5; no last message claimed more than the tools showed; temporary key deleted
+- `T-M-6` done `playtest` 2026-12-23 at `521e72a` · kept without a new run: since then `tools.rs` changed in the search ranking only (F-M-38, F-M-39). On 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. A 0:32 recording read right with times in about 50 s, the first line naming length, fr and local; a .md, a .. path and an unknown folder refused. The long recording and the restart not repeated
+- `T-M-3` done `playtest` 2026-12-23 at `521e72a` · kept without a new run: since then `tools.rs` changed in the search ranking only (F-M-38, F-M-39). On 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. On disk a new file 660 in group syncthing, replaced, moved and its folder renamed, keeping owner and mode; in Nextcloud created, replaced, moved and renamed; a .pdf, a hidden name, .., a move onto a name and into itself refused. Not repeated: the Text lock and the file reaching a device. Test files deleted
 - `F-M-39` closed `medium` 2026-12-23 · keywords matched exact words only, so "loyers" missed "loyer". Each passage's French and English stems now sit in their own table, searched with the query's stems in place of its words, filled by the first run after the upgrade without embedding (41 to 53 MB). On the 88 queries (`trace_search.py --stems`): in place 86 in the top 5, 70 first, 0.870 against 85, 70, 0.869; as a third list 74, 58, 0.74. On 0.25.0~ynh1, 86 in the top 5, 69 first, 0.864: the Rust stemmer differs from the trace's on 56 of 49,289 words, which put the badminton licence 2nd instead of 1st
 - `F-M-40` wontfix `small` 2026-12-23 · other phrasings searched in the same call, their lists merged by reciprocal rank before the reranker. With one phrasing in the other language beside each of the 88 queries (`trace_search.py --also`): 84 in the top 5 against 85, 68 first against 70, mean reciprocal rank 0.85 against 0.87; at half weight 84, 72 first, 0.88. It lifts a query its first phrasing misses ("who was hired at Fika" to 8th, the bread temperature 7th to 2nd) but pushes down files already first. The code is parked in a local git stash, "F-M-40 search_documents also"
 - `F-M-38` closed `small` 2026-12-23 · the reranker's order replaced the merged one and dropped files meaning ranked first, such as `Lessive.md` for washing wool. Both orders now count by reciprocal rank, the merged one at weight 0.75, chosen on the 88 queries over 0.5, 1 and 2: on 0.24.0~ynh1, 85 in the top 5 against 81, 70 first against 67, mean reciprocal rank 0.87, slowest 5.5 s
