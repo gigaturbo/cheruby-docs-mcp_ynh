@@ -36,13 +36,6 @@ candidates, "who was hired at Fika" comes 1st in French by the keyword
 path in the embedding only moved the publications list to 57th. Reopen if a larger query set shows more files lost
 before the reranker.
 
-### F-M-39 · keyword search matches word forms
-`todo` `medium` `filed 2026-12-22`
-The keyword index (`unicode61`) has no stemming, so "loyers" misses "loyer"
-and "invoices" misses "invoice".
-**Do:** a French and English stemmed copy of the passages and the query
-(`rust-stemmers`), one index rebuild, measured on the F-M-36 set.
-
 ## Tests
 
 ### T-M-3 · writes, moves and refusals on disk and in Nextcloud
@@ -83,6 +76,7 @@ Due again since F-M-38, which mixes the merged order back beside the reranker's 
 
 ## Closed
 
+- `F-M-39` closed `medium` 2026-12-23 · keywords matched exact words only, so "loyers" missed "loyer". Each passage's French and English stems now sit in their own table, searched with the query's stems in place of its words, filled by the first run after the upgrade without embedding (41 to 53 MB). On the 88 queries (`trace_search.py --stems`): in place 86 in the top 5, 70 first, 0.870 against 85, 70, 0.869; as a third list 74, 58, 0.74. On 0.25.0~ynh1, 86 in the top 5, 69 first, 0.864: the Rust stemmer differs from the trace's on 56 of 49,289 words, which put the badminton licence 2nd instead of 1st
 - `F-M-40` wontfix `small` 2026-12-23 · other phrasings searched in the same call, their lists merged by reciprocal rank before the reranker. With one phrasing in the other language beside each of the 88 queries (`trace_search.py --also`): 84 in the top 5 against 85, 68 first against 70, mean reciprocal rank 0.85 against 0.87; at half weight 84, 72 first, 0.88. It lifts a query its first phrasing misses ("who was hired at Fika" to 8th, the bread temperature 7th to 2nd) but pushes down files already first. The code is parked in a local git stash, "F-M-40 search_documents also"
 - `F-M-38` closed `small` 2026-12-23 · the reranker's order replaced the merged one and dropped files meaning ranked first, such as `Lessive.md` for washing wool. Both orders now count by reciprocal rank, the merged one at weight 0.75, chosen on the 88 queries over 0.5, 1 and 2: on 0.24.0~ynh1, 85 in the top 5 against 81, 70 first against 67, mean reciprocal rank 0.87, slowest 5.5 s
 - `F-M-36` closed `medium` 2026-12-23 · the 17 queries reached about 30 of 1,395 files. The set now holds 88 across the job folders, papers, research, health, housing, invoices and about 25 notes, about 9 with an exact name or number; on 0.23.0~ynh1, 81 in the top 5, 67 first
