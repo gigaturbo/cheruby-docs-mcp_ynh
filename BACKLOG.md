@@ -31,9 +31,9 @@ passages; measured with `tests/trace_search.py` before any rollout.
 with folders), 5 are files ranked 1st to 4th by meaning that the reranker
 drops to 6th to 11th, which F-M-38 aims at. Of the 2 never in the 30
 candidates, "who was hired at Fika" comes 1st in French by the keyword
-"recruté", so F-M-40 fits it. That leaves the publications list alone
-for a large change and a full re-index; the path in the embedding only
-moved it to 57th. Reopen if a larger query set shows more files lost
+"recruté", yet the French phrasing beside it only brought it to 8th
+(F-M-40). That leaves both for a large change and a full re-index; the
+path in the embedding only moved the publications list to 57th. Reopen if a larger query set shows more files lost
 before the reranker.
 
 ### F-M-39 · keyword search matches word forms
@@ -42,12 +42,6 @@ The keyword index (`unicode61`) has no stemming, so "loyers" misses "loyer"
 and "invoices" misses "invoice".
 **Do:** a French and English stemmed copy of the passages and the query
 (`rust-stemmers`), one index rebuild, measured on the F-M-36 set.
-
-### F-M-40 · search_documents takes several phrasings
-`todo` `small` `filed 2026-12-22`
-An agent that tries again after a poor result sends a new call each time.
-**Do:** accept a few queries in one call, each searched and the lists merged
-by reciprocal rank before the reranker.
 
 ## Tests
 
@@ -77,6 +71,7 @@ Due again since F-M-38, which mixes the merged order back beside the reranker's 
 
 ## Closed
 
+- `F-M-40` wontfix `small` 2026-12-23 · other phrasings searched in the same call, their lists merged by reciprocal rank before the reranker. With one phrasing in the other language beside each of the 88 queries (`trace_search.py --also`): 84 in the top 5 against 85, 68 first against 70, mean reciprocal rank 0.85 against 0.87; at half weight 84, 72 first, 0.88. It lifts a query its first phrasing misses ("who was hired at Fika" to 8th, the bread temperature 7th to 2nd) but pushes down files already first. The code is parked in a local git stash, "F-M-40 search_documents also"
 - `F-M-38` closed `small` 2026-12-23 · the reranker's order replaced the merged one and dropped files meaning ranked first, such as `Lessive.md` for washing wool. Both orders now count by reciprocal rank, the merged one at weight 0.75, chosen on the 88 queries over 0.5, 1 and 2: on 0.24.0~ynh1, 85 in the top 5 against 81, 70 first against 67, mean reciprocal rank 0.87, slowest 5.5 s
 - `F-M-36` closed `medium` 2026-12-23 · the 17 queries reached about 30 of 1,395 files. The set now holds 88 across the job folders, papers, research, health, housing, invoices and about 25 notes, about 9 with an exact name or number; on 0.23.0~ynh1, 81 in the top 5, 67 first
 - `F-M-41` closed `small` 2026-12-23 · the reranker read a passage with its file name only, so a `post.md` among screenshots looked like a note. Each candidate now carries its file's folders, at search time only: on 0.23.0~ynh1, 81 of 88 in the top 5, 67 first, mean reciprocal rank 0.83, slowest 5.3 s, as the trace measured

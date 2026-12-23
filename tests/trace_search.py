@@ -1,6 +1,6 @@
 """Shows where search_documents loses each expected file, stage by stage.
 
-    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--path] [--keep W] [--json OUT]
+    python3 -I tests/trace_search.py QUERIES INDEX [--embed URL] [--rerank URL] [--prefix TEXT] [--chars N] [--path] [--keep W] [--also] [--also-weight W] [--json OUT]
 
 QUERIES is the list `eval_search.py` reads. INDEX is a copy of a user's
 published index (`<user>.sqlite`), read-only here. The embedding and
@@ -8,7 +8,8 @@ reranking servers are the installed app's, on loopback.
 
 It replays `ranked()` and `search()` of `tools.rs`: the 50 best passages by
 meaning and the 50 best by keywords (BM25 on the words joined by OR),
-merged by reciprocal rank, one candidate per file and page, the first 30
+merged by reciprocal rank (with `--also`, those of each phrasing in the
+case's `also` too, at `--also-weight`), one candidate per file and page, the first 30
 reordered by the reranker on their first 360 characters, mixed with the
 merged order (`--keep`, the server's weight by default), then the best
 passage per file. No filter and no folder limit is applied, so it matches
@@ -65,6 +66,8 @@ def main():
     parser.add_argument("--keep", type=float, default=0.75, help="weight of the merged order beside the reranker's (the server's RERANK_KEEP)")
     parser.add_argument("--chars", type=int, default=360, help="characters of each candidate the reranker reads")
     parser.add_argument("--path", action="store_true", help="put the file's folders before each candidate the reranker reads")
+    parser.add_argument("--also", action="store_true", help="search each case's other phrasings too (F-M-40)")
+    parser.add_argument("--also-weight", type=float, default=1.0, help="weight of the other phrasings' lists")
     args = parser.parse_args()
     with open(args.queries, encoding="utf-8") as f:
         cases = json.load(f)
@@ -82,20 +85,28 @@ def main():
 
     for case in cases:
         query, expect = case["query"].strip(), case["expect"]
-        q = unit(post(f"{args.embed}/v1/embeddings", {"input": [args.prefix + query]})["data"][0]["embedding"])
-        scored = sorted(((sum(map(operator.mul, v, q)), pid) for pid, v in vectors),
-                        key=lambda s: -s[0])
-        by_vec = [pid for _, pid in scored]
-        scores = {pid: 1 / (RRF_K + rank) for rank, pid in enumerate(by_vec[:50])}
-
-        words = [w for w in query.split() if any(c.isalnum() for c in w)]
-        fts = " OR ".join('"' + w.replace('"', '""') + '"' for w in words)
-        by_kw = [r[0] for r in db.execute(
-            "SELECT p.id FROM passages_fts JOIN passages p ON p.id = passages_fts.rowid "
-            "JOIN files f ON f.id = p.file WHERE f.status = 'indexed' AND passages_fts MATCH ? "
-            "ORDER BY bm25(passages_fts) LIMIT 50", (fts,))] if words else []
-        for rank, pid in enumerate(by_kw):
-            scores[pid] = scores.get(pid, 0) + 1 / (RRF_K + rank)
+        phrasings = [query] + [a.strip() for a in case.get("also", []) if args.also]
+        data = post(f"{args.embed}/v1/embeddings", {"input": [args.prefix + p for p in phrasings]})["data"]
+        scores, by_vec, by_kw = {}, None, None
+        for n, (phrasing, d) in enumerate(zip(phrasings, data)):
+            weight = 1.0 if n == 0 else args.also_weight
+            q = unit(d["embedding"])
+            scored = sorted(((sum(map(operator.mul, v, q)), pid) for pid, v in vectors),
+                            key=lambda s: -s[0])
+            vec = [pid for _, pid in scored]
+            for rank, pid in enumerate(vec[:50]):
+                scores[pid] = scores.get(pid, 0) + weight / (RRF_K + rank)
+            words = [w for w in phrasing.split() if any(c.isalnum() for c in w)]
+            fts = " OR ".join('"' + w.replace('"', '""') + '"' for w in words)
+            kw = [r[0] for r in db.execute(
+                "SELECT p.id FROM passages_fts JOIN passages p ON p.id = passages_fts.rowid "
+                "JOIN files f ON f.id = p.file WHERE f.status = 'indexed' AND passages_fts MATCH ? "
+                "ORDER BY bm25(passages_fts) LIMIT 50", (fts,))] if words else []
+            for rank, pid in enumerate(kw):
+                scores[pid] = scores.get(pid, 0) + weight / (RRF_K + rank)
+            # The stage columns show the first phrasing's lists.
+            by_vec = by_vec or vec
+            by_kw = kw if by_kw is None else by_kw
         fused = [pid for pid, _ in sorted(scores.items(), key=lambda s: -s[1])][:50]
 
         seen, pages = set(), []
