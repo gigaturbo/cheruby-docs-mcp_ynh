@@ -101,7 +101,7 @@ sudo cheruby-docs-mcp search "the last electricity bill"
 
 ## Latest release
 
-**0.24.0** (2026-12-23). See the [changelog](CHANGELOG.md) for what changed.
+**0.25.0** (2026-12-23). See the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 
