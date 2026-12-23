@@ -84,32 +84,14 @@ at search time only: no rebuild, the passages unchanged.
 
 ## Tests
 
-### T-M-3 · writes, moves and refusals on disk and in Nextcloud
-
-`todo` `playtest` `filed 2026-12-13`
-
-Due again since F-M-41, which gave the reranker each candidate's folders in `tools.rs`; the change touches search only. Last result 2026-12-18 at `7695edf`, on 0.22.1~ynh1: another source label and a multimedia folder refused at save; on disk a new file 660 in group syncthing, replaced, moved and its folder renamed, all keeping owner and mode; a .pdf, a hidden name, .., a link to a folder and a link to a file refused; a read-only folder refused, and read-only file system in the unit namespace; in Nextcloud created, replaced (versions kept), moved and renamed; a move onto a name, across folders or into itself refused; with unsaved typing in Text, write_file refused naming the Text editor (a Text session alone, without typing, no longer locks). Not seen: the file reaching a device
-
-### T-M-5 · an agent's run_index reaches the index and nothing else
-
-`todo` `playtest` `filed 2026-11-21`
-
-Due again since F-M-41, which gave the reranker each candidate's folders in `tools.rs`; the change touches search only. Last result 2026-12-12 at `87a43ea`, on 0.22.0~ynh1, the path unit active: a test note written with a unique word, `run_index` of it waited behind a full local run (16:17 to 17:49, 900 indexed) and said so after 25 s, then ran that one file ("1 indexed") and search found the word; `..`, a hidden name, `.stversions` and an unknown folder refused; with no files, after the one-file run, it answered at once and checked all 972 files; a misnamed `paths` was taken as no files and refused within 15 minutes of that full run (B-M-10); in the server's namespace the index and status file read-only, `requests/` and `transcripts/` writable; `requests/` empty after each run, `NRestarts=0`. A stray empty file in `requests/` started a full run too. The test note deleted by hand
-
-### T-M-6 · local transcription
-
-`todo` `playtest` `filed 2026-12-13`
-
-Due again since F-M-41, which gave the reranker each candidate's folders in `tools.rs`; the change touches search only. Last result 2026-12-18 at `67df667`, on 0.22.2~ynh1, whisper small, asked in French: a 4:40 recording in 69 s and a 16:59 one, read right with times; the tool server restarted 60 s into the 16:59 one's second part resumed it from 9:35, the lines running on across the cut (574.1 s, then 575.4 s); the first line names length, language and local; a Markdown file, a .. path and an unknown folder refused with no real path
-
-### T-M-31 · a small model edits through the tools
-
-`todo` `playtest` `filed 2026-12-13`
-
-Due again since F-M-41, which gave the reranker each candidate's folders in `tools.rs`; the change touches search only. Last result 2026-12-17 at `188bb7b`, on the 0.22.0~ynh4 binary, llamacpp/gemma4-12b-qat-64k through Whoopy: 9 conversations on plain and loose copies of RULES.md, 5 in English, 4 in French with two edits, 14 edits each right first time, the loose match taken once and said; no last message claimed more than the tools showed; temporary key deleted
+Nothing open.
 
 ## Closed
 
+- `T-M-31` done `playtest` 2026-12-23 at `521e72a` · a build of `521e72a` on a throwaway folder, llamacpp/gemma4-12b-qat-64k through Whoopy: 5 English one-line additions to RULES.md and 5 French two-part edits on a loose copy, all 15 edits right, a first refusal fixed at once in 2 of 5; no last message claimed more than the tools showed; temporary key deleted
+- `T-M-6` done `playtest` 2026-12-23 at `521e72a` · on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. A 0:32 recording read right with times in about 50 s, the first line naming length, fr and local; a .md, a .. path and an unknown folder refused. The long recording and the restart not repeated
+- `T-M-5` done `playtest` 2026-12-23 at `521e72a` · on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. The path unit active; `run_index` of one new note indexed it in 1 s and search found its word; with no files a run checked all 1474; .., a hidden name and an unknown folder refused; in the unit the index and status file read-only, `requests/` writable and empty after each run, `NRestarts=0`. Test notes deleted
+- `T-M-3` done `playtest` 2026-12-23 at `521e72a` · on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. On disk a new file 660 in group syncthing, replaced, moved and its folder renamed, keeping owner and mode; in Nextcloud created, replaced, moved and renamed; a .pdf, a hidden name, .., a move onto a name and into itself refused. Not repeated: the Text lock and the file reaching a device. Test files deleted
 - `T-M-7` done `playtest` 2026-12-18 at `67df667` · on 0.22.2~ynh1: asleep at the start, a 16:59 recording in 39 s on the remote server, the gateway's wake answering in 8 s; awake, a 10:02 one in under a minute, 14 of 16 lines within 2 s of the local transcript; a model the key does not allow (403) left a recording to the local server from 0:00, the reason on the first line; the remote server's packets dropped as a 28:49 recording's second part was sent, it went local exactly 180 s later, said so in the note, and ended with no part lost (B-M-38); the key in no journal or CLI log line
 - `B-M-38` closed `medium` 2026-12-18 · a remote transcription whose server went silent mid-request waited 5 min 50 s and finished remotely: the only time limit was the client's 30 minutes. Each remote request now has 180 s, then the rest is done locally (0.22.2)
 - `T-P-4` done `playtest` 2026-12-18 at `a4ea1a8` · on 0.22.1~ynh1 after a forced upgrade from the repository: every setting, settings.json and folders.json identical (settings.json 600 and the app's); list_folder the same; Syncthing's three folders offered, a mode-600 file counted; *.pdf left out hid a PDF from find_files, read_file and search_documents at once, no restart, then put back; Syncthing turned off took Documents out of list_folder, back on returned it; a save with nothing changed in the web admin said Config updated as expected with no restart, the Nextcloud password kept
