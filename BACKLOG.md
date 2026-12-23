@@ -36,15 +36,6 @@ for a large change and a full re-index; the path in the embedding only
 moved it to 57th. Reopen if a larger query set shows more files lost
 before the reranker.
 
-### F-M-38 · the merged order kept beside the reranker's
-`todo` `small` `filed 2026-12-22`
-The reranker's order replaces the merged one, and it ranks `Lessive.md`
-6th for "how to wash wool by hand" where meaning ranked it 1st; showing it
-the whole passage drops it to 11th. Mixing both orders back by reciprocal
-rank (`trace_search.py --keep`) brought it to 2nd to 4th but moved the
-laptop invoice from 1st to 3rd to 5th: 15 of 17 either way.
-**Do:** choose the weight on the larger query set of F-M-36.
-
 ### F-M-39 · keyword search matches word forms
 `todo` `medium` `filed 2026-12-22`
 The keyword index (`unicode61`) has no stemming, so "loyers" misses "loyer"
@@ -86,6 +77,7 @@ Due again since F-M-38, which mixes the merged order back beside the reranker's 
 
 ## Closed
 
+- `F-M-38` closed `small` 2026-12-23 · the reranker's order replaced the merged one and dropped files meaning ranked first, such as `Lessive.md` for washing wool. Both orders now count by reciprocal rank, the merged one at weight 0.75, chosen on the 88 queries over 0.5, 1 and 2: on 0.24.0~ynh1, 85 in the top 5 against 81, 70 first against 67, mean reciprocal rank 0.87, slowest 5.5 s
 - `F-M-36` closed `medium` 2026-12-23 · the 17 queries reached about 30 of 1,395 files. The set now holds 88 across the job folders, papers, research, health, housing, invoices and about 25 notes, about 9 with an exact name or number; on 0.23.0~ynh1, 81 in the top 5, 67 first
 - `F-M-41` closed `small` 2026-12-23 · the reranker read a passage with its file name only, so a `post.md` among screenshots looked like a note. Each candidate now carries its file's folders, at search time only: on 0.23.0~ynh1, 81 of 88 in the top 5, 67 first, mean reciprocal rank 0.83, slowest 5.3 s, as the trace measured
 - `T-M-7` done `playtest` 2026-12-18 at `67df667` · on 0.22.2~ynh1: asleep at the start, a 16:59 recording in 39 s on the remote server, the gateway's wake answering in 8 s; awake, a 10:02 one in under a minute, 14 of 16 lines within 2 s of the local transcript; a model the key does not allow (403) left a recording to the local server from 0:00, the reason on the first line; the remote server's packets dropped as a 28:49 recording's second part was sent, it went local exactly 180 s later, said so in the note, and ended with no part lost (B-M-38); the key in no journal or CLI log line
