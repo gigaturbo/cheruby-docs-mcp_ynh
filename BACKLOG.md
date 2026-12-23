@@ -68,26 +68,13 @@ An agent that tries again after a poor result sends a new call each time.
 **Do:** accept a few queries in one call, each searched and the lists merged
 by reciprocal rank before the reranker.
 
-### F-M-41 · search reads each file's folders
-`wip` `small` `filed 2026-12-22`
-A passage starts with its file name alone, so the reranker cannot tell a
-`post.md` among a bakery's Instagram screenshots from a note. Given the
-file's folders before each candidate (`trace_search.py --path`), it ranked
-67 of the 88 queries first against 65, 81 in the top 5 either way, mean
-reciprocal rank 0.83 against 0.82: 11 queries up, 6 down, French ones 0.83
-to 0.88. The path as EmbeddingGemma's title instead of the file name, on
-a copy of the index embedded again, does not help meaning search (mean
-reciprocal rank 0.83 against 0.84 at that stage) and costs the reranker's
-gain when both are used (64 first, 0.81).
-**Do:** put the file's folders before each candidate sent to the reranker,
-at search time only: no rebuild, the passages unchanged.
-
 ## Tests
 
 Nothing open.
 
 ## Closed
 
+- `F-M-41` closed `small` 2026-12-23 · the reranker read a passage with its file name only, so a `post.md` among screenshots looked like a note. Each candidate now carries its file's folders, at search time only: on 0.23.0~ynh1, 81 of 88 in the top 5, 67 first, mean reciprocal rank 0.83, slowest 5.3 s, as the trace measured
 - `T-M-31` done `playtest` 2026-12-23 at `521e72a` · a build of `521e72a` on a throwaway folder, llamacpp/gemma4-12b-qat-64k through Whoopy: 5 English one-line additions to RULES.md and 5 French two-part edits on a loose copy, all 15 edits right, a first refusal fixed at once in 2 of 5; no last message claimed more than the tools showed; temporary key deleted
 - `T-M-6` done `playtest` 2026-12-23 at `521e72a` · on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. A 0:32 recording read right with times in about 50 s, the first line naming length, fr and local; a .md, a .. path and an unknown folder refused. The long recording and the restart not repeated
 - `T-M-5` done `playtest` 2026-12-23 at `521e72a` · on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. The path unit active; `run_index` of one new note indexed it in 1 s and search found its word; with no files a run checked all 1474; .., a hidden name and an unknown folder refused; in the unit the index and status file read-only, `requests/` writable and empty after each run, `NRestarts=0`. Test notes deleted
