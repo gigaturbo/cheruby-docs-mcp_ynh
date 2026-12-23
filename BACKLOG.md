@@ -19,16 +19,6 @@ Nothing open.
 
 ## Features
 
-### F-M-36 · the search queries cover the whole collection
-`wip` `medium` `filed 2026-12-22`
-The 17 queries of `search-quality` reach Notes, Research, Factures and one
-old job folder, about 30 of 1,395 indexed files: none of the job folders
-that make up most of it, housing, papers, health or the scans. One expects
-`Notes/Boulangerie.md`, which no longer holds bread making, so one point of
-the drop from 0.88 to 0.79 is the set, not search.
-**Do:** about 40 queries across the folders, a few with exact terms (a name,
-a reference number), each expecting a file that answers it today.
-
 ### F-M-37 · passages carry what their document is about
 `todo` `large` `filed 2026-12-22`
 A passage knows its file name and headings only, so "list of scientific
@@ -74,6 +64,7 @@ Nothing open.
 
 ## Closed
 
+- `F-M-36` closed `medium` 2026-12-23 · the 17 queries reached about 30 of 1,395 files. The set now holds 88 across the job folders, papers, research, health, housing, invoices and about 25 notes, about 9 with an exact name or number; on 0.23.0~ynh1, 81 in the top 5, 67 first
 - `F-M-41` closed `small` 2026-12-23 · the reranker read a passage with its file name only, so a `post.md` among screenshots looked like a note. Each candidate now carries its file's folders, at search time only: on 0.23.0~ynh1, 81 of 88 in the top 5, 67 first, mean reciprocal rank 0.83, slowest 5.3 s, as the trace measured
 - `T-M-31` done `playtest` 2026-12-23 at `521e72a` · a build of `521e72a` on a throwaway folder, llamacpp/gemma4-12b-qat-64k through Whoopy: 5 English one-line additions to RULES.md and 5 French two-part edits on a loose copy, all 15 edits right, a first refusal fixed at once in 2 of 5; no last message claimed more than the tools showed; temporary key deleted
 - `T-M-6` done `playtest` 2026-12-23 at `521e72a` · on 0.22.2~ynh1, whose released binary predates F-M-41: the paths these cover are the same at `521e72a`. A 0:32 recording read right with times in about 50 s, the first line naming length, fr and local; a .md, a .. path and an unknown folder refused. The long recording and the restart not repeated
