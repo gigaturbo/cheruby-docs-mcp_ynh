@@ -36,6 +36,28 @@ candidates, "who was hired at Fika" comes 1st in French by the keyword
 path in the embedding only moved the publications list to 57th. Reopen if a larger query set shows more files lost
 before the reranker.
 
+### F-M-42 · each tool family in its own file
+`todo` `medium` `filed 2026-12-23`
+`tools.rs` holds every tool in 1,816 lines, and four manual checks cover it
+whole. A change to the search ranking alone reopened T-M-3, T-M-5, T-M-6 and
+T-M-31 on 2026-12-22 and again on 2026-12-23.
+**Do:**
+- move the code, changing nothing in it, to one file per family: search
+  (`ranked`, `search`, `search_documents`), writing (`write`, `edit_file`,
+  `append`, `move_file`), transcription, `run_index`. The context, the path
+  rules, listing and reading stay in `tools.rs`
+- each unit test moves with its function
+- in `tests/checks.toml`, `writes` and `agent-edits` cover the writing file,
+  `speech-local` the transcription one, `run-index` its own, `search-quality`
+  the search one, `docs` all of them. Each keeps `tools.rs`, whose path rules
+  they rely on
+- name the new files in `CLAUDE.md`, `tests/trace_search.py` and the project's
+  skill
+
+The move itself makes those checks due once: keep their passes only if the
+diff shows moved lines and nothing else.
+**Done when** a change to the search file leaves the four manual checks fresh.
+
 ## Tests
 
 Nothing open.
