@@ -35,9 +35,10 @@ What an agent can do, with one token, on the folders it opens:
   under its headings, and an embedding model (EmbeddingGemma 300M by
   default, or jina-embeddings-v5-text-nano or Qwen3-Embedding 0.6B) turns
   each one into a vector. A question is matched by meaning on those vectors
-  and by keywords, the two lists are merged, and a reranking model
-  (jina-reranker-v2) reorders the best passages by how well they answer it,
-  with their merged order still counting.
+  and by keywords, in any form of the word in French or English, the two
+  lists are merged, and a reranking model (jina-reranker-v2) reorders the
+  best passages by how well they answer it, with their merged order still
+  counting.
 - **An index kept up to date**: on a schedule, never in the quiet hours, it
   reads only what changed. A first index can be embedded on the remote
   backend, which takes minutes instead of hours.
