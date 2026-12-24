@@ -32,7 +32,9 @@ releases are left out (see without_release), unless the check sets
 An `installed:` entry hashes a file outside the repository as found on this
 machine (`~` allowed), through `sudo -n` when it is not readable, so an
 upgrade that rewrites it makes the check due even when the repository did
-not move.
+not move. Where the file may not be read and sudo is refused, as in a
+sandbox, the check is "unknown": `run` and `pass` then refuse it, since the
+result would be recorded against files nobody read.
 
 With --stale, as the git hooks run it, `run` also fails while a tier-4
 check with an `id` is stale and BACKLOG.md holds no open `### <id>` entry
@@ -66,6 +68,7 @@ TIERS = {1, 2, 3, 4}
 COMMENT = {".rs": "//", ".js": "//", ".py": "#", ".sh": "#", ".toml": "#",
            ".service": "#", ".path": "#", ".conf": "#", "": "#"}
 TAIL_ON_FAILURE = 30
+UNREADABLE = "it covers an installed file that needs sudo, which is refused here"
 
 
 def fail(message):
@@ -134,15 +137,19 @@ def without_release(lines):
 
 
 def installed_digest(pattern):
-    """sha256sum of the deployed files, as root when they are not readable.
+    """sha256sum of the deployed files, as root when they are not readable;
+    None when they may not be read and sudo is refused.
     The shell expands the glob in $1 but never runs the pattern as code."""
     pattern = os.path.expanduser(pattern)
+    denied = False
     for prefix in ([], ["sudo", "-n"]):
-        r = subprocess.run([*prefix, "sh", "-c", 'sha256sum -- $1', "sh", pattern],
-                           capture_output=True)
+        # Exit 3 is sha256sum's failure; any other one is sudo's own.
+        r = subprocess.run([*prefix, "sh", "-c", 'sha256sum -- $1 || exit 3', "sh", pattern],
+                           capture_output=True, env={**os.environ, "LC_ALL": "C"})
         if r.returncode == 0:
             return r.stdout
-    return b"missing " + pattern.encode()
+        denied = denied or b"Permission denied" in r.stderr
+    return None if denied and r.returncode != 3 else b"missing " + pattern.encode()
 
 
 def repository_paths(check):
@@ -166,11 +173,15 @@ def repository_paths(check):
 
 
 def fingerprint(check):
+    """None when an installed file it covers cannot be read."""
     h = hashlib.sha256(json.dumps(check, sort_keys=True).encode())
     paths, missing = repository_paths(check)
     for entry in check["covers"]:
         if entry.startswith("installed:"):
-            h.update(installed_digest(entry.removeprefix("installed:")))
+            digest = installed_digest(entry.removeprefix("installed:"))
+            if digest is None:
+                return None
+            h.update(digest)
         elif entry in missing:
             h.update(b"missing " + entry.encode())
     for p in paths:
@@ -208,6 +219,8 @@ def commit():
 def state(record, fp):
     if not record:
         return "never"
+    if fp is None:
+        return "unknown"
     last = record.get("run", {})
     if last.get("fingerprint") == fp and not last.get("ok"):
         return "failed"
@@ -222,17 +235,21 @@ def entry(fp, ok, result):
 
 
 def cmd_status(checks, ledger, _args):
+    unknown = False
     for name, c in sorted(checks.items(), key=lambda kv: (kv[1]["tier"], kv[0])):
         record = ledger.get(name, {})
         last = record.get("pass")
         since = f"{last['commit']} {last['date'][:10]}" if last else "-"
         label = f"{name} ({c['id']})" if "id" in c else name
-        print(f"{c['tier']}  {state(record, fingerprint(c)):6}  {label:28}  {since}")
+        now = state(record, fingerprint(c))
+        unknown = unknown or now == "unknown"
+        print(f"{c['tier']}  {now:7}  {label:28}  {since}")
+    if unknown:
+        print(f"unknown: {UNREADABLE}; run this where sudo works.")
     return 0
 
 
 def run_one(name, check):
-    fp = fingerprint(check)
     print(f"== {name}", flush=True)
     r = subprocess.run(["bash", "-c", check["run"]], stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, text=True)
@@ -242,7 +259,7 @@ def run_one(name, check):
         print("\n".join(lines[-TAIL_ON_FAILURE:]))
     result = lines[-1] if lines else f"exit {r.returncode}"
     print(f"{'PASS' if ok else 'FAIL'} {name}: {result}", flush=True)
-    return fp, ok, result
+    return ok, result
 
 
 def cmd_run(checks, ledger, args):
@@ -259,12 +276,17 @@ def cmd_run(checks, ledger, args):
             if args.names:
                 print(f"-- {name}: by hand; record a pass with `checks.py pass`")
             continue
-        if args.stale and state(ledger.get(name), fingerprint(c)) == "fresh":
+        fp = fingerprint(c)
+        if args.stale and state(ledger.get(name), fp) == "fresh":
             continue
         if c.get("disruptive") and not args.allow_disruptive:
             print(f"-- {name}: disruptive, skipped without --allow-disruptive")
             continue
-        fp, ok, result = run_one(name, c)
+        if fp is None:
+            print(f"-- {name}: not run, {UNREADABLE}")
+            failed += 1
+            continue
+        ok, result = run_one(name, c)
         # Read again: another run may have recorded results meanwhile.
         ledger = load_ledger()
         record = ledger.setdefault(name, {})
@@ -341,8 +363,11 @@ def cmd_carry(checks, ledger, args):
 def cmd_pass(checks, ledger, args):
     if args.name not in checks:
         fail(f"no check named {args.name}")
+    fp = fingerprint(checks[args.name])
+    if fp is None:
+        fail(f"{args.name}: not recorded, {UNREADABLE}")
     record = ledger.setdefault(args.name, {})
-    record["run"] = record["pass"] = entry(fingerprint(checks[args.name]), True, args.result)
+    record["run"] = record["pass"] = entry(fp, True, args.result)
     save_ledger(ledger)
     return 0
 
