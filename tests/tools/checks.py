@@ -4,6 +4,7 @@
     checks.py status
     checks.py run [NAME...] [--tier N]... [--stale] [--allow-disruptive]
     checks.py pass NAME "result line"
+    checks.py ci NAME [--run ID]   record a tier-4 check from its run on GitHub
     checks.py why NAME             the covered files changed since its last pass
     checks.py carry NAME           keep a tier-4 pass after editing its table
 
@@ -42,11 +43,19 @@ above its `## Closed` section: the change that made it due must reopen it.
 A check never passed in this clone does not count, since the record is per
 clone.
 
+`ci` reads the latest finished run, or the one named, of the one workflow
+file the check covers, through `gh`. It records the result, at the commit the
+run tested, only when no covered file differs between that commit and the
+tree: a green run is a pass, a red one makes the check "failed". Comments and
+release bumps are set aside as in the fingerprint, and so are the files git
+ignores, which no run can hold.
+
 Results go to .checks.json at the repository root, which stays out of git.
 It keeps each check's last run and last pass: the fingerprint, the commit
 (`+dirty` when the tree had changes), the date and the last line of output.
 
-Exit status: 1 when a check run fails, 2 on a usage or manifest error.
+Exit status: 1 when a check run fails, 2 on a usage or manifest error, or a
+result that cannot be recorded.
 """
 
 import argparse
@@ -68,6 +77,10 @@ TIERS = {1, 2, 3, 4}
 COMMENT = {".rs": "//", ".js": "//", ".py": "#", ".sh": "#", ".toml": "#",
            ".service": "#", ".path": "#", ".conf": "#", "": "#"}
 TAIL_ON_FAILURE = 30
+RUNS_READ = 50
+RUN_FIELDS = "databaseId,headSha,status,conclusion,updatedAt"
+# How a run that tested something ends; a cancelled or skipped one did not.
+RUN_OK = {"success": True, "failure": False, "timed_out": False}
 UNREADABLE = "it covers an installed file that needs sudo, which is refused here"
 
 
@@ -372,6 +385,73 @@ def cmd_pass(checks, ledger, args):
     return 0
 
 
+def workflow_runs(workflow):
+    """That workflow's runs on GitHub, newest first. The repository is named
+    from the remote: gh does not always work it out by itself."""
+    remote = subprocess.run(["git", "remote", "get-url", "origin"],
+                            capture_output=True, text=True).stdout.strip()
+    try:
+        r = subprocess.run(["gh", "run", "list", "-R", remote, "--workflow", workflow,
+                            "--limit", str(RUNS_READ), "--json", RUN_FIELDS],
+                           capture_output=True, text=True)
+    except FileNotFoundError:
+        fail("gh, GitHub's command, is not installed")
+    if r.returncode != 0:
+        fail(f"gh could not list the runs of {workflow}: {r.stderr.strip()}")
+    return json.loads(r.stdout)
+
+
+def differs_from(commit, check):
+    """The covered files that are not in the tree as that commit holds them:
+    changed, added or deleted since. Files git ignores are left out."""
+    paths, _ = repository_paths(check)
+    # -z: git otherwise quotes a name that is not plain ASCII.
+    ignored = subprocess.run(["git", "check-ignore", "-z", "--stdin"], input="\0".join(paths),
+                             capture_output=True, text=True).stdout.split("\0")
+    deleted = subprocess.run(["git", "diff", "-z", "--name-only", "--no-renames", "--diff-filter=D",
+                              commit, "--", *(f":(glob){e}" for e in check["covers"])],
+                             capture_output=True, text=True, check=True).stdout.split("\0")
+    return sorted({*changed_since(commit, [p for p in paths if p not in ignored]), *deleted} - {""})
+
+
+def cmd_ci(checks, _ledger, args):
+    if args.name not in checks:
+        fail(f"no check named {args.name}")
+    check = checks[args.name]
+    workflows = [e for e in check["covers"] if e.startswith(".github/workflows/")]
+    if check["tier"] != 4 or len(workflows) != 1:
+        fail(f"{args.name}: only a tier-4 check that covers one workflow file has runs to read")
+    if any(e.startswith("installed:") for e in check["covers"]):
+        fail(f"{args.name}: covers a file outside the repository, which no run can test")
+    runs = workflow_runs(os.path.basename(workflows[0]))
+    if args.run:
+        runs = [r for r in runs if r["databaseId"] == args.run]
+    run = next((r for r in runs if r["conclusion"] in RUN_OK), None)
+    if run is None:
+        fail(f"{args.name}: no finished run {args.run or ''} among the last {RUNS_READ}")
+    going = [str(r["databaseId"]) for r in runs[:runs.index(run)] if r["status"] != "completed"]
+    if going:
+        print(f"not finished yet, so not read: run {', '.join(going)}")
+    sha, label = run["headSha"], f"run {run['databaseId']} at {run['headSha'][:7]}"
+    if subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], capture_output=True).returncode:
+        fail(f"{args.name}: not recorded, {label} tested a commit this clone does not have")
+    differs = differs_from(sha, check)
+    if differs:
+        fail(f"{args.name}: not recorded, {label} ({run['conclusion']}) did not test these files "
+             "as they are now:\n" + "\n".join(differs))
+    ok = RUN_OK[run["conclusion"]]
+    ended = datetime.datetime.fromisoformat(run["updatedAt"]).astimezone().replace(tzinfo=None)
+    ledger = load_ledger()
+    record = ledger.setdefault(args.name, {})
+    record["run"] = {**entry(fingerprint(check), ok, f"{label}: {run['conclusion']}"),
+                     "commit": sha[:7], "date": ended.isoformat(timespec="seconds")}
+    if ok:
+        record["pass"] = record["run"]
+    save_ledger(ledger)
+    print(f"{'PASS' if ok else 'FAIL'} {args.name}: {record['run']['result']}")
+    return 0 if ok else 1
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -386,6 +466,10 @@ def main():
     s.add_argument("name")
     s.add_argument("result")
     s.set_defaults(fn=cmd_pass)
+    g = sub.add_parser("ci")
+    g.add_argument("name")
+    g.add_argument("--run", type=int, metavar="ID")
+    g.set_defaults(fn=cmd_ci)
     w = sub.add_parser("why")
     w.add_argument("name")
     w.set_defaults(fn=cmd_why)

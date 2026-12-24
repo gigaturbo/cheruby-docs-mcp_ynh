@@ -171,8 +171,9 @@ arm64 container.
    push a change to a file it covers.
 2. Read the result, the linter's errors included.
 
-**Pass:** every test but the linter's passes. Record it at the commit the
-run tested.
+**Pass:** every test but the linter's passes. Record it with
+`python3 tests/tools/checks.py ci package-check`, which reads the run and
+refuses when a covered file changed since the commit it tested.
 
 ## backup-restore (T-P-2) · backup and restore keep the tokens, the scans read and the transcripts
 
