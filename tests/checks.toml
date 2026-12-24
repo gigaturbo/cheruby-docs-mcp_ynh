@@ -34,9 +34,9 @@ covers = ["config_panel.toml"]
 
 [check.tools]
 tier = 1
-# tests/tools is a copy of the testing skill's tools: change them there, then copy.
-run = '''s=~/.claude/skills/testing/tools; [ -d "$s" ] || { echo "no testing skill here: nothing to compare"; exit 0; }; for f in "$s"/*.py; do cmp -s "$f" "tests/tools/${f##*/}" || { echo "tests/tools/${f##*/} differs from the testing skill"; exit 1; }; done; echo "tests/tools equals the testing skill"'''
-covers = ["tests/tools/*.py", "installed:~/.claude/skills/testing/tools/*.py"]
+# tests/tools is a copy of the app-testing skill's tools: change them there, then copy.
+run = '''s=~/.claude/skills/app-testing/tools; [ -d "$s" ] || { echo "no app-testing skill here: nothing to compare"; exit 0; }; for f in "$s"/*.py; do cmp -s "$f" "tests/tools/${f##*/}" || { echo "tests/tools/${f##*/} differs from the app-testing skill"; exit 1; }; done; echo "tests/tools equals the app-testing skill"'''
+covers = ["tests/tools/*.py", "installed:~/.claude/skills/app-testing/tools/*.py"]
 
 [check.record]
 tier = 1
@@ -198,7 +198,7 @@ covers = ["scripts/change_url", "conf/nginx.conf", "scripts/_common.sh"]
 tier = 4
 # Re-read doc/ and README against what changed in these: the install
 # questions, the panel, the routes, the page, the commands and tools.
-# Recipe: the docs check in the testing skill's yunohost-package.md.
+# Recipe: the docs check in the app-testing skill's yunohost-package.md.
 covers = ["manifest.toml", "config_panel.toml", "scripts/config",
           "conf/nginx.conf", "conf/cheruby-docs-mcp",
           "cheruby-docs/assets/index.html", "cheruby-docs/src/tools.rs", "cheruby-docs/src/tools/*.rs",
